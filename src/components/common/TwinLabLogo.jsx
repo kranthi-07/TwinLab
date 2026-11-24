@@ -1,4 +1,3 @@
-import React from "react";
 import "./TwinLabLogo.css";
 
 export function TwinLabMark({ size = 38, className = "" }) {

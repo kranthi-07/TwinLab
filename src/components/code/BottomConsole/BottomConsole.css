@@ -117,6 +117,9 @@
     overflow-y: auto;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     font-size: 12px;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+    cursor: text;
 }
 
 .console-empty {
@@ -139,6 +142,8 @@
     flex-direction: column;
     gap: 6px;
     width: 100%;
+    user-select: text !important;
+    -webkit-user-select: text !important;
 }
 
 .console-log-item {
@@ -148,6 +153,13 @@
     padding: 4px 6px;
     border-radius: 6px;
     line-height: 1.45;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+}
+
+.console-log-item * {
+    user-select: text !important;
+    -webkit-user-select: text !important;
 }
 
 .console-log-item .log-time {
@@ -257,6 +269,11 @@
 .console-icon-btn.active-tool {
     color: #FF8A00;
     background: rgba(255, 138, 0, 0.15);
+}
+
+.console-icon-btn.copy-success {
+    color: #10b981 !important;
+    background: rgba(16, 185, 129, 0.18) !important;
 }
 
 /* Value Syntax Highlighting Tokens */

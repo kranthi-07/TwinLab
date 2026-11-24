@@ -1,61 +1,91 @@
 /* ============================================================
-   CREATE PROJECT MODAL - PREMIUM & SLEEK
+   CREATE PROJECT MODAL - PREMIUM & SLEEK (FULL-SCREEN PORTAL)
 ============================================================ */
 
 .modal-overlay {
     position: fixed;
     inset: 0;
+    width: 100vw;
+    height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
-    background: rgba(4, 7, 12, 0.75);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    z-index: 5000;
+    background: rgba(4, 7, 12, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    z-index: 999999;
     padding: 16px;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     animation: fadeIn 0.18s ease;
+}
+
+.modal-overlay::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+.modal-overlay::-webkit-scrollbar-corner {
+    background: transparent !important;
 }
 
 .new-project-modal {
     position: relative;
-    width: 660px;
-    max-width: 100%;
-    max-height: min(92vh, 620px);
-    overflow-y: auto;
+    width: 580px;
+    max-width: 95vw;
+    max-height: min(90vh, 580px);
+    overflow: hidden;
     border-radius: 20px;
-    padding: 22px 28px;
-    background: rgba(19, 25, 35, 0.96);
+    padding: 20px 24px;
+    background: rgba(19, 25, 35, 0.98);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6), 0 0 40px var(--accent-subtle);
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7), 0 0 40px var(--accent-subtle);
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
     user-select: none;
+    box-sizing: border-box;
 }
 
-/* Dynamic Ambient Glow */
+/* Hide scrollbar for Chrome, Safari and Opera */
+.new-project-modal::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+.new-project-modal::-webkit-scrollbar-corner {
+    background: transparent !important;
+}
+
+/* Dynamic Ambient Glow (Contained within boundaries) */
 .modal-ambient-glow {
     position: absolute;
-    top: -90px;
-    right: -90px;
-    width: 260px;
-    height: 260px;
+    top: -30px;
+    right: -30px;
+    width: 200px;
+    height: 200px;
     border-radius: 50%;
     background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
-    opacity: 0.18;
+    opacity: 0.16;
     pointer-events: none;
     transition: background 0.3s ease;
 }
 
-/* Header */
+/* Header - Always Fixed at Top */
 .modal-top {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 4px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .modal-title-group {
@@ -115,15 +145,26 @@
 
 /* Modal Body */
 .modal-body {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 12px;
+}
+
+.modal-body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
 }
 
 .modal-field {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
 }
 
 .field-label {
@@ -191,14 +232,14 @@
 
 .hw-card {
     position: relative;
-    padding: 12px 14px;
+    padding: 10px 12px;
     border-radius: 12px;
     background: rgba(255, 255, 255, 0.025);
     border: 1px solid rgba(255, 255, 255, 0.07);
     cursor: pointer;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 6px;
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -347,20 +388,21 @@
     transform: scale(0.9);
 }
 
-/* Modal Footer */
+/* Modal Footer - Always pinned & visible at bottom */
 .modal-footer {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 12px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .btn-modal-cancel {
-    height: 44px;
-    padding: 0 20px;
-    border-radius: 12px;
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 10px;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.08);
     color: #94a3b8;
@@ -376,12 +418,12 @@
 }
 
 .btn-modal-create {
-    height: 44px;
-    padding: 0 24px;
-    border-radius: 12px;
+    height: 40px;
+    padding: 0 22px;
+    border-radius: 10px;
     color: #ffffff;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 13.5px;
+    font-weight: 700;
     display: inline-flex;
     align-items: center;
     gap: 8px;

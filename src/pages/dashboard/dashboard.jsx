@@ -9,42 +9,42 @@ const DRAFT_STORAGE_KEY = "twinlab_workspace_draft";
 
 export const STARTER_TEMPLATES = [
     {
-        id: "esp32",
-        name: "ESP32 IoT Node",
-        chip: "ESP32-S3",
-        badge: "Dual-Core 240MHz",
-        desc: "Integrated Wi-Fi 4 & BLE 5.0 microcontroller with rich GPIO breakouts for IoT nodes.",
-        specs: ["Wi-Fi & Bluetooth", "44 GPIO Pins", "Hardware Crypto"],
-        icon: "ri-cpu-line",
-        accent: "#FF8A00"
-    },
-    {
         id: "arduino",
         name: "Arduino Uno R3",
         chip: "ATmega328P",
-        badge: "8-Bit AVR 16MHz",
-        desc: "The world's standard hardware prototyping base with 5V logic and solderless breadboard integration.",
-        specs: ["14 Digital I/O", "6 PWM Outputs", "5V Tolerant"],
+        badge: "Beginner Friendly",
+        desc: "The world's favorite board for learning electronics. Build LED circuits, read pushbuttons, and test sensors.",
+        specs: ["14 Digital Pins", "6 Analog Inputs", "Beginner Safe 5V"],
         icon: "ri-router-line",
         accent: "#3B9CFF"
+    },
+    {
+        id: "esp32",
+        name: "ESP32 IoT Node",
+        chip: "ESP32-S3",
+        badge: "Wi-Fi & Bluetooth",
+        desc: "High-performance dual-core board with built-in Wi-Fi and Bluetooth. Great for smart home and IoT projects.",
+        specs: ["Wi-Fi & Bluetooth", "Dual-Core 240MHz", "44 GPIO Pins"],
+        icon: "ri-cpu-line",
+        accent: "#FF8A00"
     },
     {
         id: "pi",
         name: "Raspberry Pi Pico",
         chip: "RP2040",
-        badge: "Dual Cortex-M0+",
-        desc: "Ultra-fast silicon with programmable I/O (PIO), dual ARM cores, and flexible pin multiplexing.",
-        specs: ["Dual 133MHz Cores", "8 PIO State Machines", "264KB SRAM"],
+        badge: "MicroPython Ready",
+        desc: "Fast, modern board designed by Raspberry Pi. Excellent for Python enthusiasts and compact embedded projects.",
+        specs: ["Dual 133MHz Cores", "MicroPython & C++", "264KB Memory"],
         icon: "ri-computer-line",
         accent: "#A855F7"
     },
     {
         id: "blank",
         name: "Blank Canvas",
-        chip: "Modular",
-        badge: "Open Prototyping",
-        desc: "Completely clean solderless workspace ready for custom ICs, sensors, and freeform routing.",
-        specs: ["Freeform Routing", "Multi-voltage Rails", "Custom Schematics"],
+        chip: "Clean Workspace",
+        badge: "Build From Scratch",
+        desc: "Start with a 100% clean canvas. Freeform placement for your own microcontrollers, breadboards, and custom sensors.",
+        specs: ["Zero Components", "Pure Blank Canvas", "Complete Freedom"],
         icon: "ri-layout-grid-line",
         accent: "#10B981"
     }
@@ -52,91 +52,95 @@ export const STARTER_TEMPLATES = [
 
 const ARCHITECTURE_CORES = [
     {
-        id: "esp32",
-        name: "ESP32-S3 Pro",
-        family: "Espressif Xtensa LX7",
-        clock: "240 MHz",
-        cores: "Dual-Core 32-bit",
-        sram: "512 KB",
-        flash: "8 MB QSPI",
-        gpio: "44 Pins",
-        protocols: ["Wi-Fi 4", "BLE 5.0", "I2C", "SPI", "UART", "I2S"],
-        accent: "#FF8A00",
-        desc: "High-performance IoT powerhouse with dedicated vector instructions for AI edge acceleration and integrated wireless PHY.",
-        status: "ONLINE • OPTIMIZED",
+        id: "arduino",
+        name: "Arduino Uno (ATmega328P)",
+        family: "Microchip 8-bit AVR",
+        clock: "16 MHz (Beginner Friendly)",
+        cores: "Single-Core 8-bit",
+        sram: "2 KB RAM",
+        flash: "32 KB Flash",
+        gpio: "14 Digital + 6 Analog Pins",
+        bestFor: "Beginners, School Labs & Easy Prototyping",
+        protocols: ["Arduino C++", "Block Coding", "Serial USB"],
+        accent: "#3B9CFF",
+        desc: "The gold standard for learning electronics. Runs at 5V with forgiving wiring, simple C++ code, and thousands of online tutorials.",
+        status: "BEGINNER FRIENDLY • 5V",
         pins: [
-            { pin: "GPIO 1", type: "ADC / TOUCH", state: "HIGH 3.3V" },
-            { pin: "GPIO 2", type: "BOOT / PWM", state: "PWM 64%" },
-            { pin: "GPIO 19", type: "USB D-", state: "SYNC" },
-            { pin: "GPIO 20", type: "USB D+", state: "SYNC" },
-            { pin: "GPIO 43", type: "U0TXD", state: "ACTIVE" },
-            { pin: "GPIO 44", type: "U0RXD", state: "LISTENING" }
+            { pin: "Pin 13", type: "Built-in LED", state: "Blinking (1 Hz)" },
+            { pin: "Pin 11", type: "PWM / Analog Out", state: "Ready" },
+            { pin: "Pin 10", type: "Digital Output", state: "HIGH (5V)" },
+            { pin: "Pin A0", type: "Analog Sensor In", state: "2.54V (ADC)" },
+            { pin: "5V Power", type: "Power Rail", state: "5.00V DC" },
+            { pin: "GND", type: "Ground", state: "0.00V" }
         ]
     },
     {
-        id: "arduino",
-        name: "ATmega328P AVR",
-        family: "Microchip 8-bit RISC",
-        clock: "16 MHz",
-        cores: "Single-Core 8-bit",
-        sram: "2 KB",
-        flash: "32 KB ISP",
-        gpio: "14 Digital + 6 Analog",
-        protocols: ["UART", "SPI", "I2C (TWI)"],
-        accent: "#3B9CFF",
-        desc: "The timeless embedded standard. Rugged 5V TTL logic with cycle-accurate opcode execution and hardware timer interrupts.",
-        status: "ACTIVE • 5.0V LOGIC",
+        id: "esp32",
+        name: "ESP32-S3 DevKit",
+        family: "Espressif Systems",
+        clock: "240 MHz (Fast & Powerful)",
+        cores: "Dual-Core 32-bit",
+        sram: "512 KB RAM",
+        flash: "8 MB Flash",
+        gpio: "44 Pins (3.3V Logic)",
+        bestFor: "Smart Home, Wi-Fi & Internet of Things",
+        protocols: ["Wi-Fi 4", "Bluetooth 5", "Web Servers", "I2C / SPI"],
+        accent: "#FF8A00",
+        desc: "Ultra-fast chip with built-in Wi-Fi and Bluetooth. Perfect for connecting your circuits to web apps, smartphones, and IoT dashboards.",
+        status: "HIGH SPEED • WI-FI & BLE",
         pins: [
-            { pin: "PIN D13", type: "SCK / LED", state: "CLK 1Hz" },
-            { pin: "PIN D11", type: "MOSI / PWM", state: "READY" },
-            { pin: "PIN D10", type: "SS / PWM", state: "HIGH 5V" },
-            { pin: "PIN A0", type: "10-bit ADC", state: "2.54V IN" },
-            { pin: "PIN A4", type: "I2C SDA", state: "PULLUP" },
-            { pin: "PIN A5", type: "I2C SCL", state: "100 kHz" }
+            { pin: "GPIO 2", type: "Built-in Blue LED", state: "Active" },
+            { pin: "GPIO 4", type: "ADC / Analog Sensor", state: "Ready" },
+            { pin: "GPIO 21", type: "I2C SDA (Data)", state: "Pull-up" },
+            { pin: "GPIO 22", type: "I2C SCL (Clock)", state: "100 kHz" },
+            { pin: "3.3V Power", type: "Power Rail", state: "3.30V DC" },
+            { pin: "GND", type: "Ground", state: "0.00V" }
         ]
     },
     {
         id: "pi",
-        name: "RP2040 Dual ARM",
-        family: "Raspberry Pi Silicon",
-        clock: "133 MHz",
+        name: "Raspberry Pi Pico",
+        family: "Raspberry Pi RP2040",
+        clock: "133 MHz (Dual ARM)",
         cores: "Dual Cortex-M0+",
-        sram: "264 KB Striped",
-        flash: "16 MB External",
-        gpio: "30 Multi-Function",
-        protocols: ["8x PIO State Machines", "Dual UART", "Dual SPI", "Dual I2C"],
+        sram: "264 KB RAM",
+        flash: "2 MB Flash",
+        gpio: "30 Multi-Function Pins",
+        bestFor: "MicroPython Lovers, Fast I/O & Robotics",
+        protocols: ["MicroPython", "C/C++ SDK", "Dual UART", "SPI / I2C"],
         accent: "#A855F7",
-        desc: "Modern silicon innovation with 8 programmable PIO state machines capable of synthesizing custom DVI, WS2812, and high-speed buses.",
-        status: "RUNNING • PIO SYNC",
+        desc: "Modern silicon developed by Raspberry Pi with native MicroPython support. Extremely versatile, low-cost, and easy to program.",
+        status: "DUAL ARM • MICROPYTHON",
         pins: [
-            { pin: "GP0", type: "UART0 TX", state: "115200" },
-            { pin: "GP1", type: "UART0 RX", state: "LISTENING" },
-            { pin: "GP2", type: "PIO0 SM0", state: "SYNTH" },
-            { pin: "GP16", type: "SPI0 RX", state: "IDLE" },
-            { pin: "GP18", type: "SPI0 SCK", state: "HIGH" },
-            { pin: "GP25", type: "ONBOARD LED", state: "PULSE" }
+            { pin: "GP25", type: "Onboard Green LED", state: "Pulsing" },
+            { pin: "GP0", type: "Serial TX (Send)", state: "115200 Baud" },
+            { pin: "GP1", type: "Serial RX (Receive)", state: "Listening" },
+            { pin: "GP26 (A0)", type: "Analog Sensor In", state: "1.65V" },
+            { pin: "3.3V Out", type: "Power Rail", state: "3.30V DC" },
+            { pin: "GND", type: "Ground", state: "0.00V" }
         ]
     },
     {
         id: "logic",
-        name: "74HC CMOS Matrix",
-        family: "Discrete High-Speed Logic",
-        clock: "50 MHz Max",
-        cores: "Quad / Hex Gates",
-        sram: "Flip-Flop Latches",
-        flash: "Combinatorial",
-        gpio: "Multi-gate DIP-14",
-        protocols: ["TTL / CMOS", "74HC08 AND", "74HC32 OR", "74HC04 NOT", "74HC00 NAND"],
+        name: "Digital Logic Chips (74HC)",
+        family: "Discrete CMOS Gates",
+        clock: "Instant (Nanosecond)",
+        cores: "Hardware Logic Gates",
+        sram: "Flip-Flop Memory",
+        flash: "Pure Hardware",
+        gpio: "Standard 14-Pin Chips",
+        bestFor: "Learning Computer Science & Boolean Logic",
+        protocols: ["AND / OR / NOT", "NAND / NOR / XOR", "5V TTL Logic"],
         accent: "#10B981",
-        desc: "Hardware-level combinatorial and sequential logic building blocks. Zero latency sub-nanosecond gate response for pure silicon synthesis.",
-        status: "BUS STEADY • CMOS",
+        desc: "Pure electronic logic gates without any code. Wire up AND, OR, and NOT gates to see how computer chips calculate and store bits.",
+        status: "PURE HARDWARE • ZERO CODE",
         pins: [
-            { pin: "GATE 1A", type: "INPUT", state: "HIGH" },
-            { pin: "GATE 1B", type: "INPUT", state: "HIGH" },
-            { pin: "GATE 1Y", type: "OUTPUT (AND)", state: "LOGIC 1" },
-            { pin: "GATE 2A", type: "INPUT", state: "LOW" },
-            { pin: "GATE 2B", type: "INPUT", state: "HIGH" },
-            { pin: "GATE 2Y", type: "OUTPUT (AND)", state: "LOGIC 0" }
+            { pin: "Input A", type: "Logic Input 1", state: "HIGH (1)" },
+            { pin: "Input B", type: "Logic Input 2", state: "HIGH (1)" },
+            { pin: "Output Y", type: "AND Gate Result", state: "HIGH (1)" },
+            { pin: "VCC", type: "Power Rail", state: "5.00V" },
+            { pin: "GND", type: "Ground", state: "0.00V" },
+            { pin: "Gate Speed", type: "Gate Delay", state: "< 10 ns (Instant)" }
         ]
     }
 ];
@@ -144,9 +148,9 @@ const ARCHITECTURE_CORES = [
 function getInitialProjects() {
     try {
         const saved = localStorage.getItem(PROJECTS_STORAGE_KEY);
-        if (saved) {
+        if (saved !== null) {
             const parsed = JSON.parse(saved);
-            if (Array.isArray(parsed) && parsed.length > 0) {
+            if (Array.isArray(parsed)) {
                 return parsed;
             }
         }
@@ -154,34 +158,7 @@ function getInitialProjects() {
         console.error("Storage error:", e);
     }
 
-    const defaultProject = {
-        id: "proj-1",
-        name: "Project - 1",
-        template: "esp32",
-        chip: "ESP32-S3",
-        accent: "#FF8A00",
-        icon: "ri-cpu-line",
-        status: "Active",
-        lastEdited: "Just now",
-        updatedAt: new Date().toISOString(),
-        components: [
-            { id: "esp32-1", type: "esp32-devkit", name: "ESP32 DevKit V1", x: 60, y: 40 },
-            { id: "bb-1", type: "breadboard-half", name: "Breadboard", x: 200, y: 40 },
-            { id: "res-1", type: "resistor", name: "Resistor", x: 260, y: 70 },
-            { id: "led-1", type: "led", name: "LED Blue", color: "#3b82f6", x: 300, y: 70 }
-        ],
-        wires: [
-            { id: "w1", color: "#3b82f6", points: [{ x: 130, y: 70 }, { x: 260, y: 70 }] },
-            { id: "w2", color: "#0f172a", points: [{ x: 130, y: 90 }, { x: 300, y: 90 }] }
-        ]
-    };
-
-    try {
-        localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify([defaultProject]));
-        localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(defaultProject));
-    } catch (e) {}
-
-    return [defaultProject];
+    return [];
 }
 
 const containerVariants = {
@@ -1061,9 +1038,9 @@ function ProjectCircuitMiniPreview({ project, onOpen }) {
                 <div className="mini-badge-wrap">
                     <span className="live-pill">
                         <span className="live-dot pulse" />
-                        ACTIVE TWIN SIMULATION
+                        ACTIVE CIRCUIT PREVIEW
                     </span>
-                    <span className="live-fps-tag font-mono">120 FPS</span>
+                    <span className="live-fps-tag font-mono">READY TO RUN</span>
                 </div>
                 <span className="mini-chip-tag font-mono">{project.chip || "Modular"}</span>
             </div>
@@ -1161,6 +1138,109 @@ function ProjectCircuitMiniPreview({ project, onOpen }) {
     );
 }
 
+function HeroEmptyShowcase({ onCreate, onQuickStart }) {
+    return (
+        <motion.div 
+            className="hero-empty-showcase hero-plus-showcase"
+            whileHover={{ y: -3 }}
+            onClick={onCreate}
+            style={{ cursor: "pointer" }}
+            title="Click to create a new circuit project"
+        >
+            {/* Corner Decorators */}
+            <div className="tech-corner-decor tl"></div>
+            <div className="tech-corner-decor tr"></div>
+            <div className="tech-corner-decor bl"></div>
+            <div className="tech-corner-decor br"></div>
+
+            {/* Top Bar */}
+            <div className="showcase-top-bar">
+                <div className="mini-badge-wrap">
+                    <span className="live-pill">
+                        <span className="live-dot pulse" />
+                        START A NEW CIRCUIT
+                    </span>
+                    <span className="live-fps-tag font-mono">INSTANT SETUP</span>
+                </div>
+                <button 
+                    type="button"
+                    className="showcase-pulse-btn active"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onCreate();
+                    }}
+                    title="Create New Circuit"
+                >
+                    <i className="ri-add-line"></i>
+                    <span>NEW PROJECT</span>
+                </button>
+            </div>
+
+            {/* Visual Canvas: Big Prominent Plus Icon instead of Circuit */}
+            <div className="showcase-visual-canvas hero-plus-canvas">
+                <div className="hero-plus-container">
+                    <div className="hero-plus-icon-orb">
+                        <i className="ri-add-line hero-big-plus-icon"></i>
+                    </div>
+                    <div className="hero-plus-text-group">
+                        <span className="hero-plus-primary-text">Create New Circuit</span>
+                        <span className="hero-plus-sub-text">Click anywhere to start with Arduino, ESP32, or a blank canvas</span>
+                    </div>
+                </div>
+            </div>
+
+            {/* Captivating Headline, Caption & 1-Click Launchers */}
+            <div className="showcase-content-footer">
+                <div className="showcase-caption-block">
+                    <h3 className="showcase-lead-title">
+                        Where Code Meets Real Electronics.
+                    </h3>
+                    <p className="showcase-lead-desc">
+                        Connect microcontrollers, wire up breadboards, and run real code with interactive simulation. Safe, fast, and 100% free.
+                    </p>
+                </div>
+
+                <div className="showcase-starter-chips">
+                    <span className="starter-label font-mono">TRY A STARTER:</span>
+                    <button 
+                        type="button" 
+                        className="starter-chip"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onQuickStart("arduino");
+                        }}
+                    >
+                        <i className="ri-flashlight-line"></i>
+                        <span>Arduino Uno Blink</span>
+                    </button>
+                    <button 
+                        type="button" 
+                        className="starter-chip"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onQuickStart("esp32");
+                        }}
+                    >
+                        <i className="ri-wifi-line"></i>
+                        <span>ESP32 Wi-Fi Project</span>
+                    </button>
+                    <button 
+                        type="button" 
+                        className="starter-chip primary-starter-chip"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onCreate();
+                        }}
+                    >
+                        <i className="ri-add-line"></i>
+                        <span>New Custom Circuit</span>
+                    </button>
+                </div>
+            </div>
+        </motion.div>
+    );
+}
+
 function Dashboard({ onOpenWorkspace }) {
     const [projects, setProjects] = useState(getInitialProjects);
     const [openModal, setOpenModal] = useState(false);
@@ -1207,6 +1287,7 @@ function Dashboard({ onOpenWorkspace }) {
     const suggestedName = getNextProjectName();
 
     const activeProject = (() => {
+        if (!projects || projects.length === 0) return null;
         try {
             const activeRaw = localStorage.getItem(ACTIVE_STORAGE_KEY);
             if (activeRaw) {
@@ -1232,14 +1313,7 @@ function Dashboard({ onOpenWorkspace }) {
                 }
             }
         } catch (e) {}
-        return projects[0] || {
-            id: "proj-1",
-            name: "Project - 1",
-            chip: "ESP32-S3",
-            accent: "#FF8A00",
-            icon: "ri-cpu-line",
-            components: []
-        };
+        return projects[0] || null;
     })();
 
     const handleCreateProject = ({ name, template, color }) => {
@@ -1272,6 +1346,15 @@ function Dashboard({ onOpenWorkspace }) {
                 { id: `wire-${now + 4}`, color: "#ef4444", points: [{ x: 352, y: 176 }, { x: 704, y: 240 }] },
                 { id: `wire-${now + 5}`, color: "#0f172a", points: [{ x: 336, y: 176 }, { x: 784, y: 240 }] }
             ];
+        } else if (template === "pi") {
+            initialComponents = [
+                { id: `pi-${now}`, type: "raspberry-pi-pico", name: "Raspberry Pi Pico", x: 160, y: 160 },
+                { id: `bb-${now + 1}`, type: "breadboard-half", name: "Breadboard (Half)", x: 480, y: 160 }
+            ];
+            initialWires = [];
+        } else if (template === "blank") {
+            initialComponents = [];
+            initialWires = [];
         }
 
         const newProject = {
@@ -1294,10 +1377,15 @@ function Dashboard({ onOpenWorkspace }) {
             localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(updated));
             localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(newProject));
             sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+            window.dispatchEvent(new CustomEvent("twinlab:project_saved", { detail: newProject }));
         } catch (e) {}
 
         setOpenModal(false);
-        if (onOpenWorkspace) onOpenWorkspace();
+        if (onOpenWorkspace) {
+            onOpenWorkspace();
+        } else {
+            window.location.hash = "workspace";
+        }
     };
 
     const handleOpenProject = (project) => {
@@ -1305,7 +1393,11 @@ function Dashboard({ onOpenWorkspace }) {
             localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(project));
             sessionStorage.removeItem(DRAFT_STORAGE_KEY);
         } catch (e) {}
-        if (onOpenWorkspace) onOpenWorkspace();
+        if (onOpenWorkspace) {
+            onOpenWorkspace();
+        } else {
+            window.location.hash = "workspace";
+        }
     };
 
     const handleDeleteProject = (e, id) => {
@@ -1318,8 +1410,17 @@ function Dashboard({ onOpenWorkspace }) {
                 localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(updated[0]));
             } else {
                 localStorage.removeItem(ACTIVE_STORAGE_KEY);
+                sessionStorage.removeItem(DRAFT_STORAGE_KEY);
             }
         } catch (e) {}
+    };
+
+    const handleQuickStart = (templateId) => {
+        handleCreateProject({
+            name: templateId === "arduino" ? "Arduino Uno Blink" : "ESP32 IoT Node",
+            template: templateId,
+            color: templateId === "arduino" ? "#00979C" : "#FF8A00"
+        });
     };
 
     const handleTemplateClick = (tmpl) => {
@@ -1345,7 +1446,7 @@ function Dashboard({ onOpenWorkspace }) {
                 initial="hidden"
                 animate="visible"
             >
-                {/* ================= COMPACT HERO WITH REAL RECENT SIMULATION PREVIEW ================= */}
+                {/* ================= HERO SECTION: SIMPLE & WELCOMING ================= */}
                 <motion.section className="hero hero-cockpit-grid compact-hero" variants={itemVariants}>
                     {/* Left: Lead Card */}
                     <div className="hero-content cockpit-lead-card">
@@ -1357,80 +1458,96 @@ function Dashboard({ onOpenWorkspace }) {
                         <div className="hero-header-row">
                             <span className="hero-pill tech-pill">
                                 <span className="dot pulse"></span>
-                                DIGITAL TWIN PLATFORM
+                                VIRTUAL ELECTRONICS LAB
                             </span>
-                            <span className="system-tag font-mono">SPICE_KERNEL // 120 FPS</span>
+                            <span className="system-tag font-mono">100% FREE &amp; IN BROWSER</span>
                         </div>
 
                         <h1 className="tech-hero-title">
-                            Silicon-Accurate <br />
-                            <span className="hero-accent">Hardware Simulation.</span>
+                            Build &amp; Code Circuits. <br />
+                            <span className="hero-accent">Completely Virtual.</span>
                         </h1>
 
                         <p className="hero-subtext">
-                            Simulate microcontrollers, discrete silicon, analog circuits, and sensor telemetry in real time. 
-                            Zero physical hardware required with instant cloud synchronization.
+                            Drag and drop electronic components onto a breadboard, wire up microcontrollers like Arduino and ESP32, and write code with instant live simulation. No physical hardware needed.
                         </p>
 
                         <div className="hero-buttons">
                             <motion.button 
                                 className="btn-primary tech-btn-primary"
                                 onClick={() => {
-                                    setSelectedTemplateForModal("esp32");
+                                    setSelectedTemplateForModal("arduino");
                                     setOpenModal(true);
                                 }}
                                 whileHover={{ scale: 1.02 }}
                                 whileTap={{ scale: 0.98 }}
                             >
-                                <i className="ri-add-line"></i>
-                                <span>Initialize New Twin</span>
+                                <i className="ri-add-circle-line"></i>
+                                <span>Start Building Circuit</span>
                             </motion.button>
 
                             <motion.button 
                                 className="btn-secondary tech-btn-secondary"
-                                onClick={() => handleOpenProject(activeProject)}
+                                onClick={() => {
+                                    if (activeProject) {
+                                        handleOpenProject(activeProject);
+                                    } else {
+                                        setSelectedTemplateForModal("arduino");
+                                        setOpenModal(true);
+                                    }
+                                }}
                                 whileHover={{ scale: 1.02 }}
                                 whileTap={{ scale: 0.98 }}
                             >
-                                <i className="ri-terminal-box-line"></i>
-                                <span>Open Full Workspace</span>
+                                <i className="ri-layout-masonry-line"></i>
+                                <span>Open Studio Workspace</span>
                                 <i className="ri-arrow-right-line"></i>
                             </motion.button>
                         </div>
 
-                        {/* Telemetry Gauge Strip */}
-                        <div className="cockpit-gauge-row">
+                        {/* 3-Step Simple Guide Strip */}
+                        <div className="cockpit-gauge-row simple-workflow-strip">
                             <div className="gauge-item">
-                                <span className="gauge-k">CORE CLOCK</span>
-                                <span className="gauge-v font-mono">240.0 MHz</span>
+                                <span className="gauge-k">1. PICK PARTS</span>
+                                <span className="gauge-v font-mono">Arduino • ESP32 • LEDs</span>
                             </div>
                             <div className="gauge-sep">/</div>
                             <div className="gauge-item">
-                                <span className="gauge-k">SOLVER</span>
-                                <span className="gauge-v highlight font-mono">&lt; 0.04 ms</span>
+                                <span className="gauge-k">2. WIRE &amp; CODE</span>
+                                <span className="gauge-v highlight font-mono">C++ • Blocks • Python</span>
                             </div>
                             <div className="gauge-sep">/</div>
                             <div className="gauge-item">
-                                <span className="gauge-k">RAILS</span>
-                                <span className="gauge-v font-mono">3.3V / 5.0V</span>
+                                <span className="gauge-k">3. RUN LIVE</span>
+                                <span className="gauge-v font-mono">Real-time Simulation</span>
                             </div>
                         </div>
                     </div>
 
-                    {/* Right: User's Actual Recent Project Live Simulation Preview */}
-                    <ProjectCircuitMiniPreview 
-                        project={activeProject} 
-                        onOpen={handleOpenProject} 
-                    />
+                    {/* Right: User's Actual Recent Project Live Simulation Preview OR Hero Empty Showcase */}
+                    {activeProject && projects.length > 0 ? (
+                        <ProjectCircuitMiniPreview 
+                            project={activeProject} 
+                            onOpen={handleOpenProject} 
+                        />
+                    ) : (
+                        <HeroEmptyShowcase 
+                            onCreate={() => {
+                                setSelectedTemplateForModal("arduino");
+                                setOpenModal(true);
+                            }}
+                            onQuickStart={handleQuickStart}
+                        />
+                    )}
                 </motion.section>
 
-                {/* ================= RECENT REAL PROJECTS (DIRECTLY BELOW HERO) ================= */}
+                {/* ================= MY CIRCUITS SECTION ================= */}
                 <motion.section className="section recent-projects-section" variants={itemVariants}>
                     <div className="section-head">
                         <div>
-                            <span className="tech-section-kicker">// ACTIVE SILICON VAULT</span>
-                            <h2>Active Digital Twins</h2>
-                            <span className="section-meta">Your live simulated circuits and digital twins</span>
+                            <span className="tech-section-kicker">PROJECTS</span>
+                            <h2>My Circuits &amp; Projects</h2>
+                            <span className="section-meta">Pick up where you left off or start a new circuit</span>
                         </div>
 
                         {/* Filter Tabs */}
@@ -1440,14 +1557,7 @@ function Dashboard({ onOpenWorkspace }) {
                                 className={`filter-tab ${projectFilter === "all" ? "active" : ""}`}
                                 onClick={() => setProjectFilter("all")}
                             >
-                                All ({projects.length})
-                            </button>
-                            <button 
-                                type="button" 
-                                className={`filter-tab ${projectFilter === "esp32" ? "active" : ""}`}
-                                onClick={() => setProjectFilter("esp32")}
-                            >
-                                ESP32
+                                All Circuits ({projects.length})
                             </button>
                             <button 
                                 type="button" 
@@ -1458,10 +1568,17 @@ function Dashboard({ onOpenWorkspace }) {
                             </button>
                             <button 
                                 type="button" 
+                                className={`filter-tab ${projectFilter === "esp32" ? "active" : ""}`}
+                                onClick={() => setProjectFilter("esp32")}
+                            >
+                                ESP32
+                            </button>
+                            <button 
+                                type="button" 
                                 className={`filter-tab ${projectFilter === "pi" ? "active" : ""}`}
                                 onClick={() => setProjectFilter("pi")}
                             >
-                                RP2040
+                                Raspberry Pi
                             </button>
                         </div>
                     </div>
@@ -1485,21 +1602,19 @@ function Dashboard({ onOpenWorkspace }) {
                                         <i className={p.icon || "ri-cpu-line"}></i>
                                     </div>
                                     <div className="card-badges">
-                                        <span className="cloud-sync-badge" title="Synced with TwinLab Cloud Vault">
+                                        <span className="cloud-sync-badge" title="Saved locally and synced with cloud">
                                             <i className="ri-cloud-line"></i> Cloud
                                         </span>
                                         <span className={`status-tag ${p.status?.toLowerCase() || "active"}`}>
                                             {p.status || "Active"}
                                         </span>
-                                        {projects.length > 1 && (
-                                            <button 
-                                                className="project-delete-btn"
-                                                onClick={(e) => handleDeleteProject(e, p.id)}
-                                                title="Delete Project"
-                                            >
-                                                <i className="ri-delete-bin-line"></i>
-                                            </button>
-                                        )}
+                                        <button 
+                                            className="project-delete-btn"
+                                            onClick={(e) => handleDeleteProject(e, p.id)}
+                                            title="Delete Circuit"
+                                        >
+                                            <i className="ri-delete-bin-line"></i>
+                                        </button>
                                     </div>
                                 </div>
 
@@ -1509,18 +1624,30 @@ function Dashboard({ onOpenWorkspace }) {
                                         <span className="chip-badge font-mono">{p.chip || "Modular"}</span>
                                         <span className="comp-count-badge">
                                             <i className="ri-layout-grid-line"></i>
-                                            {p.components?.length || 0} {p.components?.length === 1 ? "component" : "components"}
+                                            {p.components?.length || 0} {p.components?.length === 1 ? "part" : "parts"}
                                         </span>
                                     </div>
-                                    <p className="card-meta">Last synchronized {p.lastEdited || "Recently"}</p>
+                                    <p className="card-meta">Last edited {p.lastEdited || "Recently"}</p>
                                 </div>
 
                                 <div className="card-action">
-                                    <span>Launch Workspace</span>
+                                    <span>Open Circuit</span>
                                     <i className="ri-arrow-right-up-line"></i>
                                 </div>
                             </motion.div>
                         ))}
+
+                        {filteredProjects.length === 0 && projects.length === 0 && (
+                            <div className="vault-empty-hero-notice">
+                                <div className="vault-empty-icon-wrap">
+                                    <i className="ri-lightbulb-line"></i>
+                                </div>
+                                <div className="vault-empty-text">
+                                    <h4>Ready For Your First Circuit</h4>
+                                    <p>No saved circuits yet. Pick a starter template below or click "Create New Circuit" to start building from scratch.</p>
+                                </div>
+                            </div>
+                        )}
 
                         {/* Minimalist Create Project Slot */}
                         <motion.div 
@@ -1528,7 +1655,7 @@ function Dashboard({ onOpenWorkspace }) {
                             whileHover={{ y: -4 }}
                             whileTap={{ scale: 0.98 }}
                             onClick={() => {
-                                setSelectedTemplateForModal("esp32");
+                                setSelectedTemplateForModal("arduino");
                                 setOpenModal(true);
                             }}
                         >
@@ -1540,166 +1667,19 @@ function Dashboard({ onOpenWorkspace }) {
                             <div className="new-slot-icon">
                                 <i className="ri-add-line"></i>
                             </div>
-                            <span className="new-slot-title">Initialize Digital Twin</span>
+                            <span className="new-slot-title">Create New Circuit</span>
                             <span className="new-slot-sub font-mono">{suggestedName}</span>
                         </motion.div>
                     </div>
                 </motion.section>
 
-                {/* ================= ARCHITECTURE BLUEPRINT EXPLORER ================= */}
-                <motion.section className="section tech-arch-section" variants={itemVariants}>
-                    <div className="section-head tech-section-head">
-                        <div>
-                            <span className="tech-section-kicker">// SILICON BLUEPRINT EXPLORER</span>
-                            <h2>Hardware Architecture Cores</h2>
-                            <span className="section-meta">Inspect instruction sets, bus pinouts, and physical specifications</span>
-                        </div>
-                        <div className="arch-tabs">
-                            {ARCHITECTURE_CORES.map(c => (
-                                <button
-                                    key={c.id}
-                                    type="button"
-                                    className={`arch-tab-btn ${activeCoreTab === c.id ? "active" : ""}`}
-                                    onClick={() => setActiveCoreTab(c.id)}
-                                >
-                                    <span className="tab-dot" style={{ background: c.accent }}></span>
-                                    <span>{c.name}</span>
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className="arch-blueprint-card">
-                        <div className="arch-card-left">
-                            <div className="arch-header">
-                                <div className="arch-title-wrap">
-                                    <span className="arch-family-tag font-mono">{currentCore.family}</span>
-                                    <h3>{currentCore.name}</h3>
-                                </div>
-                                <span className="arch-status-pill font-mono" style={{ borderColor: `${currentCore.accent}40`, color: currentCore.accent }}>
-                                    <span className="pulse-dot" style={{ background: currentCore.accent }}></span>
-                                    {currentCore.status}
-                                </span>
-                            </div>
-
-                            <p className="arch-desc">{currentCore.desc}</p>
-
-                            <div className="arch-specs-grid">
-                                <div className="arch-spec-item">
-                                    <span className="spec-label">CORE CLOCK</span>
-                                    <span className="spec-value">{currentCore.clock}</span>
-                                </div>
-                                <div className="arch-spec-item">
-                                    <span className="spec-label">CPU ARCHITECTURE</span>
-                                    <span className="spec-value">{currentCore.cores}</span>
-                                </div>
-                                <div className="arch-spec-item">
-                                    <span className="spec-label">ON-CHIP SRAM</span>
-                                    <span className="spec-value">{currentCore.sram}</span>
-                                </div>
-                                <div className="arch-spec-item">
-                                    <span className="spec-label">FLASH STORAGE</span>
-                                    <span className="spec-value">{currentCore.flash}</span>
-                                </div>
-                                <div className="arch-spec-item">
-                                    <span className="spec-label">GPIO ALLOCATION</span>
-                                    <span className="spec-value">{currentCore.gpio}</span>
-                                </div>
-                            </div>
-
-                            <div className="arch-cta-wrap">
-                                <motion.button
-                                    className="btn-primary arch-deploy-btn"
-                                    style={{ background: currentCore.accent }}
-                                    onClick={() => {
-                                        setSelectedTemplateForModal(currentCore.id === "logic" ? "blank" : currentCore.id);
-                                        setOpenModal(true);
-                                    }}
-                                    whileHover={{ scale: 1.02 }}
-                                    whileTap={{ scale: 0.98 }}
-                                >
-                                    <i className="ri-cpu-line"></i>
-                                    <span>Deploy {currentCore.name} Twin</span>
-                                    <i className="ri-arrow-right-line"></i>
-                                </motion.button>
-                            </div>
-                        </div>
-
-                        <div className="arch-card-right">
-                            <div className="pinout-header">
-                                <span className="pinout-title font-mono">// LIVE PINOUT BUS MATRIX</span>
-                                <span className="pinout-status">POLLED REAL-TIME</span>
-                            </div>
-                            <div className="pinout-list">
-                                {currentCore.pins.map((pin, pidx) => (
-                                    <div key={pidx} className="pinout-row">
-                                        <div className="pin-ident">
-                                            <span className="pin-dot" style={{ background: currentCore.accent }}></span>
-                                            <span className="pin-name font-mono">{pin.pin}</span>
-                                        </div>
-                                        <span className="pin-type font-mono">{pin.type}</span>
-                                        <span className="pin-state font-mono">{pin.state}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </motion.section>
-
-                {/* ================= PLATFORM CAPABILITY MATRIX ================= */}
-                <motion.section className="capability-strip" variants={itemVariants}>
-                    <div className="cap-card">
-                        <div className="cap-top">
-                            <div className="cap-icon-box">
-                                <i className="ri-speed-line"></i>
-                            </div>
-                            <span className="cap-code font-mono">01 // KERNEL</span>
-                        </div>
-                        <h4>0.05ms SPICE Kernel</h4>
-                        <p>Real-time mixed-signal circuit solver with sub-millisecond matrix convergence.</p>
-                    </div>
-
-                    <div className="cap-card">
-                        <div className="cap-top">
-                            <div className="cap-icon-box">
-                                <i className="ri-cpu-line"></i>
-                            </div>
-                            <span className="cap-code font-mono">02 // ARCH</span>
-                        </div>
-                        <h4>Multi-Core Emulation</h4>
-                        <p>Instruction execution for ESP32-S3, ATmega328P AVR, and RP2040.</p>
-                    </div>
-
-                    <div className="cap-card">
-                        <div className="cap-top">
-                            <div className="cap-icon-box">
-                                <i className="ri-sound-module-line"></i>
-                            </div>
-                            <span className="cap-code font-mono">03 // SILICON</span>
-                        </div>
-                        <h4>50+ Verified Components</h4>
-                        <p>Physical models for HC-SR04 Ultrasonic, PIR Radar, SG90 Servos, and 74HC Logic.</p>
-                    </div>
-
-                    <div className="cap-card">
-                        <div className="cap-top">
-                            <div className="cap-icon-box">
-                                <i className="ri-cloud-line"></i>
-                            </div>
-                            <span className="cap-code font-mono">04 // VAULT</span>
-                        </div>
-                        <h4>Digital Twin Cloud Vault</h4>
-                        <p>Encrypted state retention, snapshot rollbacks, and team branch sync.</p>
-                    </div>
-                </motion.section>
-
-                {/* ================= STARTER TEMPLATES ================= */}
+                {/* ================= CHOOSE A STARTER CIRCUIT ================= */}
                 <motion.section className="section" variants={itemVariants}>
                     <div className="section-head">
                         <div>
-                            <span className="tech-section-kicker">// BOOTSTRAP PRESETS</span>
-                            <h2>Starter Silicon Blueprints</h2>
-                            <span className="section-meta">Select a hardware base to bootstrap your digital twin</span>
+                            <span className="tech-section-kicker">READY-TO-USE PRESETS</span>
+                            <h2>Choose a Starter Circuit</h2>
+                            <span className="section-meta">Click any template below to launch a pre-built circuit with sample code</span>
                         </div>
                     </div>
 
@@ -1746,13 +1726,160 @@ function Dashboard({ onOpenWorkspace }) {
                                 </div>
 
                                 <div className="template-action">
-                                    <span>Initialize {t.name}</span>
+                                    <span>Start with {t.name}</span>
                                     <div className="action-circle">
                                         <i className="ri-arrow-right-line"></i>
                                     </div>
                                 </div>
                             </motion.div>
                         ))}
+                    </div>
+                </motion.section>
+
+                {/* ================= HOW TWINLAB WORKS ================= */}
+                <motion.section className="capability-strip" variants={itemVariants}>
+                    <div className="cap-card">
+                        <div className="cap-top">
+                            <div className="cap-icon-box">
+                                <i className="ri-drag-drop-line"></i>
+                            </div>
+                            <span className="cap-code font-mono">01 // EASY WIRING</span>
+                        </div>
+                        <h4>Drag-and-Drop Circuits</h4>
+                        <p>Place breadboards, microcontrollers, LEDs, resistors, motors, and sensors with snap-to-pin jumper wires.</p>
+                    </div>
+
+                    <div className="cap-card">
+                        <div className="cap-top">
+                            <div className="cap-icon-box">
+                                <i className="ri-code-s-slash-line"></i>
+                            </div>
+                            <span className="cap-code font-mono">02 // YOUR WAY</span>
+                        </div>
+                        <h4>Code in C++, Python or Blocks</h4>
+                        <p>Write standard Arduino C++, flash MicroPython scripts, or snap visual coding blocks together with zero setup.</p>
+                    </div>
+
+                    <div className="cap-card">
+                        <div className="cap-top">
+                            <div className="cap-icon-box">
+                                <i className="ri-flashlight-line"></i>
+                            </div>
+                            <span className="cap-code font-mono">03 // REAL-TIME</span>
+                        </div>
+                        <h4>Instant Live Simulation</h4>
+                        <p>Press Run to watch your circuit react in real-time. Test button presses, measure voltages, and see serial output.</p>
+                    </div>
+
+                    <div className="cap-card">
+                        <div className="cap-top">
+                            <div className="cap-icon-box">
+                                <i className="ri-graduation-cap-line"></i>
+                            </div>
+                            <span className="cap-code font-mono">04 // LEARN BY DOING</span>
+                        </div>
+                        <h4>Tutorials &amp; Mystery Lab</h4>
+                        <p>Explore Ohm's Law calculators, discover logic gates, and diagnose fun circuit puzzles in the interactive Mystery Lab.</p>
+                    </div>
+                </motion.section>
+
+                {/* ================= SUPPORTED BOARDS GUIDE ================= */}
+                <motion.section className="section tech-arch-section" variants={itemVariants}>
+                    <div className="section-head tech-section-head">
+                        <div>
+                            <span className="tech-section-kicker">HARDWARE GUIDE</span>
+                            <h2>Explore Supported Microcontrollers</h2>
+                            <span className="section-meta">Learn what each board is best for and compare their features</span>
+                        </div>
+                        <div className="arch-tabs">
+                            {ARCHITECTURE_CORES.map(c => (
+                                <button
+                                    key={c.id}
+                                    type="button"
+                                    className={`arch-tab-btn ${activeCoreTab === c.id ? "active" : ""}`}
+                                    onClick={() => setActiveCoreTab(c.id)}
+                                >
+                                    <span className="tab-dot" style={{ background: c.accent }}></span>
+                                    <span>{c.name.split("(")[0].trim()}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="arch-blueprint-card">
+                        <div className="arch-card-left">
+                            <div className="arch-header">
+                                <div className="arch-title-wrap">
+                                    <span className="arch-family-tag font-mono">{currentCore.family}</span>
+                                    <h3>{currentCore.name}</h3>
+                                </div>
+                                <span className="arch-status-pill font-mono" style={{ borderColor: `${currentCore.accent}40`, color: currentCore.accent }}>
+                                    <span className="pulse-dot" style={{ background: currentCore.accent }}></span>
+                                    {currentCore.status}
+                                </span>
+                            </div>
+
+                            <p className="arch-desc">{currentCore.desc}</p>
+
+                            <div className="arch-specs-grid">
+                                <div className="arch-spec-item">
+                                    <span className="spec-label">BEST FOR</span>
+                                    <span className="spec-value">{currentCore.bestFor}</span>
+                                </div>
+                                <div className="arch-spec-item">
+                                    <span className="spec-label">SPEED</span>
+                                    <span className="spec-value">{currentCore.clock}</span>
+                                </div>
+                                <div className="arch-spec-item">
+                                    <span className="spec-label">CPU CORE</span>
+                                    <span className="spec-value">{currentCore.cores}</span>
+                                </div>
+                                <div className="arch-spec-item">
+                                    <span className="spec-label">MEMORY</span>
+                                    <span className="spec-value">{currentCore.sram}</span>
+                                </div>
+                                <div className="arch-spec-item">
+                                    <span className="spec-label">PINS</span>
+                                    <span className="spec-value">{currentCore.gpio}</span>
+                                </div>
+                            </div>
+
+                            <div className="arch-cta-wrap">
+                                <motion.button
+                                    className="btn-primary arch-deploy-btn"
+                                    style={{ background: currentCore.accent }}
+                                    onClick={() => {
+                                        setSelectedTemplateForModal(currentCore.id === "logic" ? "blank" : currentCore.id);
+                                        setOpenModal(true);
+                                    }}
+                                    whileHover={{ scale: 1.02 }}
+                                    whileTap={{ scale: 0.98 }}
+                                >
+                                    <i className="ri-cpu-line"></i>
+                                    <span>Start Building with {currentCore.name.split("(")[0].trim()}</span>
+                                    <i className="ri-arrow-right-line"></i>
+                                </motion.button>
+                            </div>
+                        </div>
+
+                        <div className="arch-card-right">
+                            <div className="pinout-header">
+                                <span className="pinout-title font-mono">// COMMON PINS &amp; FUNCTIONS</span>
+                                <span className="pinout-status">POLLED LIVE</span>
+                            </div>
+                            <div className="pinout-list">
+                                {currentCore.pins.map((pin, pidx) => (
+                                    <div key={pidx} className="pinout-row">
+                                        <div className="pin-ident">
+                                            <span className="pin-dot" style={{ background: currentCore.accent }}></span>
+                                            <span className="pin-name font-mono">{pin.pin}</span>
+                                        </div>
+                                        <span className="pin-type font-mono">{pin.type}</span>
+                                        <span className="pin-state font-mono">{pin.state}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
                     </div>
                 </motion.section>
             </motion.div>

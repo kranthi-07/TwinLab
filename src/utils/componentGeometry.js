@@ -96,7 +96,14 @@ export function getComponentTerminalPoints(c) {
     }
     // 16. DC Hobby Motor & Yellow Geared BO Motor (Pos: 0,0, Neg: 48,0, plus alternate pins 16,-6, 32,-6)
     else if (c.type === "motor-dc" || c.type === "motor-geared" || c.type === "motor-bo") {
-        pts.push(toWorld(0, 0, "motPos"), toWorld(48, 0, "motNeg"), toWorld(16, -6, "motPosAlt"), toWorld(32, -6, "motNegAlt"));
+        pts.push(
+            toWorld(0, 0, "motPos"), 
+            toWorld(48, 0, "motNeg"), 
+            toWorld(0, 0, "gbPos"), 
+            toWorld(48, 0, "gbNeg"), 
+            toWorld(16, -6, "motPosAlt"), 
+            toWorld(32, -6, "motNegAlt")
+        );
     }
     // 17. Micro Servo SG90 (GND: 0,0, 5V: 16,0, PWM: 32,0)
     else if (c.type === "servo-sg90" || c.type === "servo") {
@@ -127,6 +134,62 @@ export function getComponentTerminalPoints(c) {
             pts.push(toWorld(px, 0, `ic_${topPin}`));
             pts.push(toWorld(px, 32, `ic_${botPin}`));
         });
+    }
+    // 21B. L298N Dual H-Bridge Motor Driver Module (Matching physical HW-095 board layout)
+    else if (c.type === "module-l298n" || c.type === "l298n") {
+        pts.push(
+            // Top Screw Terminal (Motor A: OUT1, OUT2) - centered on screw contacts
+            toWorld(68, 8, "out1"),
+            toWorld(96, 8, "out2"),
+            // Bottom Screw Terminal (Motor B: OUT3, OUT4) - centered on screw contacts
+            toWorld(68, 152, "out3"),
+            toWorld(96, 152, "out4"),
+            // Left 3-Way Screw Terminal (12V, GND, 5V) - centered on screw contacts
+            toWorld(8, 50, "12v"),
+            toWorld(8, 78, "gnd"),
+            toWorld(8, 106, "5v"),
+            // Bottom-Left 6-Pin Logic Control Header (ENA, IN1, IN2, IN3, IN4, ENB) - centered on pins
+            toWorld(14, 150, "ena"),
+            toWorld(24, 150, "in1"),
+            toWorld(34, 150, "in2"),
+            toWorld(44, 150, "in3"),
+            toWorld(54, 150, "in4"),
+            toWorld(64, 150, "enb")
+        );
+    }
+    // 21C. L293D Arduino Motor Shield (V1 - Matching DK Electronics board layout)
+    else if (c.type === "shield-l293d") {
+        pts.push(
+            // Left 5-Way Screw Terminal (M3 & M4) - centered on screw contacts
+            toWorld(8, 48, "m3_pos"),
+            toWorld(8, 68, "m3_neg"),
+            toWorld(8, 88, "gnd_m34"),
+            toWorld(8, 108, "m4_neg"),
+            toWorld(8, 128, "m4_pos"),
+            // Right 5-Way Screw Terminal (M1 & M2) - centered on screw contacts
+            toWorld(212, 48, "m1_pos"),
+            toWorld(212, 68, "m1_neg"),
+            toWorld(212, 88, "gnd_m12"),
+            toWorld(212, 108, "m2_neg"),
+            toWorld(212, 128, "m2_pos"),
+            // Top EXT_PWR 2-Way Screw Terminal - centered on screw contacts
+            toWorld(36, 8, "ext_pwr"),
+            toWorld(56, 8, "ext_gnd"),
+            // Top-Right SERVO 1 & SERVO 2 Headers
+            toWorld(172, 8, "srv1_sig"),
+            toWorld(182, 8, "srv1_5v"),
+            toWorld(192, 8, "srv1_gnd"),
+            toWorld(202, 8, "srv2_sig"),
+            toWorld(212, 8, "srv2_5v"),
+            toWorld(222, 8, "srv2_gnd"),
+            // Bottom Logic & PWM Headers
+            toWorld(48, 156, "sh_5v"),
+            toWorld(64, 156, "sh_gnd"),
+            toWorld(96, 156, "d3"),
+            toWorld(110, 156, "d5"),
+            toWorld(124, 156, "d6"),
+            toWorld(138, 156, "d11")
+        );
     }
     // 22. Arduino Uno R3 Header Pins
     else if (c.type === "arduino-uno") {
@@ -214,3 +277,136 @@ export function getComponentTerminalPoints(c) {
 
     return pts;
 }
+
+/**
+ * Automatically migrates legacy wire endpoints that were anchored to old or boundary coordinates,
+ * snapping them seamlessly to accurate physical metallic terminal contacts.
+ */
+export function migrateLegacyComponentWires(wires = [], components = []) {
+    if (!wires || !wires.length || !components || !components.length) return wires;
+    const l298Components = components.filter(c => c.type === "module-l298n" || c.type === "l298n");
+    const l293Shields = components.filter(c => c.type === "shield-l293d");
+    if (!l298Components.length && !l293Shields.length) return wires;
+
+    let hasChanged = false;
+    const migrated = wires.map(w => {
+        if (!w.points || !w.points.length) return w;
+        let pointsChanged = false;
+        const newPoints = w.points.map(pt => {
+            // Check L298N modules
+            for (const c of l298Components) {
+                const cx = c.x || 0;
+                const cy = c.y || 0;
+                const rotRad = ((c.rotation || 0) * Math.PI) / 180;
+                const cos = Math.cos(rotRad);
+                const sin = Math.sin(rotRad);
+                const getPt = (lx, ly) => ({
+                    x: Math.round(cx + lx * cos - ly * sin),
+                    y: Math.round(cy + lx * sin + ly * cos)
+                });
+
+                // Mapping: [oldLocalX, oldLocalY, newLocalX, newLocalY]
+                const oldToNew = [
+                    // Logic header pins (old coordinates at bottom right -> new pins at bottom left)
+                    [96, 160, 14, 150],
+                    [110, 160, 24, 150],
+                    [124, 160, 34, 150],
+                    [138, 160, 44, 150],
+                    [152, 160, 54, 150],
+                    [166, 160, 64, 150],
+                    // Power terminals (old bottom left -> new left terminal screws)
+                    [20, 160, 8, 50],
+                    [44, 160, 8, 78],
+                    [68, 160, 8, 106],
+                    [0, 50, 8, 50],
+                    [0, 78, 8, 78],
+                    [0, 106, 8, 106],
+                    // Motor outputs
+                    [0, 48, 68, 8],
+                    [0, 80, 96, 8],
+                    [68, 0, 68, 8],
+                    [96, 0, 96, 8],
+                    [160, 48, 68, 152],
+                    [160, 80, 96, 152],
+                    [68, 160, 68, 152],
+                    [96, 160, 96, 152]
+                ];
+
+                let bestMatch = null;
+                let minDist = 12; // Must be within 12px and strictly closest pin
+                for (const [ox, oy, nx, ny] of oldToNew) {
+                    const oldWorld = getPt(ox, oy);
+                    const d = Math.hypot(pt.x - oldWorld.x, pt.y - oldWorld.y);
+                    if (d < minDist) {
+                        minDist = d;
+                        bestMatch = getPt(nx, ny);
+                    }
+                }
+                if (bestMatch) {
+                    pointsChanged = true;
+                    hasChanged = true;
+                    return { x: bestMatch.x, y: bestMatch.y };
+                }
+            }
+
+            // Check L293D Shields
+            for (const c of l293Shields) {
+                const cx = c.x || 0;
+                const cy = c.y || 0;
+                const rotRad = ((c.rotation || 0) * Math.PI) / 180;
+                const cos = Math.cos(rotRad);
+                const sin = Math.sin(rotRad);
+                const getPt = (lx, ly) => ({
+                    x: Math.round(cx + lx * cos - ly * sin),
+                    y: Math.round(cy + lx * sin + ly * cos)
+                });
+
+                const oldToNew = [
+                    [0, 48, 8, 48],
+                    [0, 68, 8, 68],
+                    [0, 88, 8, 88],
+                    [0, 108, 8, 108],
+                    [0, 128, 8, 128],
+                    [0, 40, 8, 48],
+                    [208, 40, 212, 48],
+                    [220, 48, 212, 48],
+                    [220, 68, 212, 68],
+                    [220, 88, 212, 88],
+                    [220, 108, 212, 108],
+                    [220, 128, 212, 128],
+                    [36, 0, 36, 8],
+                    [56, 0, 56, 8],
+                    [48, 160, 48, 156],
+                    [64, 160, 64, 156],
+                    [96, 160, 96, 156],
+                    [110, 160, 110, 156],
+                    [124, 160, 124, 156],
+                    [138, 160, 138, 156]
+                ];
+
+                let bestMatchShield = null;
+                let minDistShield = 12;
+                for (const [ox, oy, nx, ny] of oldToNew) {
+                    const oldWorld = getPt(ox, oy);
+                    const d = Math.hypot(pt.x - oldWorld.x, pt.y - oldWorld.y);
+                    if (d < minDistShield) {
+                        minDistShield = d;
+                        bestMatchShield = getPt(nx, ny);
+                    }
+                }
+                if (bestMatchShield) {
+                    pointsChanged = true;
+                    hasChanged = true;
+                    return { x: bestMatchShield.x, y: bestMatchShield.y };
+                }
+            }
+
+            return pt;
+        });
+
+        return pointsChanged ? { ...w, points: newPoints } : w;
+    });
+
+    return hasChanged ? migrated : wires;
+}
+

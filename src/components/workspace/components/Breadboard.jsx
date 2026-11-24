@@ -1,5 +1,5 @@
 import "./Breadboard.css";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, memo } from "react";
 
 // Standard Solderless Breadboard Definitions
 const ROWS_UPPER = ["a", "b", "c", "d", "e"];
@@ -89,25 +89,6 @@ function Breadboard({
         }
     };
 
-    // Guaranteed instant clear when cursor leaves the breadboard boundaries
-    useEffect(() => {
-        const handleGlobalPointerMove = (e) => {
-            if (!breadboardRef.current) return;
-            const el = document.elementFromPoint(e.clientX, e.clientY);
-            if (!el || !breadboardRef.current.contains(el)) {
-                setHoveredPin(null);
-            }
-        };
-        window.addEventListener("pointermove", handleGlobalPointerMove, { passive: true });
-        window.addEventListener("pointerleave", () => setHoveredPin(null));
-        window.addEventListener("blur", () => setHoveredPin(null));
-        return () => {
-            window.removeEventListener("pointermove", handleGlobalPointerMove);
-            window.removeEventListener("pointerleave", () => setHoveredPin(null));
-            window.removeEventListener("blur", () => setHoveredPin(null));
-        };
-    }, []);
-
     // Helper to calculate exact visual mode for any hole (crisp normal opacity, no white shade)
     const getPinMode = (section, col, rowIndex = null) => {
         if (!hoveredPin) return { mode: "normal", opacity: 1 };
@@ -157,8 +138,12 @@ function Breadboard({
                 key={key}
                 className="breadboard-hole-node"
                 opacity={opacity}
-                onMouseEnter={() => setHoveredPin({ section, col, row, rowIndex })}
-                onMouseLeave={() => setHoveredPin(null)}
+                onMouseEnter={() => {
+                    setHoveredPin(prev => {
+                        if (prev && prev.section === section && prev.col === col && prev.rowIndex === rowIndex) return prev;
+                        return { section, col, row, rowIndex };
+                    });
+                }}
                 onMouseDown={(e) => handleHoleMouseDown(e, key, holePos)}
                 onMouseUp={(e) => handleHoleMouseUp(e, holePos)}
                 onDoubleClick={(e) => {
@@ -233,7 +218,7 @@ function Breadboard({
                     />
                 )}
 
-                {/* 5. Standard hole (normal state or faded remaining pin) */}
+                {/* 3. Standard hole (normal state) */}
                 {(mode === "normal" || mode === "faded_unrelated") && (
                     <g>
                         <rect 
@@ -560,4 +545,4 @@ function Breadboard({
     );
 }
 
-export default Breadboard;
+export default memo(Breadboard);

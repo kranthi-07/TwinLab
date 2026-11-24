@@ -13,7 +13,7 @@
     align-items: flex-start;
     justify-content: center;
     padding-top: min(12vh, 100px);
-    z-index: 2500;
+    z-index: 100000;
 }
 
 .search-modal-card {

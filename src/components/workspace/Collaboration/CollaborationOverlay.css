@@ -1,0 +1,146 @@
+.collab-overlay-root {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 80;
+    overflow: hidden;
+}
+
+.pointer-events-none {
+    pointer-events: none;
+}
+
+.pointer-events-auto {
+    pointer-events: auto;
+}
+
+/* Top-Right Active Team Roster Pill */
+.collab-active-roster-pill {
+    position: absolute;
+    top: 104px;
+    right: 24px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid #334155;
+    backdrop-filter: blur(8px);
+    border-radius: 30px;
+    padding: 6px 14px 6px 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+}
+
+.collab-active-roster-pill:hover {
+    border-color: #38bdf8;
+    background: rgba(15, 23, 42, 1);
+    transform: translateY(-1px);
+}
+
+.collab-roster-avatars {
+    display: flex;
+    align-items: center;
+}
+
+.collab-avatar-bubble {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    margin-left: -6px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.collab-avatar-bubble:first-child {
+    margin-left: 0;
+}
+
+.collab-roster-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.collab-room-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: #f8fafc;
+    letter-spacing: 0.04em;
+}
+
+.collab-count-badge {
+    font-size: 10px;
+    font-weight: 600;
+    color: #94a3b8;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.online-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 6px #22c55e;
+}
+
+/* Selection Halo */
+.collab-selection-halo {
+    position: absolute;
+    border: 2px dashed;
+    border-radius: 8px;
+    pointer-events: none;
+    transition: all 0.1s ease-out;
+}
+
+.collab-selection-tag {
+    position: absolute;
+    top: -22px;
+    left: -2px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* Remote Cursor */
+.collab-remote-cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    transition: transform 0.08s cubic-bezier(0, 0, 0.2, 1);
+    z-index: 100;
+}
+
+.collab-cursor-svg {
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+}
+
+.collab-cursor-label {
+    position: absolute;
+    top: 14px;
+    left: 12px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}

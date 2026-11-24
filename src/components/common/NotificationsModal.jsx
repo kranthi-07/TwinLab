@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import "./NotificationsModal.css";
 
@@ -6,47 +6,58 @@ const NOTIFICATIONS_STORAGE_KEY = "twinlab_read_notifications";
 
 export const SESSION_UPDATES = [
     {
-        id: "update-real-sim-preview",
-        title: "Live Circuit Digital Twin Engine",
-        tag: "ENGINE v2.5",
+        id: "update-v3-major-release",
+        title: "TwinLab X v3.0 // QUANTUM CORE Major Release",
+        tag: "MAJOR v3.0",
         date: "Today",
         unread: true,
-        summary: "Active projects now render a real-time live interactive simulation preview directly beside the command deck.",
-        details: "Live breadboard topologies, running current traces, illuminated LEDs, and actuator states display dynamically based on your actual project.",
+        summary: "Quantum leap release delivering Tinkercad-grade interactivity, Virtual IoT cloud networking, physics overload engine, and C++ library suite.",
+        details: "Full parity with Autodesk Tinkercad Circuits combined with advanced virtual ESP32 networking, live MQTT telemetry streams, and realistic electronic burnout alerts.",
+        type: "release",
+        color: "#FF8A00"
+    },
+    {
+        id: "update-tinkercad-breadboard-wire",
+        title: "Tinkercad Breadboard & Wire Highlighting",
+        tag: "CAD ENGINE",
+        date: "Today",
+        unread: true,
+        summary: "Hovering any breadboard hole illuminates all 5 vertical column pins in Tinkercad green (#22c55e) with underlying copper strip continuity. Full 30-pin continuous power bus rail lighting.",
+        details: "Wires now feature radiant hover/selection halo glows, real-time voltage/current net inspection badges, and instant keyboard recoloring shortcuts (Keys 1 through 9).",
         type: "simulation",
-        color: "#10b981"
+        color: "#22c55e"
     },
     {
-        id: "update-actuators-servo-sonar",
-        title: "High-Precision Sensors & Actuators",
-        tag: "HARDWARE",
+        id: "update-virtual-iot-cloud",
+        title: "Virtual IoT & Network Cloud Simulation",
+        tag: "IOT & CLOUD",
         date: "Today",
         unread: true,
-        summary: "SG90 Micro Servo (0°-180° rotation), HC-SR04 Ultrasonic (dual acoustic waves), and PIR Motion radar added with full realistic physics.",
-        details: "Terminals align to standard breadboard pin pitches with complete component exterior highlight wrappers and instant component bar control.",
-        type: "servo",
-        color: "#00f0ff"
+        summary: "Simulated TCP/IP Wi-Fi stack for ESP32 and Raspberry Pi Pico with real-time WebServer endpoints, local IP leasing (192.168.1.105), and MQTT Broker telemetry streams.",
+        details: "Dedicated 'IoT Cloud' studio panel accessible in 1-click directly from the topbar featuring live Wi-Fi signal monitor, virtual HTTP browser, and interactive gauges.",
+        type: "iot",
+        color: "#06b6d4"
     },
     {
-        id: "update-light-dark-themes",
-        title: "Expanded Dark & Light Theme Suite",
-        tag: "UI / UX",
+        id: "update-electrical-burnout-physics",
+        title: "Electrical Physics & Overload Burnout Alerts",
+        tag: "PHYSICS",
         date: "Today",
         unread: true,
-        summary: "Added crisp Nordic Daylight, Clean Laboratory, and Drafting Sand light themes alongside Cyber Neon and Tactical Matrix.",
-        details: "Balanced contrast, removed excessive overglows, and ensured minimal floating islands in workspace without full-width bars.",
-        type: "theme",
-        color: "#ff8a00"
+        summary: "Overcurrent and overload physics simulator. Connecting LEDs directly to 9V/5V rails without current-limiting resistors triggers explosive burnout alerts and physical component smoke states.",
+        details: "Includes real-time diode reverse-bias checks, Ohm's law series resistance calculation, and dynamic power budget diagnostics.",
+        type: "physics",
+        color: "#ef4444"
     },
     {
-        id: "update-component-inspector",
-        title: "Adaptive Multi-Row Component Bar",
-        tag: "WORKSPACE",
+        id: "update-cpp-libraries-runtime",
+        title: "C++ Firmware Library Transpiler v3.0",
+        tag: "FIRMWARE",
         date: "Today",
         unread: true,
-        summary: "16x2 and 20x4 LCD screens, battery packs, and sensors now wrap controls into clean multi-row layouts with zero clipping.",
-        details: "Select any component by clicking directly on its realistic casing with immediate access to designator renaming and pin controls.",
-        type: "inspector",
+        summary: "Native browser transpilation for <Servo.h> (live horn rotation), <LiquidCrystal_I2C.h> & <LiquidCrystal.h> (live 16x2 text), <WiFi.h>, and <PubSubClient.h>.",
+        details: "One-click example sketch loader in the code editor filebar allows instant flashing of servo sweeps, LCD counters, and IoT telemetry without local toolchains.",
+        type: "code",
         color: "#a855f7"
     }
 ];

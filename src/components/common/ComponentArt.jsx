@@ -1,7 +1,6 @@
-import React from "react";
 import "./ComponentArt.css";
 
-export function ComponentArt({ type, color = "#ef4444", className = "", size = "normal" }) {
+export function ComponentArt({ type, color = "#ef4444", className = "", size: _size = "normal" }) {
     const t = (type || "").toLowerCase();
 
     // 1. ARDUINO UNO R3
@@ -511,79 +510,187 @@ export function ComponentArt({ type, color = "#ef4444", className = "", size = "
         );
     }
 
-    // 26. STARTER: LED + RESISTOR
-    if (t === "starter-led-resistor") {
+    // 26. STARTER: LED + RESISTOR & 9V POWER AND LED (Realistic Workspace View)
+    if (t === "starter-led-resistor" || t === "starter-battery-led") {
         return (
             <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
-                <rect x="8" y="10" width="84" height="48" rx="4" fill="#0f172a" stroke="#1e293b" strokeWidth="1" />
-                {/* Resistor */}
-                <line x1="16" y1="34" x2="28" y2="34" stroke="#cbd5e1" strokeWidth="2" />
-                <line x1="48" y1="34" x2="56" y2="34" stroke="#cbd5e1" strokeWidth="2" />
-                <rect x="28" y="27" width="20" height="14" rx="3" fill="#d97706" />
-                <rect x="33" y="27" width="3" height="14" fill="#dc2626" />
-                <rect x="39" y="27" width="3" height="14" fill="#78350f" />
-                {/* Connecting Wire */}
-                <path d="M 56 34 Q 64 22 72 34" fill="none" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" />
-                {/* 5mm LED */}
-                <path d="M 72 44 C 72 26, 88 26, 88 44 Z" fill="#ef4444" />
-                <circle cx="77" cy="33" r="2.5" fill="#ffffff" opacity="0.6" />
-                <text x="50" y="52" fill="#38bdf8" fontSize="4.5" fontWeight="bold" textAnchor="middle">Starter: LED + 220Ω</text>
-            </svg>
-        );
-    }
-
-    // 27. STARTER: 9V POWER AND LED
-    if (t === "starter-battery-led") {
-        return (
-            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
-                <rect x="8" y="10" width="84" height="48" rx="4" fill="#0f172a" stroke="#1e293b" strokeWidth="1" />
+                <rect x="0" y="0" width="100" height="68" rx="6" fill="#0b101b" />
+                {[...Array(6)].map((_, r) =>
+                    [...Array(9)].map((_, c) => (
+                        <circle key={`dot-${r}-${c}`} cx={6 + c * 11} cy={6 + r * 11} r="0.5" fill="#334155" opacity="0.4" />
+                    ))
+                )}
+                {/* Solderless Half-Size Breadboard in Workspace */}
+                <rect x="28" y="7" width="68" height="45" rx="3" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.8" />
+                <line x1="32" y1="10" x2="92" y2="10" stroke="#ef4444" strokeWidth="0.8" />
+                <line x1="32" y1="13" x2="92" y2="13" stroke="#3b82f6" strokeWidth="0.8" />
+                <line x1="30" y1="29.5" x2="94" y2="29.5" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2 1" />
+                <line x1="32" y1="46" x2="92" y2="46" stroke="#3b82f6" strokeWidth="0.8" />
+                <line x1="32" y1="49" x2="92" y2="49" stroke="#ef4444" strokeWidth="0.8" />
+                {[...Array(9)].map((_, c) => (
+                    <g key={`bb-pts-${c}`} fill="#475569" opacity="0.75">
+                        <rect x={34 + c * 6.5} y="17" width="1.2" height="1.2" rx="0.2" />
+                        <rect x={34 + c * 6.5} y="21" width="1.2" height="1.2" rx="0.2" />
+                        <rect x={34 + c * 6.5} y="25" width="1.2" height="1.2" rx="0.2" />
+                        <rect x={34 + c * 6.5} y="33" width="1.2" height="1.2" rx="0.2" />
+                        <rect x={34 + c * 6.5} y="37" width="1.2" height="1.2" rx="0.2" />
+                        <rect x={34 + c * 6.5} y="41" width="1.2" height="1.2" rx="0.2" />
+                    </g>
+                ))}
+                {/* 5mm Red LED */}
+                <g transform="translate(68, 2)">
+                    <path d="M 2 7 C 2 1.5, 10 1.5, 10 7 Z" fill="#ef4444" stroke="#dc2626" strokeWidth="0.5" />
+                    <circle cx="5" cy="4" r="1.1" fill="#ffffff" opacity="0.8" />
+                    <rect x="1.5" y="6.8" width="9" height="1.5" rx="0.3" fill="#991b1b" />
+                    <line x1="4" y1="8.3" x2="4" y2="17" stroke="#94a3b8" strokeWidth="0.8" />
+                    <line x1="8" y1="8.3" x2="8" y2="17" stroke="#94a3b8" strokeWidth="0.8" />
+                </g>
+                {/* Axial Resistor with Color Bands */}
+                <line x1="44" y1="21" x2="48" y2="21" stroke="#94a3b8" strokeWidth="0.8" />
+                <line x1="60" y1="21" x2="64" y2="21" stroke="#94a3b8" strokeWidth="0.8" />
+                <rect x="48" y="19" width="12" height="4.2" rx="1.4" fill="#d97706" stroke="#b45309" strokeWidth="0.4" />
+                <rect x="50.2" y="19" width="1.2" height="4.2" fill="#dc2626" />
+                <rect x="52.6" y="19" width="1.2" height="4.2" fill="#dc2626" />
+                <rect x="55" y="19" width="1.2" height="4.2" fill="#78350f" />
+                <rect x="57.4" y="19" width="1" height="4.2" fill="#fbbf24" />
                 {/* 9V Battery */}
-                <rect x="14" y="20" width="22" height="30" rx="3" fill="#1e293b" stroke="#334155" strokeWidth="1" />
-                <rect x="14" y="20" width="22" height="8" rx="1" fill="#f97316" />
-                <text x="25" y="42" fill="#ffffff" fontSize="6" fontWeight="bold" textAnchor="middle">9V</text>
-                {/* Red & Black Leads */}
-                <path d="M 36 28 Q 50 16 64 28" fill="none" stroke="#ef4444" strokeWidth="2" />
-                <path d="M 36 42 Q 50 54 74 44" fill="none" stroke="#09090b" strokeWidth="2" />
-                {/* LED */}
-                <path d="M 68 40 C 68 26, 82 26, 82 40 Z" fill="#10b981" />
-                <text x="50" y="54" fill="#10b981" fontSize="4.5" fontWeight="bold" textAnchor="middle">Starter: DC Loop</text>
+                <g transform="translate(4, 20)">
+                    <rect x="3.5" y="-3.5" width="4" height="3.5" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.4" />
+                    <rect x="13.5" y="-3.5" width="4" height="3.5" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.4" />
+                    <rect x="0" y="0" width="21" height="7.5" rx="1.5" fill="#c2410c" />
+                    <circle cx="5.5" cy="3.8" r="1.8" fill="#7c2d12" />
+                    <text x="5.5" y="4.9" fill="#ffffff" fontSize="2.8" fontWeight="bold" textAnchor="middle">−</text>
+                    <circle cx="15.5" cy="3.8" r="1.8" fill="#7c2d12" />
+                    <text x="15.5" y="4.9" fill="#ffffff" fontSize="2.8" fontWeight="bold" textAnchor="middle">+</text>
+                    <rect x="0" y="7.5" width="21" height="32" rx="1.5" fill="#09090b" stroke="#18181b" strokeWidth="0.5" />
+                    <rect x="3" y="11" width="15" height="10" rx="1.2" fill="#042f2e" stroke="#115e59" strokeWidth="0.5" />
+                    <text x="10.5" y="18" fill="#34d399" fontSize="5.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">9V</text>
+                    <text x="10.5" y="27" fill="#71717a" fontSize="2.2" fontFamily="sans-serif" textAnchor="middle">DC VOLTAGE</text>
+                </g>
+                {/* Curved Jumper Wires */}
+                <path d="M 19.5 17 C 22 10, 32 10, 38 10" fill="none" stroke="#ef4444" strokeWidth="1.5" strokeLinecap="round" />
+                <path d="M 40 10 C 41 15, 41 18, 44 21" fill="none" stroke="#10b981" strokeWidth="1.3" strokeLinecap="round" />
+                <path d="M 64 21 C 67 17, 69 17, 72 19" fill="none" stroke="#10b981" strokeWidth="1.3" strokeLinecap="round" />
+                <path d="M 76 19 C 85 36, 32 50, 9.5 17" fill="none" stroke="#09090b" strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M 76 19 C 85 36, 32 50, 9.5 17" fill="none" stroke="#334155" strokeWidth="1.2" strokeLinecap="round" />
             </svg>
         );
     }
 
-    // 28. STARTER: VARIABLE POT + LED
+    // 27. STARTER: VARIABLE POT + LED (Dimmer on Breadboard)
     if (t === "starter-pot-led") {
         return (
             <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
-                <rect x="8" y="10" width="84" height="48" rx="4" fill="#0f172a" stroke="#1e293b" strokeWidth="1" />
+                <rect x="0" y="0" width="100" height="68" rx="6" fill="#0b101b" />
+                {[...Array(6)].map((_, r) =>
+                    [...Array(9)].map((_, c) => (
+                        <circle key={`dot-p-${r}-${c}`} cx={6 + c * 11} cy={6 + r * 11} r="0.5" fill="#334155" opacity="0.4" />
+                    ))
+                )}
+                <rect x="28" y="7" width="68" height="45" rx="3" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.8" />
+                <line x1="32" y1="10" x2="92" y2="10" stroke="#ef4444" strokeWidth="0.8" />
+                <line x1="32" y1="13" x2="92" y2="13" stroke="#3b82f6" strokeWidth="0.8" />
+                <line x1="30" y1="29.5" x2="94" y2="29.5" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2 1" />
+                <line x1="32" y1="46" x2="92" y2="46" stroke="#3b82f6" strokeWidth="0.8" />
+                <line x1="32" y1="49" x2="92" y2="49" stroke="#ef4444" strokeWidth="0.8" />
                 {/* Potentiometer */}
-                <circle cx="28" cy="34" r="14" fill="#1e293b" stroke="#334155" strokeWidth="1.5" />
-                <circle cx="28" cy="34" r="9" fill="#0284c7" />
-                <line x1="28" y1="34" x2="28" y2="25" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
-                {/* Wire */}
-                <path d="M 42 34 Q 54 20 68 32" fill="none" stroke="#f59e0b" strokeWidth="2" />
-                {/* LED */}
-                <path d="M 68 42 C 68 28, 82 28, 82 42 Z" fill="#f59e0b" />
-                <text x="50" y="54" fill="#f59e0b" fontSize="4.5" fontWeight="bold" textAnchor="middle">Starter: Variable Dimmer</text>
+                <g transform="translate(46, 17)">
+                    <rect x="0" y="0" width="14" height="14" rx="2" fill="#1e293b" stroke="#334155" strokeWidth="0.6" />
+                    <circle cx="7" cy="7" r="5.2" fill="#0284c7" stroke="#0369a1" strokeWidth="0.5" />
+                    <line x1="7" y1="7" x2="4" y2="4" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
+                    <line x1="2" y1="14" x2="2" y2="17" stroke="#94a3b8" strokeWidth="0.8" />
+                    <line x1="7" y1="14" x2="7" y2="17" stroke="#94a3b8" strokeWidth="0.8" />
+                    <line x1="12" y1="14" x2="12" y2="17" stroke="#94a3b8" strokeWidth="0.8" />
+                </g>
+                {/* Resistor */}
+                <line x1="64" y1="24" x2="67" y2="24" stroke="#94a3b8" strokeWidth="0.8" />
+                <line x1="76" y1="24" x2="79" y2="24" stroke="#94a3b8" strokeWidth="0.8" />
+                <rect x="67" y="22" width="9" height="4" rx="1.2" fill="#d97706" />
+                {/* 5mm Green LED */}
+                <g transform="translate(78, 2)">
+                    <path d="M 2 7 C 2 1.5, 10 1.5, 10 7 Z" fill="#10b981" stroke="#059669" strokeWidth="0.5" />
+                    <circle cx="5" cy="4" r="1.1" fill="#ffffff" opacity="0.8" />
+                    <rect x="1.5" y="6.8" width="9" height="1.5" rx="0.3" fill="#047857" />
+                    <line x1="4" y1="8.3" x2="4" y2="17" stroke="#94a3b8" strokeWidth="0.8" />
+                    <line x1="8" y1="8.3" x2="8" y2="17" stroke="#94a3b8" strokeWidth="0.8" />
+                </g>
+                {/* 9V Battery */}
+                <g transform="translate(4, 20)">
+                    <rect x="3.5" y="-3.5" width="4" height="3.5" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.4" />
+                    <rect x="13.5" y="-3.5" width="4" height="3.5" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.4" />
+                    <rect x="0" y="0" width="21" height="7.5" rx="1.5" fill="#c2410c" />
+                    <circle cx="5.5" cy="3.8" r="1.8" fill="#7c2d12" />
+                    <text x="5.5" y="4.9" fill="#ffffff" fontSize="2.8" fontWeight="bold" textAnchor="middle">−</text>
+                    <circle cx="15.5" cy="3.8" r="1.8" fill="#7c2d12" />
+                    <text x="15.5" y="4.9" fill="#ffffff" fontSize="2.8" fontWeight="bold" textAnchor="middle">+</text>
+                    <rect x="0" y="7.5" width="21" height="32" rx="1.5" fill="#09090b" stroke="#18181b" strokeWidth="0.5" />
+                    <rect x="3" y="11" width="15" height="10" rx="1.2" fill="#042f2e" stroke="#115e59" strokeWidth="0.5" />
+                    <text x="10.5" y="18" fill="#34d399" fontSize="5.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">9V</text>
+                    <text x="10.5" y="27" fill="#71717a" fontSize="2.2" fontFamily="sans-serif" textAnchor="middle">DC VOLTAGE</text>
+                </g>
+                {/* Wires */}
+                <path d="M 19.5 17 C 24 10, 36 10, 48 31" fill="none" stroke="#ef4444" strokeWidth="1.4" strokeLinecap="round" />
+                <path d="M 53 31 C 58 26, 61 24, 64 24" fill="none" stroke="#f59e0b" strokeWidth="1.3" strokeLinecap="round" />
+                <path d="M 79 24 C 80 20, 81 19, 82 19" fill="none" stroke="#10b981" strokeWidth="1.3" strokeLinecap="round" />
+                <path d="M 86 19 C 94 36, 32 50, 9.5 17" fill="none" stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M 86 19 C 94 36, 32 50, 9.5 17" fill="none" stroke="#334155" strokeWidth="1.2" strokeLinecap="round" />
             </svg>
         );
     }
 
-    // 29. STARTER: BUTTON + BUZZER
+    // 28. STARTER: BUTTON + BUZZER (Doorbell on Breadboard)
     if (t === "starter-button-buzzer") {
         return (
             <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
-                <rect x="8" y="10" width="84" height="48" rx="4" fill="#0f172a" stroke="#1e293b" strokeWidth="1" />
-                {/* Pushbutton */}
-                <rect x="16" y="24" width="20" height="20" rx="3" fill="#1e293b" stroke="#334155" strokeWidth="1" />
-                <circle cx="26" cy="34" r="6" fill="#3b82f6" />
-                {/* Jumper */}
-                <path d="M 36 34 Q 48 20 60 34" fill="none" stroke="#38bdf8" strokeWidth="2" />
-                {/* Buzzer */}
-                <circle cx="74" cy="34" r="14" fill="#09090b" stroke="#334155" strokeWidth="1.5" />
-                <circle cx="74" cy="34" r="5" fill="#1e293b" />
-                <path d="M 88 28 A 8 8 0 0 1 88 40" fill="none" stroke="#38bdf8" strokeWidth="1.5" strokeLinecap="round" />
-                <text x="50" y="54" fill="#38bdf8" fontSize="4.5" fontWeight="bold" textAnchor="middle">Starter: Doorbell</text>
+                <rect x="0" y="0" width="100" height="68" rx="6" fill="#0b101b" />
+                {[...Array(6)].map((_, r) =>
+                    [...Array(9)].map((_, c) => (
+                        <circle key={`dot-b-${r}-${c}`} cx={6 + c * 11} cy={6 + r * 11} r="0.5" fill="#334155" opacity="0.4" />
+                    ))
+                )}
+                <rect x="28" y="7" width="68" height="45" rx="3" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.8" />
+                <line x1="32" y1="10" x2="92" y2="10" stroke="#ef4444" strokeWidth="0.8" />
+                <line x1="32" y1="13" x2="92" y2="13" stroke="#3b82f6" strokeWidth="0.8" />
+                <line x1="30" y1="29.5" x2="94" y2="29.5" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2 1" />
+                <line x1="32" y1="46" x2="92" y2="46" stroke="#3b82f6" strokeWidth="0.8" />
+                <line x1="32" y1="49" x2="92" y2="49" stroke="#ef4444" strokeWidth="0.8" />
+                {/* Tactile Push Button */}
+                <g transform="translate(42, 23)">
+                    <rect x="0" y="0" width="13" height="13" rx="1.5" fill="#1e293b" stroke="#334155" strokeWidth="0.6" />
+                    <circle cx="1.5" cy="2" r="0.8" fill="#94a3b8" />
+                    <circle cx="11.5" cy="2" r="0.8" fill="#94a3b8" />
+                    <circle cx="1.5" cy="11" r="0.8" fill="#94a3b8" />
+                    <circle cx="11.5" cy="11" r="0.8" fill="#94a3b8" />
+                    <circle cx="6.5" cy="6.5" r="4.2" fill="#2563eb" stroke="#1d4ed8" strokeWidth="0.6" />
+                    <circle cx="5.5" cy="5.5" r="1.3" fill="#60a5fa" opacity="0.75" />
+                </g>
+                {/* Piezo Buzzer */}
+                <g transform="translate(74, 25)">
+                    <circle cx="0" cy="0" r="9.5" fill="#0f172a" stroke="#334155" strokeWidth="0.8" />
+                    <circle cx="0" cy="0" r="5.5" fill="#18181b" stroke="#27272a" strokeWidth="0.5" />
+                    <circle cx="0" cy="0" r="2" fill="#09090b" />
+                    <path d="M 10 -4 A 6 6 0 0 1 10 4" fill="none" stroke="#38bdf8" strokeWidth="1" strokeLinecap="round" />
+                    <path d="M 12 -6 A 9 9 0 0 1 12 6" fill="none" stroke="#38bdf8" strokeWidth="0.8" opacity="0.7" strokeLinecap="round" />
+                </g>
+                {/* 9V Battery */}
+                <g transform="translate(4, 20)">
+                    <rect x="3.5" y="-3.5" width="4" height="3.5" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.4" />
+                    <rect x="13.5" y="-3.5" width="4" height="3.5" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.4" />
+                    <rect x="0" y="0" width="21" height="7.5" rx="1.5" fill="#c2410c" />
+                    <circle cx="5.5" cy="3.8" r="1.8" fill="#7c2d12" />
+                    <text x="5.5" y="4.9" fill="#ffffff" fontSize="2.8" fontWeight="bold" textAnchor="middle">−</text>
+                    <circle cx="15.5" cy="3.8" r="1.8" fill="#7c2d12" />
+                    <text x="15.5" y="4.9" fill="#ffffff" fontSize="2.8" fontWeight="bold" textAnchor="middle">+</text>
+                    <rect x="0" y="7.5" width="21" height="32" rx="1.5" fill="#09090b" stroke="#18181b" strokeWidth="0.5" />
+                    <rect x="3" y="11" width="15" height="10" rx="1.2" fill="#042f2e" stroke="#115e59" strokeWidth="0.5" />
+                    <text x="10.5" y="18" fill="#34d399" fontSize="5.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">9V</text>
+                    <text x="10.5" y="27" fill="#71717a" fontSize="2.2" fontFamily="sans-serif" textAnchor="middle">DC VOLTAGE</text>
+                </g>
+                {/* Curved Wires */}
+                <path d="M 19.5 17 C 25 10, 36 14, 43 25" fill="none" stroke="#ef4444" strokeWidth="1.4" strokeLinecap="round" />
+                <path d="M 55 25 C 60 21, 65 21, 71 23" fill="none" stroke="#eab308" strokeWidth="1.3" strokeLinecap="round" />
+                <path d="M 77 27 C 84 40, 32 50, 9.5 17" fill="none" stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M 77 27 C 84 40, 32 50, 9.5 17" fill="none" stroke="#334155" strokeWidth="1.2" strokeLinecap="round" />
             </svg>
         );
     }
@@ -687,6 +794,32 @@ export function ComponentArt({ type, color = "#ef4444", className = "", size = "
         );
     }
 
+    // 32B. TT GEARED DC MOTOR (YELLOW BO MOTOR)
+    if (t.includes("motor-geared") || t.includes("geared-motor") || t === "motor-bo") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                {/* Red (+) & Black (-) Terminal Leads */}
+                <line x1="72" y1="28" x2="90" y2="24" stroke="#dc2626" strokeWidth="2.2" strokeLinecap="round" />
+                <line x1="72" y1="40" x2="90" y2="44" stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" />
+                {/* Yellow ABS Gearbox Body (Elongated) */}
+                <rect x="12" y="19" width="48" height="30" rx="4" fill="#facc15" stroke="#ca8a04" strokeWidth="1.5" />
+                {/* White D-Shaft protruding on the left */}
+                <rect x="6" y="29" width="8" height="10" rx="1.5" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
+                <circle cx="8" cy="34" r="1.5" fill="#94a3b8" />
+                {/* Clear strap clasp */}
+                <rect x="56" y="20" width="6" height="28" rx="1.5" fill="rgba(255,255,255,0.75)" stroke="#94a3b8" strokeWidth="0.8" />
+                {/* Silver Metal Can at rear */}
+                <rect x="58" y="22" width="22" height="24" rx="3" fill="#cbd5e1" stroke="#64748b" strokeWidth="1.2" />
+                <rect x="76" y="25" width="6" height="18" rx="1.5" fill="#18181b" />
+                {/* Screws and details */}
+                <circle cx="22" cy="25" r="1.8" fill="#e2e8f0" stroke="#475569" strokeWidth="0.6" />
+                <circle cx="22" cy="43" r="1.8" fill="#e2e8f0" stroke="#475569" strokeWidth="0.6" />
+                <circle cx="48" cy="34" r="2.2" fill="#ca8a04" />
+                <text x="36" y="36.5" fill="#78350f" fontSize="5" fontWeight="900" textAnchor="middle">TT BO</text>
+            </svg>
+        );
+    }
+
     // 33. SG90 MICRO SERVO
     if (t.includes("servo")) {
         return (
@@ -741,6 +874,204 @@ export function ComponentArt({ type, color = "#ef4444", className = "", size = "
                 <path d="M 38 34 Q 50 26 62 34" fill="none" stroke="#94a3b8" strokeWidth="1" />
                 <path d="M 38 34 Q 50 42 62 34" fill="none" stroke="#94a3b8" strokeWidth="1" />
                 <text x="50" y="23" fill="#bbf7d0" fontSize="4.5" fontWeight="bold" textAnchor="middle">PIR MOTION</text>
+            </svg>
+        );
+    }
+
+    // 35B. L298N DUAL H-BRIDGE MOTOR DRIVER MODULE (Exact match to HW-095 reference image)
+    if (t === "module-l298n" || t.includes("l298")) {
+        return (
+            <svg viewBox="0 0 100 70" className={`comp-art-svg ${className}`}>
+                {/* Red PCB Body */}
+                <rect x="16" y="5" width="68" height="60" rx="3.5" fill="#dc2626" stroke="#991b1b" strokeWidth="1.2" />
+                {/* 4 Corner Silver-Padded Mounting Holes */}
+                <circle cx="21" cy="10" r="2.8" fill="#7f1d1d" stroke="#e2e8f0" strokeWidth="0.8" />
+                <circle cx="21" cy="10" r="1.5" fill="#09090b" />
+                <circle cx="79" cy="10" r="2.8" fill="#7f1d1d" stroke="#e2e8f0" strokeWidth="0.8" />
+                <circle cx="79" cy="10" r="1.5" fill="#09090b" />
+                <circle cx="21" cy="60" r="2.8" fill="#7f1d1d" stroke="#e2e8f0" strokeWidth="0.8" />
+                <circle cx="21" cy="60" r="1.5" fill="#09090b" />
+                <circle cx="79" cy="60" r="2.8" fill="#7f1d1d" stroke="#e2e8f0" strokeWidth="0.8" />
+                <circle cx="79" cy="60" r="1.5" fill="#09090b" />
+
+                {/* Top Blue Screw Terminal (Motor A: OUT1, OUT2) */}
+                <rect x="42" y="3" width="16" height="9" rx="1" fill="#2563eb" stroke="#1d4ed8" strokeWidth="0.8" />
+                <circle cx="46" cy="7.5" r="1.6" fill="#cbd5e1" stroke="#475569" strokeWidth="0.4" />
+                <line x1="44.8" y1="7.5" x2="47.2" y2="7.5" stroke="#1e293b" strokeWidth="0.6" />
+                <circle cx="54" cy="7.5" r="1.6" fill="#cbd5e1" stroke="#475569" strokeWidth="0.4" />
+                <line x1="52.8" y1="7.5" x2="55.2" y2="7.5" stroke="#1e293b" strokeWidth="0.6" />
+
+                {/* Bottom Blue Screw Terminal (Motor B: OUT3, OUT4) */}
+                <rect x="42" y="58" width="16" height="9" rx="1" fill="#2563eb" stroke="#1d4ed8" strokeWidth="0.8" />
+                <circle cx="46" cy="62.5" r="1.6" fill="#cbd5e1" stroke="#475569" strokeWidth="0.4" />
+                <line x1="44.8" y1="62.5" x2="47.2" y2="62.5" stroke="#1e293b" strokeWidth="0.6" />
+                <circle cx="54" cy="62.5" r="1.6" fill="#cbd5e1" stroke="#475569" strokeWidth="0.4" />
+                <line x1="52.8" y1="62.5" x2="55.2" y2="62.5" stroke="#1e293b" strokeWidth="0.6" />
+
+                {/* Left 3-Way Blue Screw Terminal (12V, GND, 5V) */}
+                <rect x="14" y="21" width="8" height="24" rx="1" fill="#2563eb" stroke="#1d4ed8" strokeWidth="0.8" />
+                <circle cx="18" cy="25" r="1.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.4" />
+                <line x1="16.8" y1="25" x2="19.2" y2="25" stroke="#1e293b" strokeWidth="0.6" />
+                <circle cx="18" cy="33" r="1.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.4" />
+                <line x1="16.8" y1="33" x2="19.2" y2="33" stroke="#1e293b" strokeWidth="0.6" />
+                <circle cx="18" cy="41" r="1.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.4" />
+                <line x1="16.8" y1="41" x2="19.2" y2="41" stroke="#1e293b" strokeWidth="0.6" />
+
+                {/* 5V Enable Jumper behind Left Terminal */}
+                <rect x="24" y="30" width="3" height="6" rx="0.6" fill="#09090b" stroke="#27272a" strokeWidth="0.5" />
+                <circle cx="25.5" cy="33" r="0.6" fill="#fbbf24" />
+
+                {/* Right Side: Massive Black Heatsink with Fins */}
+                <rect x="62" y="16" width="16" height="38" rx="2" fill="#18181b" stroke="#09090b" strokeWidth="1" />
+                {[...Array(6)].map((_, i) => (
+                    <line key={i} x1="78" y1={19 + i * 5.8} x2="72" y2={19 + i * 5.8} stroke="#3f3f46" strokeWidth="1.6" strokeLinecap="round" />
+                ))}
+                {/* L298N IC Metal Clamping Bracket & Screw */}
+                <rect x="65" y="27" width="6" height="16" rx="1" fill="#3f3f46" stroke="#27272a" strokeWidth="0.6" />
+                <circle cx="68" cy="35" r="2.2" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.6" />
+                <line x1="66.5" y1="35" x2="69.5" y2="35" stroke="#334155" strokeWidth="0.8" />
+                {/* Silver Staggered IC Leads */}
+                {[...Array(7)].map((_, i) => (
+                    <line key={i} x1={63} y1={23 + i * 3.8} x2={60} y2={23 + i * 3.8} stroke="#e2e8f0" strokeWidth="0.9" />
+                ))}
+
+                {/* Center: Dual 220uF 35V Electrolytic Capacitors (Silver Disc with score lines) */}
+                <g>
+                    <circle cx="36" cy="24" r="5.5" fill="#09090b" stroke="#71717a" strokeWidth="0.8" />
+                    <circle cx="36" cy="24" r="4.2" fill="#e2e8f0" />
+                    <line x1="33" y1="24" x2="39" y2="24" stroke="#475569" strokeWidth="0.5" />
+                    <line x1="36" y1="21" x2="36" y2="27" stroke="#475569" strokeWidth="0.5" />
+                    <text x="36" y="23.5" fill="#1e293b" fontSize="1.8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">220</text>
+                    <text x="36" y="26" fill="#1e293b" fontSize="1.5" fontFamily="monospace" textAnchor="middle">35V</text>
+
+                    <circle cx="36" cy="46" r="5.5" fill="#09090b" stroke="#71717a" strokeWidth="0.8" />
+                    <circle cx="36" cy="46" r="4.2" fill="#e2e8f0" />
+                    <line x1="33" y1="46" x2="39" y2="46" stroke="#475569" strokeWidth="0.5" />
+                    <line x1="36" y1="43" x2="36" y2="49" stroke="#475569" strokeWidth="0.5" />
+                    <text x="36" y="45.5" fill="#1e293b" fontSize="1.8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">220</text>
+                    <text x="36" y="48" fill="#1e293b" fontSize="1.5" fontFamily="monospace" textAnchor="middle">35V</text>
+                </g>
+
+                {/* 78M05 SMD Regulator with Tab */}
+                <rect x="47" y="32" width="7" height="8" rx="0.8" fill="#18181b" stroke="#27272a" strokeWidth="0.5" />
+                <rect x="48" y="31" width="5" height="1.8" rx="0.4" fill="#94a3b8" />
+
+                {/* 8 SMD Diodes (4 on top, 4 on bottom) */}
+                <rect x="62" y="8" width="5" height="3" rx="0.5" fill="#18181b" />
+                <line x1="63" y1="8" x2="63" y2="11" stroke="#ffffff" strokeWidth="0.8" />
+                <rect x="69" y="8" width="5" height="3" rx="0.5" fill="#18181b" />
+                <line x1="70" y1="8" x2="70" y2="11" stroke="#ffffff" strokeWidth="0.8" />
+                <rect x="62" y="59" width="5" height="3" rx="0.5" fill="#18181b" />
+                <line x1="63" y1="59" x2="63" y2="62" stroke="#ffffff" strokeWidth="0.8" />
+                <rect x="69" y="59" width="5" height="3" rx="0.5" fill="#18181b" />
+                <line x1="70" y1="59" x2="70" y2="62" stroke="#ffffff" strokeWidth="0.8" />
+
+                {/* Bottom-Left 6-Pin Male Header with ENA/ENB Jumpers */}
+                <rect x="24" y="52" width="16" height="4.5" rx="0.8" fill="#09090b" />
+                {[...Array(6)].map((_, i) => (
+                    <circle key={i} cx={25.5 + i * 2.5} cy="54.2" r="0.6" fill="#fbbf24" />
+                ))}
+                {/* Jumper Caps on ENA (first) & ENB (last) */}
+                <rect x="24.5" y="51.5" width="2" height="5.5" rx="0.6" fill="#09090b" stroke="#3f3f46" strokeWidth="0.4" />
+                <rect x="37" y="51.5" width="2" height="5.5" rx="0.6" fill="#09090b" stroke="#3f3f46" strokeWidth="0.4" />
+
+                {/* Silkscreen text */}
+                <text x="32" y="60" fill="#fecaca" fontSize="2.8" fontFamily="monospace" fontWeight="bold">HW-095</text>
+                <text x="50" y="24" fill="#ffffff" fontSize="2.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">L298N</text>
+            </svg>
+        );
+    }
+
+    // 35C. L293D ARDUINO MOTOR DRIVER SHIELD (Exact match to DK Electronics reference image)
+    if (t === "shield-l293d" || (t.includes("l293") && t.includes("shield"))) {
+        return (
+            <svg viewBox="0 0 100 70" className={`comp-art-svg ${className}`}>
+                {/* Deep Royal Blue Arduino Uno Shield PCB Profile */}
+                <path
+                    d="M 8 7 L 88 7 Q 92 7 92 11 L 92 59 Q 92 63 88 63 L 8 63 Q 4 63 4 59 L 4 11 Q 4 7 8 7 Z"
+                    fill="#1565c0"
+                    stroke="#0d47a1"
+                    strokeWidth="1.2"
+                />
+                {/* Corner Mounting Holes with Solder Rings */}
+                <circle cx="10" cy="12" r="2.4" fill="#0d47a1" stroke="#cbd5e1" strokeWidth="0.7" />
+                <circle cx="10" cy="12" r="1.3" fill="#09090b" />
+                <circle cx="86" cy="12" r="2.4" fill="#0d47a1" stroke="#cbd5e1" strokeWidth="0.7" />
+                <circle cx="86" cy="12" r="1.3" fill="#09090b" />
+
+                {/* Left 5-Way Blue Screw Terminal (M3, GND, M4) */}
+                <rect x="2" y="16" width="7" height="38" rx="1" fill="#2563eb" stroke="#1d4ed8" strokeWidth="0.8" />
+                {[...Array(5)].map((_, i) => (
+                    <g key={i}>
+                        <circle cx="5.5" cy={20 + i * 7.5} r="1.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.4" />
+                        <line x1="4.3" y1={20 + i * 7.5} x2="6.7" y2={20 + i * 7.5} stroke="#1e293b" strokeWidth="0.6" />
+                    </g>
+                ))}
+
+                {/* Right 5-Way Blue Screw Terminal (M1, GND, M2) */}
+                <rect x="87" y="16" width="7" height="38" rx="1" fill="#2563eb" stroke="#1d4ed8" strokeWidth="0.8" />
+                {[...Array(5)].map((_, i) => (
+                    <g key={i}>
+                        <circle cx="90.5" cy={20 + i * 7.5} r="1.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.4" />
+                        <line x1="89.3" y1={20 + i * 7.5} x2="91.7" y2={20 + i * 7.5} stroke="#1e293b" strokeWidth="0.6" />
+                    </g>
+                ))}
+
+                {/* Top 2-Way EXT_PWR Blue Screw Terminal */}
+                <rect x="20" y="5" width="14" height="8" rx="1" fill="#2563eb" stroke="#1d4ed8" strokeWidth="0.8" />
+                <circle cx="24" cy="9" r="1.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.4" />
+                <line x1="22.8" y1="9" x2="25.2" y2="9" stroke="#1e293b" strokeWidth="0.6" />
+                <circle cx="30" cy="9" r="1.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.4" />
+                <line x1="28.8" y1="9" x2="31.2" y2="9" stroke="#1e293b" strokeWidth="0.6" />
+
+                {/* PROMINENT BRIGHT YELLOW PWR JUMPER (Signature feature from photo) */}
+                <rect x="36" y="7" width="5.5" height="7" rx="1" fill="#facc15" stroke="#eab308" strokeWidth="0.6" />
+                <line x1="36.5" y1="10.5" x2="41" y2="10.5" stroke="#ca8a04" strokeWidth="0.6" />
+                <text x="39" y="18" fill="#fef08a" fontSize="2.4" fontFamily="monospace" fontWeight="bold" textAnchor="middle">PWR</text>
+
+                {/* 3x Vertical DIP-16 ICs in Sockets (L293D, 74HC595, L293D) */}
+                {/* Left IC: L293D */}
+                <rect x="18" y="24" width="13" height="30" rx="1.5" fill="#09090b" stroke="#334155" strokeWidth="0.8" />
+                <circle cx="24.5" cy="25" r="1.2" fill="#1e293b" />
+                <text x="24.5" y="40" fill="#e2e8f0" fontSize="2.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle" transform="rotate(-90 24.5 40)">L293D</text>
+
+                {/* Center IC: 74HC595 */}
+                <rect x="42" y="24" width="13" height="30" rx="1.5" fill="#09090b" stroke="#334155" strokeWidth="0.8" />
+                <circle cx="48.5" cy="25" r="1.2" fill="#1e293b" />
+                <text x="48.5" y="40" fill="#94a3b8" fontSize="2.4" fontFamily="monospace" fontWeight="bold" textAnchor="middle" transform="rotate(-90 48.5 40)">74HC595</text>
+
+                {/* Right IC: L293D */}
+                <rect x="66" y="24" width="13" height="30" rx="1.5" fill="#09090b" stroke="#334155" strokeWidth="0.8" />
+                <circle cx="72.5" cy="25" r="1.2" fill="#1e293b" />
+                <text x="72.5" y="40" fill="#e2e8f0" fontSize="2.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle" transform="rotate(-90 72.5 40)">L293D</text>
+
+                {/* Green 3mm Power LED next to Center IC */}
+                <circle cx="36" cy="36" r="2.2" fill="#22c55e" stroke="#86efac" strokeWidth="0.6" />
+                <line x1="36" y1="38" x2="36" y2="41" stroke="#cbd5e1" strokeWidth="0.6" />
+
+                {/* Two Cylindrical Capacitors with silver scored tops */}
+                <circle cx="58" cy="18" r="3.6" fill="#09090b" stroke="#64748b" strokeWidth="0.6" />
+                <circle cx="58" cy="18" r="2.5" fill="#cbd5e1" />
+                <line x1="56" y1="18" x2="60" y2="18" stroke="#475569" strokeWidth="0.4" />
+                <line x1="58" y1="16" x2="58" y2="20" stroke="#475569" strokeWidth="0.4" />
+
+                <circle cx="60" cy="50" r="3.2" fill="#09090b" stroke="#64748b" strokeWidth="0.6" />
+                <circle cx="60" cy="50" r="2.2" fill="#cbd5e1" />
+
+                {/* Tactile Reset Button at top */}
+                <rect x="52" y="7" width="5" height="5" rx="1" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
+                <circle cx="54.5" cy="9.5" r="1.5" fill="#09090b" />
+
+                {/* 2x 3-Pin Servo Headers (Top Right) */}
+                <rect x="68" y="7" width="16" height="5" rx="0.8" fill="#09090b" />
+                {[...Array(6)].map((_, i) => (
+                    <circle key={i} cx={70.5 + i * 2.2} cy="9.5" r="0.7" fill="#fbbf24" />
+                ))}
+                <text x="76" y="15" fill="#fef08a" fontSize="2" fontFamily="monospace">SERVO</text>
+
+                {/* Silkscreen text matching photo */}
+                <text x="48" y="58" fill="#ffffff" fontSize="3.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">DK Electronics</text>
+                <text x="48" y="61.5" fill="#bfdbfe" fontSize="2.2" fontFamily="monospace" textAnchor="middle">Motor Control Shield v1.0</text>
             </svg>
         );
     }

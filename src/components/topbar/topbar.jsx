@@ -82,7 +82,7 @@ function Topbar({ onOpenWorkspace }) {
             {/* Brand Logo & Title */}
             <div className="brand">
                 <TwinLabLogo size={36} />
-                <span className="brand-build-tag font-mono">v2.5 // CORE</span>
+                <span className="brand-build-tag font-mono">v3.0 // QUANTUM CORE</span>
             </div>
 
             {/* Interactive Center Signal Generator & Telemetry Scope */}
@@ -133,7 +133,7 @@ function Topbar({ onOpenWorkspace }) {
                             <span className="scope-dot" style={{ background: currentWave.color, boxShadow: `0 0 8px ${currentWave.color}` }}></span>
                             <span className="scope-mode font-mono" style={{ color: currentWave.color }}>{currentWave.name}</span>
                         </div>
-                        <span className="scope-telemetry-sub font-mono">SPICE 120 FPS • 0.04ms LATENCY</span>
+                        <span className="scope-telemetry-sub font-mono">LIVE SIMULATION • 120 FPS</span>
                     </div>
 
                     <div className="scope-click-hint font-mono">
@@ -171,7 +171,11 @@ function Topbar({ onOpenWorkspace }) {
                         type="button"
                     >
                         <i className="ri-notification-3-line"></i>
-                        {unreadNotifCount > 0 && <span className="notif-badge-dot" />}
+                        {unreadNotifCount > 0 && (
+                            <span className="notif-badge-dot font-mono" title={`${unreadNotifCount} unread system updates`}>
+                                {unreadNotifCount}
+                            </span>
+                        )}
                     </motion.button>
 
                     <NotificationsModal 
@@ -191,7 +195,7 @@ function Topbar({ onOpenWorkspace }) {
                     >
                         <i className="ri-play-circle-line"></i>
                         <span>Workspace</span>
-                        <span className="hotkey-hint font-mono">⌘W</span>
+                        <span className="hotkey-hint font-mono">⌘L</span>
                     </motion.button>
                 )}
 

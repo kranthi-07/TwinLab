@@ -29,10 +29,10 @@
     position: relative;
     width: 100%;
     height: 100%;
-    background: radial-gradient(ellipse at 75% 35%, #008eb8 0%, #007399 50%, #005a78 100%);
+    background: radial-gradient(ellipse at 75% 35%, #00979d 0%, #008184 45%, #006064 100%);
     border-radius: 10px 16px 10px 10px;
-    border: 2px solid #004b63;
-    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35), inset 0 -3px 8px rgba(0, 0, 0, 0.55);
+    border: 2px solid #004d40;
+    box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.4), inset 0 -4px 10px rgba(0, 0, 0, 0.65), 0 8px 24px rgba(0, 0, 0, 0.55);
     overflow: hidden;
 }
 
@@ -945,6 +945,44 @@
     opacity: 1;
 }
 
+/* NodeMCU Right-Mount Micro-USB Cable */
+.tinkercad-usb-cable.nodemcu-usb-cable {
+    top: 61px;
+    left: auto;
+    right: -10px;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    z-index: 6;
+}
+
+.tinkercad-usb-cable.nodemcu-usb-cable.unplugged {
+    transform: translateX(42px);
+    opacity: 0;
+}
+
+.tinkercad-usb-cable.nodemcu-usb-cable.connected {
+    transform: translateX(0px);
+    opacity: 1;
+}
+
+.tinkercad-usb-cable.nodemcu-usb-cable .usb-plug-strain-relief {
+    width: 32px;
+    height: 20px;
+    border-radius: 0 4px 4px 0;
+    border-left: none;
+    border-right: 2px solid #475569;
+}
+
+.tinkercad-usb-cable.nodemcu-usb-cable .usb-plug-metal-shell.micro-shell {
+    width: 14px;
+    height: 14px;
+    border-radius: 2px 0 0 2px;
+    border-right: none;
+    border-left: 1px solid #94a3b8;
+    margin-right: -2px;
+}
+
 /* Raspberry Pi Pico Top-Mount Micro-USB Plug */
 .tinkercad-usb-cable.pico-usb-cable {
     top: -26px;
@@ -1345,7 +1383,7 @@
    5. ESP8266 NODEMCU V2/V3 (Photo-Accurate High-Fidelity Vector Board)
 ============================================================ */
 .esp8266-nodemcu-board {
-    width: 296px;
+    width: 304px;
     height: 144px;
 }
 
@@ -1353,219 +1391,644 @@
     position: relative;
     width: 100%;
     height: 100%;
-    background: #0a0b0e;
+    background: #090a0f;
     border-radius: 12px;
-    border: 2px solid #1e222b;
-    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.65);
+    border: 2px solid #1e2433;
+    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.12), 0 10px 28px rgba(0, 0, 0, 0.7);
     overflow: hidden;
+    box-sizing: border-box;
 }
 
-.nodemcu-mount-hole {
+/* PCB White Silkscreen Perimeter Line */
+.nodemcu-silkscreen-border {
     position: absolute;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: #000000;
-    border: 2px solid #cbd5e1;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
-}
-.nodemcu-mount-hole.hole-tl { top: 8px; left: 8px; }
-.nodemcu-mount-hole.hole-tr { top: 8px; right: 8px; }
-.nodemcu-mount-hole.hole-bl { bottom: 8px; left: 8px; }
-.nodemcu-mount-hole.hole-br { bottom: 8px; right: 8px; }
-
-/* Gold Meander Wi-Fi Antenna */
-.nodemcu-wifi-antenna {
-    position: absolute;
-    top: 36px;
-    left: 10px;
-    width: 32px;
-    height: 72px;
+    inset: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 9px;
     pointer-events: none;
 }
 
-/* Metal Shield Can with Laser Engraving */
+/* 4 Plated Through-Hole Corner Mounting Holes with Annular Ring */
+.nodemcu-mount-hole {
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #000000;
+    border: 2px solid #ca8a04;
+    box-shadow: 0 0 0 1px #78350f, inset 0 1px 3px rgba(0, 0, 0, 0.9);
+    z-index: 2;
+}
+.nodemcu-mount-hole.hole-tl { top: 6px; left: 6px; }
+.nodemcu-mount-hole.hole-tr { top: 6px; right: 6px; }
+.nodemcu-mount-hole.hole-bl { bottom: 6px; left: 6px; }
+.nodemcu-mount-hole.hole-br { bottom: 6px; right: 6px; }
+
+/* Black Dual-Row Header Plastic Shrouds */
+.nodemcu-header-shroud {
+    position: absolute;
+    left: 41px;
+    width: 238px;
+    height: 14px;
+    background: #111827;
+    border: 1px solid #1f2937;
+    border-radius: 2px;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.12), 0 2px 4px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+    z-index: 1;
+}
+.nodemcu-header-shroud.header-top {
+    top: 9px;
+}
+.nodemcu-header-shroud.header-bot {
+    bottom: 9px;
+}
+
+/* ============================================================
+   ESP-12E / ESP-12F MODULE (Left Substrate)
+============================================================ */
+.nodemcu-esp12-module {
+    position: absolute;
+    top: 38px;
+    left: 14px;
+    width: 130px;
+    height: 68px;
+    background: #0b1a2d;
+    border-radius: 4px;
+    border: 1px solid #1e3a5f;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+    z-index: 3;
+}
+
+/* Gold Castellated Half-Hole Solder Pads on Module Edges */
+.nodemcu-castellations {
+    position: absolute;
+    display: flex;
+    gap: 7px;
+    pointer-events: none;
+    z-index: 4;
+}
+.nodemcu-castellations.top-castellations {
+    top: -2.5px;
+    left: 36px;
+}
+.nodemcu-castellations.bot-castellations {
+    bottom: -2.5px;
+    left: 36px;
+}
+.castellation-pad {
+    width: 5px;
+    height: 4px;
+    background: #ca8a04;
+    border: 0.5px solid #eab308;
+    border-radius: 1px;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* Gold MIFA Inverted-F PCB WiFi Antenna (Left Edge of Module) */
+.nodemcu-wifi-antenna {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 34px;
+    height: 64px;
+    pointer-events: none;
+}
+
+/* Brushed Silver Metal RF Shield Can */
 .nodemcu-rf-can {
     position: absolute;
-    top: 30px;
-    left: 48px;
-    width: 100px;
-    height: 84px;
-    background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 50%, #94a3b8 100%);
-    border-radius: 6px;
+    top: 2px;
+    left: 36px;
+    width: 92px;
+    height: 64px;
+    background: linear-gradient(135deg, #f8fafc 0%, #cbd5e1 40%, #94a3b8 75%, #64748b 100%);
+    border-radius: 4px;
     border: 1px solid #64748b;
-    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.8), 0 4px 10px rgba(0, 0, 0, 0.4);
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.8), 0 3px 8px rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.rf-can-beveled-edge {
+    position: absolute;
+    inset: 1.5px;
+    border: 0.5px solid rgba(255, 255, 255, 0.5);
+    border-radius: 3px;
+    pointer-events: none;
+}
+
+/* Stamped Corner Dimples */
+.rf-dimple {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #475569;
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.7);
+}
+.rf-dimple.dimple-tl { top: 3px; left: 3px; }
+.rf-dimple.dimple-tr { top: 3px; right: 3px; }
+.rf-dimple.dimple-bl { bottom: 3px; left: 3px; }
+.rf-dimple.dimple-br { bottom: 3px; right: 3px; }
+
+/* Authentic Laser Engravings (Sharp Dark Contrast, No Overflow) */
+.rf-laser-engravings {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 4px;
+    gap: 1.5px;
+    width: 100%;
+    padding: 2px 4px;
+    box-sizing: border-box;
+    pointer-events: none;
+    user-select: none;
+}
+
+.rf-header-line {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.rf-wifi-icon {
+    display: block;
+}
+
+.rf-brand-text {
+    font-size: 6.5px;
+    font-weight: 800;
+    color: #1e293b;
+    font-family: sans-serif;
+    letter-spacing: 0.04em;
+    line-height: 1;
+}
+
+.rf-title-text {
+    font-size: 8px;
+    font-weight: 900;
+    color: #0f172a;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    margin: 1px 0;
+}
+
+.rf-spec-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 5px;
+    font-weight: 700;
+    color: #334155;
+    font-family: sans-serif;
+    line-height: 1.15;
+}
+
+.rf-cert-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 1px;
+}
+
+.rf-fcc-mark,
+.rf-ce-mark,
+.rf-rohs-mark {
+    font-size: 5px;
+    font-weight: 900;
+    color: #334155;
+    font-family: sans-serif;
+}
+
+/* User LED on Module (GPIO 2 / D4) */
+.nodemcu-mod-led-wrap {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    display: flex;
+    align-items: center;
+    gap: 2.5px;
+    z-index: 10;
+}
+
+.nodemcu-mod-led {
+    width: 5px;
+    height: 5px;
+    border-radius: 1px;
+    background: #1e293b;
+    border: 0.5px solid #475569;
+    transition: all 0.15s ease;
+}
+
+.nodemcu-mod-led.lit {
+    background: #38bdf8;
+    box-shadow: 0 0 8px #38bdf8, 0 0 16px rgba(56, 189, 248, 0.9);
+}
+
+.mod-led-label {
+    font-size: 5.5px;
+    font-weight: 800;
+    color: #cbd5e1;
+    font-family: monospace;
+}
+
+/* ============================================================
+   CENTRAL & RIGHT BOARD SILKSCREEN & COMPONENTS
+============================================================ */
+.nodemcu-brand-silkscreen {
+    position: absolute;
+    top: 36px;
+    left: 154px;
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+}
+
+.brand-main {
+    font-size: 9px;
+    font-weight: 900;
+    color: #f1f5f9;
+    letter-spacing: 0.05em;
+    line-height: 1;
+}
+
+.brand-sub {
+    font-size: 6px;
+    font-weight: 700;
+    color: #94a3b8;
+    font-family: monospace;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+}
+
+/* Silicon Labs CP2102 USB Bridge IC */
+.nodemcu-ic-bridge {
+    position: absolute;
+    top: 56px;
+    left: 154px;
+    width: 26px;
+    height: 26px;
+    background: #111827;
+    border: 1px solid #1f2937;
+    border-radius: 2px;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1), 0 2px 4px rgba(0, 0, 0, 0.6);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.ic-dot {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 2.5px;
+    height: 2.5px;
+    border-radius: 50%;
+    background: #475569;
+}
+
+.ic-laser-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 4px;
+    font-weight: 800;
+    color: #94a3b8;
+    font-family: monospace;
+    line-height: 1.15;
+}
+
+/* 26 MHz Quartz Crystal Oscillator */
+.nodemcu-crystal {
+    position: absolute;
+    top: 48px;
+    left: 188px;
+    width: 20px;
+    height: 12px;
+    background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 50%, #94a3b8 100%);
+    border-radius: 3px;
+    border: 0.8px solid #64748b;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4px;
+    font-weight: 800;
+    color: #334155;
+    font-family: monospace;
+}
+
+/* AMS1117 3.3V Low-Dropout Voltage Regulator */
+.nodemcu-regulator {
+    position: absolute;
+    top: 68px;
+    left: 186px;
+    width: 26px;
+    height: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.nodemcu-regulator-tab {
+    width: 16px;
+    height: 4px;
+    background: #cbd5e1;
+    border-radius: 1px 1px 0 0;
+    border: 0.5px solid #94a3b8;
+}
+
+.nodemcu-regulator-body {
+    width: 26px;
+    height: 14px;
+    background: #111827;
+    border: 1px solid #1f2937;
+    border-radius: 1px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 3.5px;
+    font-weight: 800;
+    color: #94a3b8;
+    font-family: monospace;
+    line-height: 1.1;
+}
+
+.nodemcu-regulator-pins {
+    display: flex;
+    gap: 4px;
+    width: 20px;
+    justify-content: center;
+}
+
+.nodemcu-regulator-pins span {
+    width: 3px;
+    height: 3px;
+    background: #cbd5e1;
+    border-radius: 0 0 1px 1px;
+}
+
+/* Tantalum Decoupling Capacitors */
+.nodemcu-tantalum-cap {
+    position: absolute;
+    width: 16px;
+    height: 10px;
+    background: #f59e0b;
+    border: 1px solid #b45309;
+    border-radius: 2px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 2px;
     box-sizing: border-box;
 }
 
-.nodemcu-can-title {
-    font-size: 8px;
-    font-weight: 900;
-    color: #334155;
-    font-family: monospace;
-    letter-spacing: 0.05em;
+.nodemcu-tantalum-cap.cap-1 {
+    top: 92px;
+    left: 188px;
 }
 
-.nodemcu-can-sub {
+.nodemcu-tantalum-cap.cap-2 {
+    bottom: 38px;
+    right: 56px;
+}
+
+.cap-stripe {
     font-size: 6px;
-    font-weight: 700;
-    color: #475569;
-    font-family: sans-serif;
-    line-height: 1.2;
-    text-align: center;
+    font-weight: 900;
+    color: #78350f;
+    line-height: 1;
 }
 
-/* Castellation contacts around the module */
-.nodemcu-castellations {
+/* Tactile Pushbuttons: RST & FLASH */
+.nodemcu-tactile-btn {
     position: absolute;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.1s ease;
+    z-index: 4;
+}
+
+.nodemcu-tactile-btn:active {
+    transform: scale(0.92);
+}
+
+.tactile-frame {
+    position: relative;
+    width: 15px;
+    height: 15px;
+    background: #0f172a;
+    border: 1.2px solid #cbd5e1;
+    border-radius: 2px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.corner-leg {
+    position: absolute;
+    width: 3px;
+    height: 2px;
+    background: #94a3b8;
+}
+.corner-leg.leg-tl { top: -2px; left: 1px; }
+.corner-leg.leg-tr { top: -2px; right: 1px; }
+.corner-leg.leg-bl { bottom: -2px; left: 1px; }
+.corner-leg.leg-br { bottom: -2px; right: 1px; }
+
+.tactile-disc {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #18181b;
+    border: 1px solid #475569;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.tactile-label {
+    font-size: 5.5px;
+    font-weight: 800;
+    color: #ffffff;
+    font-family: monospace;
+    letter-spacing: 0.04em;
+    margin-top: 2px;
+}
+
+.nodemcu-btn-rst {
+    top: 36px;
+    right: 32px;
+}
+
+.nodemcu-btn-flash {
+    bottom: 34px;
+    right: 32px;
+}
+
+/* NodeMCU Dual Status LEDs: Power 3.3V (Red) & Built-in User LED (Blue) */
+.nodemcu-status-leds {
+    position: absolute;
+    bottom: 58px;
+    right: 48px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    z-index: 5;
+}
+
+.nodemcu-led-item {
+    display: flex;
+    align-items: center;
+    gap: 2.5px;
+}
+
+.nodemcu-led-item .smd-label {
+    font-size: 5.5px;
+    font-weight: 800;
+    color: #cbd5e1;
+    font-family: monospace;
+}
+
+.nodemcu-led-pwr {
+    width: 4.5px;
+    height: 4.5px;
+    border-radius: 1px;
+    background: #1e293b;
+    border: 0.5px solid #475569;
+    transition: all 0.15s ease;
+}
+
+.nodemcu-led-pwr.lit {
+    background: #ef4444;
+    box-shadow: 0 0 6px #ef4444, 0 0 12px rgba(239, 68, 68, 0.85);
+}
+
+.micro-smd-led.led-d4 {
+    width: 4.5px;
+    height: 4.5px;
+    border-radius: 1px;
+    background: #1e293b;
+    border: 0.5px solid #475569;
+    transition: all 0.15s ease;
+}
+
+.micro-smd-led.led-d4.lit {
+    background: #38bdf8;
+    box-shadow: 0 0 8px #38bdf8, 0 0 16px rgba(56, 189, 248, 0.95);
 }
 
 /* Micro-USB Port */
 .nodemcu-usb-port {
     position: absolute;
     right: -2px;
-    top: 54px;
-    width: 36px;
-    height: 36px;
-    background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 50%, #94a3b8 100%);
+    top: 52px;
+    width: 32px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+}
+
+.usb-metal-housing {
+    position: relative;
+    width: 30px;
+    height: 28px;
+    background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 45%, #94a3b8 100%);
     border-radius: 4px;
     border: 1.5px solid #64748b;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
-.nodemcu-usb-slot {
-    width: 22px;
+.usb-latch-hole {
+    position: absolute;
+    top: 3px;
+    width: 4px;
+    height: 4px;
+    background: #334155;
+    border-radius: 1px;
+}
+.usb-latch-hole.latch-1 { left: 7px; }
+.usb-latch-hole.latch-2 { right: 7px; }
+
+.usb-inner-cavity {
+    width: 18px;
     height: 14px;
     background: #0f172a;
     border-radius: 2px;
     border: 1px solid #334155;
-}
-
-/* Interactive Pushbuttons RST & FLASH */
-.nodemcu-btn {
-    position: absolute;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: #0f172a;
-    border: 1.5px solid #d97706;
     display: flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
-    transition: transform 0.1s ease;
 }
-.nodemcu-btn:active {
-    transform: scale(0.92);
+
+.usb-contact-tongue {
+    width: 12px;
+    height: 3px;
+    background: #1e293b;
+    border-radius: 1px;
+    display: flex;
+    justify-content: space-around;
+    padding: 0 1px;
 }
-.nodemcu-btn-cap {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: #18181b;
-    border: 1px solid #475569;
+
+.usb-contact-tongue span {
+    width: 1px;
+    height: 100%;
+    background: #fbbf24;
 }
-.nodemcu-btn-label {
+
+/* ============================================================
+   NODEMCU PERMANENT HORIZONTAL SILKSCREEN PIN LABELS
+============================================================ */
+.mcu-silkscreen-pin-label.pin-label-nodemcu-top {
     position: absolute;
-    font-size: 6px;
+    top: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+    font-size: 6.5px;
     font-weight: 800;
     color: #ffffff;
-    font-family: monospace;
-}
-.nodemcu-btn-rst {
-    top: 24px;
-    right: 18px;
-}
-.nodemcu-btn-rst .nodemcu-btn-label {
-    top: -10px;
-}
-.nodemcu-btn-flash {
-    bottom: 24px;
-    right: 18px;
-}
-.nodemcu-btn-flash .nodemcu-btn-label {
-    bottom: -10px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 1px #000000;
+    white-space: nowrap;
+    letter-spacing: -0.2px;
+    pointer-events: none;
+    user-select: none;
+    line-height: 1;
 }
 
-/* Onboard SMD Components */
-.nodemcu-ic-bridge {
+.mcu-silkscreen-pin-label.pin-label-nodemcu-bot {
     position: absolute;
-    top: 56px;
-    right: 68px;
-    width: 24px;
-    height: 24px;
-    background: #09090b;
-    border-radius: 2px;
-    border: 1px solid #27272a;
-}
-.nodemcu-regulator {
-    position: absolute;
-    top: 42px;
-    right: 106px;
-    width: 28px;
-    height: 18px;
-    background: #09090b;
-    border: 1px solid #27272a;
-}
-.nodemcu-regulator-tab {
-    position: absolute;
-    top: -4px;
-    left: 4px;
-    width: 20px;
-    height: 4px;
-    background: #cbd5e1;
-}
-.nodemcu-tantalum-cap {
-    position: absolute;
-    bottom: 40px;
-    right: 106px;
-    width: 22px;
-    height: 14px;
-    background: #f59e0b;
-    border-radius: 2px;
-    border: 1px solid #b45309;
-}
-
-/* Status LEDs */
-.nodemcu-led-d4 {
-    position: absolute;
-    top: 40px;
-    left: 152px;
-    width: 5px;
-    height: 5px;
-    border-radius: 1px;
-    background: #1e293b;
-    border: 0.5px solid #475569;
-}
-.nodemcu-led-d4.lit {
-    background: #0ea5e9;
-    box-shadow: 0 0 8px #0ea5e9;
-}
-.nodemcu-led-pwr {
-    position: absolute;
-    bottom: 40px;
-    right: 68px;
-    width: 5px;
-    height: 5px;
-    border-radius: 1px;
-    background: #1e293b;
-    border: 0.5px solid #475569;
-}
-.nodemcu-led-pwr.lit {
-    background: #ef4444;
-    box-shadow: 0 0 8px #ef4444;
+    bottom: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+    font-size: 6.5px;
+    font-weight: 800;
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 1px #000000;
+    white-space: nowrap;
+    letter-spacing: -0.2px;
+    pointer-events: none;
+    user-select: none;
+    line-height: 1;
 }
 
 /* ============================================================

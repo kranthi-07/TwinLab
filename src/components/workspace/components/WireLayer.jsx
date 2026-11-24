@@ -1,5 +1,18 @@
 import "./WireLayer.css";
-import { useRef } from "react";
+import { useState, useRef, memo } from "react";
+
+const WIRE_COLOR_NAMES = {
+    "#10b981": "Green",
+    "#22c55e": "Green",
+    "#ef4444": "Red",
+    "#1e293b": "Black",
+    "#3b82f6": "Blue",
+    "#eab308": "Yellow",
+    "#f97316": "Orange",
+    "#f8fafc": "White",
+    "#8b5cf6": "Purple",
+    "#78350f": "Brown"
+};
 
 // Helper function to calculate distance from point (px, py) to line segment (ax, ay) -> (bx, by)
 function distToSegment(px, py, ax, ay, bx, by) {
@@ -29,6 +42,7 @@ function WireLayer({
     onStartDragWirePoint,
     screenToWorld
 }) {
+    const [hoveredWireId, setHoveredWireId] = useState(null);
     const lastClickMapRef = useRef({});
     const lastNodeClickRef = useRef({});
 
@@ -122,18 +136,23 @@ function WireLayer({
                 const wireState = simulationResult?.wireStates?.[wire.id];
                 const hasCurrent = Boolean(wireState?.hasCurrent);
                 const flowDirection = wireState?.direction || "forward";
+                const isHovered = hoveredWireId === wire.id;
+                const midIdx = Math.floor((wire.points?.length || 1) / 2);
+                const midPt = wire.points?.[midIdx] || wire.points?.[0];
 
                 return (
                     <g 
                         key={wire.id} 
-                        className={`wire-group ${isSelected ? "selected" : ""}`}
+                        className={`wire-group ${isSelected ? "selected" : ""} ${isHovered ? "hovered" : ""}`}
                         style={{ "--wire-color": wire.color || "#10b981" }}
+                        onMouseEnter={() => setHoveredWireId(wire.id)}
+                        onMouseLeave={() => setHoveredWireId(null)}
                     >
-                        {/* 1. Precise 8px hit-detection area: strictly stays within 4px of wire centerline, NEVER overlapping adjacent 16px breadboard pins */}
+                        {/* 1. Precise hit-detection target */}
                         <path 
                             d={pathStr}
                             stroke="transparent"
-                            strokeWidth="8"
+                            strokeWidth="10"
                             fill="none"
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -152,7 +171,21 @@ function WireLayer({
                             onDoubleClick={(e) => handleWireBodyDoubleClick(wire, e)}
                         />
 
-                        {/* 2. Soft depth shadow beneath wire */}
+                        {/* 2. Tinkercad Radiant Wire Hover / Selection Halo */}
+                        {(isHovered || isSelected) && (
+                            <path 
+                                d={pathStr}
+                                stroke={isSelected ? "#FF8A00" : (wire.color || "#22c55e")}
+                                strokeWidth="11"
+                                fill="none"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                opacity={isSelected ? "0.45" : "0.35"}
+                                className="wire-hover-halo"
+                            />
+                        )}
+
+                        {/* 3. Soft depth shadow beneath wire */}
                         <path 
                             d={pathStr}
                             stroke="#000000"
@@ -164,7 +197,7 @@ function WireLayer({
                             className="wire-shadow-base"
                         />
 
-                        {/* 3. Core Wire */}
+                        {/* 4. Core Wire */}
                         <path 
                             d={pathStr}
                             stroke={isSelected ? "#FF8A00" : (wire.color || "#10b981")}
@@ -230,6 +263,37 @@ function WireLayer({
                                 />
                             );
                         })}
+
+                        {/* 6. Tinkercad Net Inspection Badge Tooltip */}
+                        {(isHovered || isSelected) && midPt && (
+                            <g 
+                                className="wire-inspection-badge"
+                                transform={`translate(${midPt.x}, ${midPt.y - 18})`}
+                                pointerEvents="none"
+                            >
+                                <rect 
+                                    x="-58" 
+                                    y="-13" 
+                                    width="116" 
+                                    height="22" 
+                                    rx="5" 
+                                    fill="rgba(15, 23, 42, 0.94)" 
+                                    stroke={isSelected ? "#FF8A00" : (wire.color || "#22c55e")} 
+                                    strokeWidth="1.2"
+                                />
+                                <circle cx="-45" cy="-2" r="3.5" fill={wire.color || "#22c55e"} />
+                                <text 
+                                    x="-36" 
+                                    y="2" 
+                                    fill="#f8fafc" 
+                                    fontSize="9" 
+                                    fontWeight="700" 
+                                    fontFamily="monospace"
+                                >
+                                    {isSimulating && hasCurrent ? `⚡ ${(wireState?.voltage ?? 5).toFixed(1)}V • ${(wireState?.currentMa ?? 18).toFixed(0)}mA` : `${WIRE_COLOR_NAMES[wire.color] || "Wire"} [1-9]`}
+                                </text>
+                            </g>
+                        )}
                     </g>
                 );
             })}
@@ -276,4 +340,4 @@ function WireLayer({
     );
 }
 
-export default WireLayer;
+export default memo(WireLayer);

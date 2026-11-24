@@ -12,9 +12,10 @@ function App() {
     const [showIntro, setShowIntro] = useState(true);
     const [welcomeUsername, setWelcomeUsername] = useState(null);
 
-    // Keep user in workspace on page refresh if they were in workspace!
+    // Keep user in workspace on page refresh if they were in workspace or opening a shared circuit!
     const [view, setView] = useState(() => {
-        if (window.location.hash === "#workspace" || window.location.hash === "#/workspace") {
+        const h = window.location.hash;
+        if (h === "#workspace" || h === "#/workspace" || h.startsWith("#share=") || h.startsWith("#/share=")) {
             return "workspace";
         }
         const savedView = localStorage.getItem(VIEW_STORAGE_KEY);
@@ -25,13 +26,20 @@ function App() {
     const navigateTo = (nextView) => {
         setView(nextView);
         localStorage.setItem(VIEW_STORAGE_KEY, nextView);
-        window.location.hash = nextView === "workspace" ? "workspace" : "";
+        if (nextView === "workspace") {
+            if (!window.location.hash.startsWith("#share=")) {
+                window.location.hash = "workspace";
+            }
+        } else {
+            window.location.hash = "";
+        }
     };
 
-    // Listen to hash changes (e.g. forward/back in browser)
+    // Listen to hash changes (e.g. forward/back in browser or clicking share link)
     useEffect(() => {
         const handleHashChange = () => {
-            const isWorkspace = window.location.hash === "#workspace" || window.location.hash === "#/workspace";
+            const h = window.location.hash;
+            const isWorkspace = h === "#workspace" || h === "#/workspace" || h.startsWith("#share=") || h.startsWith("#/share=");
             const targetView = isWorkspace ? "workspace" : "home";
             setView(targetView);
             localStorage.setItem(VIEW_STORAGE_KEY, targetView);

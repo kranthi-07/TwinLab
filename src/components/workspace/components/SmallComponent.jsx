@@ -1,5 +1,5 @@
 import "./SmallComponent.css";
-import React, { useState, useRef, useEffect, Fragment } from "react";
+import React, { useState, useRef, useEffect, Fragment, memo } from "react";
 import { soundManager } from "../../../utils/audioManager";
 import ThreeMotorView from "./ThreeMotorView";
 
@@ -2549,8 +2549,8 @@ function SmallComponent({
                     };
                 };
 
-                const posLug = projectLug(-14, 22, -24);
-                const negLug = projectLug(14, 22, -24);
+                const posLug = isMotor3D ? projectLug(-14, 22, -24) : { x: 14, y: -16, z: 0 };
+                const negLug = isMotor3D ? projectLug(14, 22, -24) : { x: 34, y: -16, z: 0 };
 
                 // Natural flexible silicone hookup leads drooping down to breadboard pins (0, 0) and (48, 0)
                 const redC1X = Math.round(posLug.x + (0 - posLug.x) * 0.35);
@@ -2628,29 +2628,30 @@ function SmallComponent({
                                 />
                             </div>
                         ) : (
-                            /* 2D HIGH-FIDELITY TT BO GEARED MOTOR (IMAGE 2) */
-                            <div className="geared-motor-2d-stage" style={{ position: "absolute", left: -36, top: -140, width: 120, height: 145, pointerEvents: "auto", cursor: "move" }}>
-                                <svg viewBox="-36 -140 120 145" width="120" height="145" style={{ overflow: "visible" }}>
+                            /* 2D HIGH-FIDELITY TT BO GEARED MOTOR (MATCHING USER PHOTO EXACT PROPORTIONS) */
+                            <div className="geared-motor-2d-stage" style={{ position: "absolute", left: -36, top: -175, width: 120, height: 180, pointerEvents: "auto", cursor: "move" }}>
+                                <svg viewBox="-36 -175 120 180" width="120" height="180" style={{ overflow: "visible" }}>
                                     <defs>
-                                        <linearGradient id={`yellow-abs-grad-${id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <linearGradient id={`yellow-abs-grad-${id}`} x1="0%" y1="0%" x2="100%" y2="0%">
                                             <stop offset="0%" stopColor="#fef08a" />
-                                            <stop offset="25%" stopColor="#facc15" />
-                                            <stop offset="85%" stopColor="#eab308" />
+                                            <stop offset="20%" stopColor="#facc15" />
+                                            <stop offset="80%" stopColor="#eab308" />
                                             <stop offset="100%" stopColor="#ca8a04" />
                                         </linearGradient>
 
-                                        <linearGradient id={`silver-can-grad-${id}`} x1="0%" y1="0%" x2="0%" y2="100%">
-                                            <stop offset="0%" stopColor="#ffffff" />
-                                            <stop offset="30%" stopColor="#cbd5e1" />
-                                            <stop offset="70%" stopColor="#94a3b8" />
+                                        <linearGradient id={`silver-can-grad-${id}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" stopColor="#e2e8f0" />
+                                            <stop offset="25%" stopColor="#ffffff" />
+                                            <stop offset="50%" stopColor="#cbd5e1" />
+                                            <stop offset="85%" stopColor="#94a3b8" />
                                             <stop offset="100%" stopColor="#475569" />
                                         </linearGradient>
 
                                         <linearGradient id={`clear-strap-grad-${id}`} x1="0%" y1="0%" x2="100%" y2="0%">
-                                            <stop offset="0%" stopColor="rgba(255,255,255,0.7)" />
-                                            <stop offset="40%" stopColor="rgba(241,245,249,0.35)" />
-                                            <stop offset="70%" stopColor="rgba(241,245,249,0.55)" />
-                                            <stop offset="100%" stopColor="rgba(203,213,225,0.75)" />
+                                            <stop offset="0%" stopColor="rgba(255,255,255,0.85)" />
+                                            <stop offset="35%" stopColor="rgba(241,245,249,0.4)" />
+                                            <stop offset="70%" stopColor="rgba(241,245,249,0.6)" />
+                                            <stop offset="100%" stopColor="rgba(203,213,225,0.85)" />
                                         </linearGradient>
 
                                         <radialGradient id={`nylon-dshaft-grad-${id}`} cx="35%" cy="35%" r="65%">
@@ -2661,82 +2662,131 @@ function SmallComponent({
                                     </defs>
 
                                     {/* Ambient Drop Shadow */}
-                                    <rect x="-14" y="-128" width="76" height="96" rx="8" fill="rgba(0,0,0,0.55)" filter="blur(6px)" />
+                                    <rect x="0" y="-168" width="48" height="154" rx="8" fill="rgba(0,0,0,0.5)" filter="blur(6px)" />
 
-                                    {/* 1. Yellow ABS Gearbox Main Body */}
-                                    <path 
-                                        d="M -12 -124 L 56 -124 Q 60 -124 60 -120 L 60 -64 Q 60 -60 56 -60 L 46 -60 L 46 -38 Q 46 -34 42 -34 L 6 -34 Q 2 -34 2 -38 L 2 -60 L -8 -60 Q -12 -60 -12 -64 Z" 
+                                    {/* 1. Yellow ABS Gearbox Body (Elongated 3.3:1 Ratio from User Photo) */}
+                                    <rect 
+                                        x="2" 
+                                        y="-168" 
+                                        width="44" 
+                                        height="104" 
+                                        rx="7" 
                                         fill={`url(#yellow-abs-grad-${id})`} 
                                         stroke="#a16207" 
-                                        strokeWidth="2" 
+                                        strokeWidth="1.6" 
                                     />
 
-                                    <path d="M -10 -122 L 54 -122" stroke="rgba(255,255,255,0.6)" strokeWidth="1.2" strokeLinecap="round" />
-                                    <path d="M -10 -122 L -10 -62" stroke="rgba(255,255,255,0.4)" strokeWidth="1" strokeLinecap="round" />
+                                    {/* Highlight inner bevel lines for realistic 3D injection-molded look */}
+                                    <path d="M 4 -164 L 44 -164" stroke="rgba(255,255,255,0.6)" strokeWidth="1" strokeLinecap="round" />
+                                    <path d="M 4 -164 L 4 -66" stroke="rgba(255,255,255,0.4)" strokeWidth="1" strokeLinecap="round" />
+                                    <path d="M 44 -164 L 44 -66" stroke="rgba(161,98,7,0.3)" strokeWidth="1" strokeLinecap="round" />
 
-                                    {/* Assembly Screws (Silver Phillips Screws as seen in Image 2) */}
-                                    <circle cx="-4" cy="-116" r="3" fill="#e2e8f0" stroke="#64748b" strokeWidth="0.8" />
-                                    <line x1="-5.5" y1="-116" x2="-2.5" y2="-116" stroke="#475569" strokeWidth="0.8" />
-                                    <line x1="-4" y1="-117.5" x2="-4" y2="-114.5" stroke="#475569" strokeWidth="0.8" />
+                                    {/* Counterbore Screw Recesses with Silver Phillips Screws (Matching User Photo) */}
+                                    {/* Top-left screw recess */}
+                                    <circle cx="10" cy="-152" r="3.2" fill="#ca8a04" stroke="#854d0e" strokeWidth="0.8" />
+                                    <circle cx="10" cy="-152" r="2.2" fill="#e2e8f0" stroke="#64748b" strokeWidth="0.6" />
+                                    <line x1="8.5" y1="-152" x2="11.5" y2="-152" stroke="#334155" strokeWidth="0.7" />
+                                    <line x1="10" y1="-153.5" x2="10" y2="-150.5" stroke="#334155" strokeWidth="0.7" />
 
-                                    <circle cx="50" cy="-116" r="3" fill="#e2e8f0" stroke="#64748b" strokeWidth="0.8" />
-                                    <line x1="48.5" y1="-116" x2="51.5" y2="-116" stroke="#475569" strokeWidth="0.8" />
-                                    <line x1="50" y1="-117.5" x2="50" y2="-114.5" stroke="#475569" strokeWidth="0.8" />
+                                    {/* Top-right screw recess */}
+                                    <circle cx="38" cy="-152" r="3.2" fill="#ca8a04" stroke="#854d0e" strokeWidth="0.8" />
+                                    <circle cx="38" cy="-152" r="2.2" fill="#e2e8f0" stroke="#64748b" strokeWidth="0.6" />
+                                    <line x1="36.5" y1="-152" x2="39.5" y2="-152" stroke="#334155" strokeWidth="0.7" />
+                                    <line x1="38" y1="-153.5" x2="38" y2="-150.5" stroke="#334155" strokeWidth="0.7" />
 
-                                    <circle cx="50" cy="-68" r="3" fill="#e2e8f0" stroke="#64748b" strokeWidth="0.8" />
-                                    <line x1="48.5" y1="-68" x2="51.5" y2="-68" stroke="#475569" strokeWidth="0.8" />
-                                    <line x1="50" y1="-69.5" x2="50" y2="-66.5" stroke="#475569" strokeWidth="0.8" />
+                                    {/* Mid-left screw recess */}
+                                    <circle cx="10" cy="-84" r="3.2" fill="#ca8a04" stroke="#854d0e" strokeWidth="0.8" />
+                                    <circle cx="10" cy="-84" r="2.2" fill="#e2e8f0" stroke="#64748b" strokeWidth="0.6" />
+                                    <line x1="8.5" y1="-84" x2="11.5" y2="-84" stroke="#334155" strokeWidth="0.7" />
+                                    <line x1="10" y1="-85.5" x2="10" y2="-82.5" stroke="#334155" strokeWidth="0.7" />
 
-                                    {/* Molded Mounting Eyelet Hole */}
-                                    <circle cx="-3" cy="-72" r="3.5" fill="#ca8a04" stroke="#854d0e" strokeWidth="1" />
-                                    <circle cx="-3" cy="-72" r="1.8" fill="#0f172a" />
+                                    {/* Mid-right screw recess */}
+                                    <circle cx="38" cy="-84" r="3.2" fill="#ca8a04" stroke="#854d0e" strokeWidth="0.8" />
+                                    <circle cx="38" cy="-84" r="2.2" fill="#e2e8f0" stroke="#64748b" strokeWidth="0.6" />
+                                    <line x1="36.5" y1="-84" x2="39.5" y2="-84" stroke="#334155" strokeWidth="0.7" />
+                                    <line x1="38" y1="-85.5" x2="38" y2="-82.5" stroke="#334155" strokeWidth="0.7" />
 
-                                    {/* 2. Rear Cylindrical 130 DC Motor Casing */}
-                                    <rect x="4" y="-56" width="40" height="30" rx="4" fill={`url(#silver-can-grad-${id})`} stroke="#475569" strokeWidth="1.5" />
-                                    <line x1="6" y1="-42" x2="42" y2="-42" stroke="rgba(255,255,255,0.7)" strokeWidth="1" />
+                                    {/* Molded Mounting Eyelet Through-Hole */}
+                                    <circle cx="24" cy="-104" r="3.5" fill="#ca8a04" stroke="#854d0e" strokeWidth="1" />
+                                    <circle cx="24" cy="-104" r="1.8" fill="#0f172a" />
 
-                                    {/* 3. Translucent Clear Plastic Retention Strap (Iconic White/Clear Strap in Image 2) */}
-                                    <rect x="1" y="-48" width="46" height="12" rx="2.5" fill={`url(#clear-strap-grad-${id})`} stroke="rgba(203,213,225,0.9)" strokeWidth="1.2" />
-                                    <rect x="-1" y="-49" width="4" height="14" rx="1.5" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.8" />
-                                    <rect x="45" y="-49" width="4" height="14" rx="1.5" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.8" />
+                                    {/* Yellow Snap Tab at bottom junction (Matching User Photo) */}
+                                    <rect x="20" y="-68" width="8" height="6" rx="1.5" fill="#fde047" stroke="#ca8a04" strokeWidth="0.8" />
 
-                                    {/* Rear White Nylon Endbell with Solder Eyelets */}
-                                    <rect x="10" y="-27" width="28" height="7" rx="2" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1" />
-                                    <rect x="12" y="-22" width="6" height="4" rx="1" fill="#d97706" stroke="#92400e" strokeWidth="0.8" />
-                                    <circle cx="15" cy="-20" r="1.5" fill="#e2e8f0" />
-                                    <rect x="30" y="-22" width="6" height="4" rx="1" fill="#d97706" stroke="#92400e" strokeWidth="0.8" />
-                                    <circle cx="33" cy="-20" r="1.5" fill="#e2e8f0" />
+                                    {/* 2. Silver 130 DC Motor Casing (Below Yellow Box) */}
+                                    <rect 
+                                        x="5" 
+                                        y="-64" 
+                                        width="38" 
+                                        height="44" 
+                                        rx="4" 
+                                        fill={`url(#silver-can-grad-${id})`} 
+                                        stroke="#475569" 
+                                        strokeWidth="1.4" 
+                                    />
+                                    {/* Metallic reflections */}
+                                    <line x1="14" y1="-62" x2="14" y2="-22" stroke="rgba(255,255,255,0.7)" strokeWidth="1.2" />
+                                    <line x1="24" y1="-62" x2="24" y2="-22" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" />
 
-                                    {/* 4. Output Shaft Boss & White Nylon D-Shaft (Image 2) */}
-                                    <circle cx="24" cy="-92" r="15" fill="#eab308" stroke="#a16207" strokeWidth="1.5" />
-                                    <circle cx="24" cy="-92" r="11" fill="#facc15" stroke="rgba(255,255,255,0.5)" strokeWidth="1" />
+                                    {/* 3. Translucent Clear Retention Strap Clamp (Matching User Photo) */}
+                                    <rect 
+                                        x="2" 
+                                        y="-60" 
+                                        width="44" 
+                                        height="14" 
+                                        rx="2.5" 
+                                        fill={`url(#clear-strap-grad-${id})`} 
+                                        stroke="rgba(203,213,225,0.9)" 
+                                        strokeWidth="1.2" 
+                                    />
+                                    {/* Left and Right retention clip ears */}
+                                    <rect x="0" y="-61" width="4" height="16" rx="1.2" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.7" />
+                                    <rect x="44" y="-61" width="4" height="16" rx="1.2" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.7" />
 
-                                    {/* High-Contrast Slotted Optical Speed Encoder Disc & Neon Indicator Cross */}
-                                    <g transform="translate(24, -92)">
+                                    {/* 4. Rear Black Plastic Endbell with Bearing Dot & Solder Terminals */}
+                                    <rect x="8" y="-20" width="32" height="8" rx="2" fill="#18181b" stroke="#27272a" strokeWidth="1" />
+                                    {/* Center silver bearing dot */}
+                                    <circle cx="24" cy="-16" r="2.2" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.6" />
+                                    <circle cx="24" cy="-16" r="0.8" fill="#1e293b" />
+
+                                    {/* Brass Solder Lug Terminals */}
+                                    <rect x="11" y="-16" width="6" height="5" rx="1" fill="#d97706" stroke="#92400e" strokeWidth="0.7" />
+                                    <circle cx="14" cy="-14" r="1.3" fill="#e2e8f0" />
+                                    <rect x="31" y="-16" width="6" height="5" rx="1" fill="#d97706" stroke="#92400e" strokeWidth="0.7" />
+                                    <circle cx="34" cy="-14" r="1.3" fill="#e2e8f0" />
+
+                                    {/* 5. Output Shaft Boss & White Nylon D-Shaft (Near Top Front End, Matching User Photo) */}
+                                    <circle cx="24" cy="-132" r="14" fill="#eab308" stroke="#a16207" strokeWidth="1.5" />
+                                    <circle cx="24" cy="-132" r="10" fill="#facc15" stroke="rgba(255,255,255,0.5)" strokeWidth="1" />
+
+                                    {/* Spinning Rotor / Optical Speed Encoder Disk & White D-Shaft */}
+                                    <g transform="translate(24, -132)">
                                         <g ref={rotorRef}>
-                                            {/* Optical Speed Encoder Outer Strobe Ring (38px diameter) */}
-                                            <circle cx="0" cy="0" r="19" fill="#18181b" stroke="#3f3f46" strokeWidth="1.2" filter="drop-shadow(0 3px 6px rgba(0,0,0,0.5))" />
-                                            <circle cx="0" cy="0" r="15" fill="none" stroke="#facc15" strokeWidth="2.8" strokeDasharray="3.2 2.5" />
-                                            <circle cx="0" cy="0" r="11" fill="#27272a" stroke="#52525b" strokeWidth="0.8" />
+                                            {/* Outer optical speed encoder ring (34px diameter) */}
+                                            <circle cx="0" cy="0" r="17" fill="#18181b" stroke="#3f3f46" strokeWidth="1" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.45))" />
+                                            <circle cx="0" cy="0" r="13.5" fill="none" stroke="#facc15" strokeWidth="2.4" strokeDasharray="3 2" />
+                                            <circle cx="0" cy="0" r="10" fill="#27272a" stroke="#52525b" strokeWidth="0.8" />
 
-                                            {/* High-Visibility Neon Orange Radial Cross Indicator Arms */}
-                                            <rect x="-16" y="-2" width="32" height="4" rx="1.5" fill="#f97316" stroke="#c2410c" strokeWidth="0.6" />
-                                            <rect x="-2" y="-16" width="4" height="32" rx="1.5" fill="#f97316" stroke="#c2410c" strokeWidth="0.6" />
+                                            {/* Neon Orange Cross Indicator Arms */}
+                                            <rect x="-14" y="-1.8" width="28" height="3.6" rx="1.2" fill="#f97316" stroke="#c2410c" strokeWidth="0.5" />
+                                            <rect x="-1.8" y="-14" width="3.6" height="28" rx="1.2" fill="#f97316" stroke="#c2410c" strokeWidth="0.5" />
 
-                                            {/* Direction Indicator Tip Beacon (neon green) */}
-                                            <circle cx="13" cy="0" r="2.8" fill="#22c55e" stroke="#15803d" strokeWidth="0.6" filter="drop-shadow(0 0 4px #22c55e)" />
-                                            <circle cx="13" cy="0" r="1" fill="#ffffff" />
+                                            {/* Neon green speed beacon */}
+                                            <circle cx="11.5" cy="0" r="2.4" fill="#22c55e" stroke="#15803d" strokeWidth="0.5" filter="drop-shadow(0 0 3px #22c55e)" />
 
-                                            {/* Central Nylon Shaft Boss with Double-Flat D-Shaft Keyway */}
-                                            <circle cx="0" cy="0" r="6" fill={`url(#nylon-dshaft-grad-${id})`} stroke="#94a3b8" strokeWidth="0.8" />
-                                            <path d="M -3 -5.5 L 3 -5.5 L 5.5 -2 L 5.5 2 L 3 5.5 L -3 5.5 L -5.5 2 L -5.5 -2 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="0.6" />
-                                            <circle cx="0" cy="0" r="1.8" fill="#64748b" />
+                                            {/* Central White Nylon D-Shaft Keyway (Matching User Photo White Shaft) */}
+                                            <circle cx="0" cy="0" r="5.5" fill={`url(#nylon-dshaft-grad-${id})`} stroke="#94a3b8" strokeWidth="0.8" />
+                                            <path d="M -2.5 -4.8 L 2.5 -4.8 L 4.8 -1.8 L 4.8 1.8 L 2.5 4.8 L -2.5 4.8 L -4.8 1.8 L -4.8 -1.8 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="0.5" />
+                                            <circle cx="0" cy="0" r="1.5" fill="#64748b" />
                                         </g>
                                     </g>
 
+                                    {/* Molded Locator Pin next to shaft (Matching User Photo) */}
+                                    <circle cx="24" cy="-154" r="2.2" fill="#fde047" stroke="#ca8a04" strokeWidth="0.8" />
+
                                     {/* Gearbox Specs Label */}
-                                    <text x="24" y="-112" fill="#78350f" fontSize="6.5" fontWeight="900" textAnchor="middle" letterSpacing="0.04em">TT BO MOTOR</text>
-                                    <text x="24" y="-76" fill="#854d0e" fontSize="5" fontWeight="bold" textAnchor="middle">
+                                    <text x="24" y="-116" fill="#78350f" fontSize="6" fontWeight="900" textAnchor="middle" letterSpacing="0.04em">TT BO MOTOR</text>
+                                    <text x="24" y="-72" fill="#854d0e" fontSize="5" fontWeight="bold" textAnchor="middle">
                                         {currentRatio} • {actualRpm} RPM
                                     </text>
                                 </svg>
@@ -2744,7 +2794,7 @@ function SmallComponent({
                         )}
 
                         {/* LIVE DIGITAL TACHOMETER / RPM OLED HUD TELEMETRY DISPLAY */}
-                        <div className="motor-tachometer-hud" style={{ position: "absolute", left: 24, top: -145, transform: "translateX(-50%)" }}>
+                        <div className="motor-tachometer-hud" style={{ position: "absolute", left: 24, top: -190, transform: "translateX(-50%)" }}>
                             <div className={`tachometer-screen ${isSpinning ? "is-running" : "is-standby"}`}>
                                 <div className="tachometer-top-row">
                                     <span className={`tach-pulse-led ${isSpinning ? "pulsing" : ""}`}></span>
@@ -4185,8 +4235,627 @@ function SmallComponent({
                 );
             })()}
 
+                        {/* L298N Dual H-Bridge Motor Driver Module (Photographic layout matching HW-095) */}
+            {type === "module-l298n" && (() => {
+                const isPowered = isSimulating && Boolean(simState?.isPowered);
+                const isFwdA = isSimulating && simState?.directionA === "fwd";
+                const isRevA = isSimulating && simState?.directionA === "rev";
+                const isFwdB = isSimulating && simState?.directionB === "fwd";
+                const isRevB = isSimulating && simState?.directionB === "rev";
+
+                const terminals = [
+                    { id: "out1", label: "OUT1 (Motor A +)", x: 68, y: 8 },
+                    { id: "out2", label: "OUT2 (Motor A -)", x: 96, y: 8 },
+                    { id: "out3", label: "OUT3 (Motor B +)", x: 68, y: 152 },
+                    { id: "out4", label: "OUT4 (Motor B -)", x: 96, y: 152 },
+                    { id: "12v", label: "12V / VCC (+5V~35V Motor Power)", x: 8, y: 50 },
+                    { id: "gnd", label: "GND (Common Ground 0V)", x: 8, y: 78 },
+                    { id: "5v", label: "5V (Logic Supply In / Regulated +5V Out)", x: 8, y: 106 },
+                    { id: "ena", label: "ENA (Motor A Speed PWM / Enable)", x: 14, y: 150 },
+                    { id: "in1", label: "IN1 (Motor A Direction 1)", x: 24, y: 150 },
+                    { id: "in2", label: "IN2 (Motor A Direction 2)", x: 34, y: 150 },
+                    { id: "in3", label: "IN3 (Motor B Direction 1)", x: 44, y: 150 },
+                    { id: "in4", label: "IN4 (Motor B Direction 2)", x: 54, y: 150 },
+                    { id: "enb", label: "ENB (Motor B Speed PWM / Enable)", x: 64, y: 150 }
+                ];
+
+                return (
+                    <div
+                        className={`l298n-module-container ${isPowered ? "is-powered" : ""}`}
+                        style={{ position: "relative", width: 160, height: 160, userSelect: "none" }}
+                    >
+                        <svg
+                            viewBox="-10 -10 180 180"
+                            width="180"
+                            height="180"
+                            style={{ position: "absolute", left: -10, top: -10, pointerEvents: "auto", cursor: "move" }}
+                        >
+                            <defs>
+                                <linearGradient id="l298n-pcb-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stopColor="#dc2626" />
+                                    <stop offset="50%" stopColor="#b91c1c" />
+                                    <stop offset="100%" stopColor="#991b1b" />
+                                </linearGradient>
+                                <linearGradient id="l298n-heatsink-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stopColor="#18181b" />
+                                    <stop offset="35%" stopColor="#27272a" />
+                                    <stop offset="70%" stopColor="#18181b" />
+                                    <stop offset="100%" stopColor="#09090b" />
+                                </linearGradient>
+                                <linearGradient id="l298n-cap-disc" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stopColor="#ffffff" />
+                                    <stop offset="40%" stopColor="#cbd5e1" />
+                                    <stop offset="100%" stopColor="#64748b" />
+                                </linearGradient>
+                                <linearGradient id="l298n-screw-terminal" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" stopColor="#2563eb" />
+                                    <stop offset="50%" stopColor="#1d4ed8" />
+                                    <stop offset="100%" stopColor="#1e40af" />
+                                </linearGradient>
+                                <linearGradient id="l298n-screw-terminal-h" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stopColor="#2563eb" />
+                                    <stop offset="50%" stopColor="#1d4ed8" />
+                                    <stop offset="100%" stopColor="#1e40af" />
+                                </linearGradient>
+                                <filter id="l298n-led-glow" x="-50%" y="-50%" width="200%" height="200%">
+                                    <feGaussianBlur stdDeviation="3.5" result="blur" />
+                                    <feMerge>
+                                        <feMergeNode in="blur" />
+                                        <feMergeNode in="SourceGraphic" />
+                                    </feMerge>
+                                </filter>
+                                <filter id="l298n-shadow" x="-10%" y="-10%" width="120%" height="120%">
+                                    <feDropShadow dx="0" dy="4" stdDeviation="5" floodColor="#000000" floodOpacity="0.6" />
+                                </filter>
+                            </defs>
+
+                            {/* Drop shadow & Red PCB Board */}
+                            <rect x="0" y="0" width="160" height="160" rx="7" fill="url(#l298n-pcb-grad)" stroke="#7f1d1d" strokeWidth="1.5" filter="url(#l298n-shadow)" />
+
+                            {/* 4 Silver Annular Corner Mounting Holes */}
+                            <g>
+                                <circle cx="12" cy="12" r="5.5" fill="#7f1d1d" stroke="#e2e8f0" strokeWidth="1.2" />
+                                <circle cx="12" cy="12" r="3.2" fill="#09090b" />
+                                <circle cx="148" cy="12" r="5.5" fill="#7f1d1d" stroke="#e2e8f0" strokeWidth="1.2" />
+                                <circle cx="148" cy="12" r="3.2" fill="#09090b" />
+                                <circle cx="12" cy="148" r="5.5" fill="#7f1d1d" stroke="#e2e8f0" strokeWidth="1.2" />
+                                <circle cx="12" cy="148" r="3.2" fill="#09090b" />
+                                <circle cx="148" cy="148" r="5.5" fill="#7f1d1d" stroke="#e2e8f0" strokeWidth="1.2" />
+                                <circle cx="148" cy="148" r="3.2" fill="#09090b" />
+                            </g>
+
+                            {/* Silkscreen Board Trace Borders & Model Info */}
+                            <rect x="5" y="5" width="150" height="150" rx="5" fill="none" stroke="#fca5a5" strokeWidth="0.75" strokeDasharray="3 3" opacity="0.65" />
+                            <text x="32" y="138" fill="#fecaca" fontSize="6.5" fontFamily="monospace" fontWeight="bold" letterSpacing="0.5">HW-095</text>
+                            <text x="82" y="80" fill="#ffffff" fontSize="6" fontFamily="monospace" fontWeight="bold" textAnchor="middle" opacity="0.85">L298N</text>
+
+                            {/* Top Blue Screw Terminal (Motor A: OUT1, OUT2) */}
+                            <g>
+                                <rect x="54" y="-3" width="56" height="20" rx="2.5" fill="url(#l298n-screw-terminal)" stroke="#172554" strokeWidth="1" />
+                                <rect x="56" y="2" width="24" height="13" rx="1.5" fill="#1e3a8a" />
+                                <rect x="84" y="2" width="24" height="13" rx="1.5" fill="#1e3a8a" />
+                                {/* Screw OUT1 */}
+                                <circle cx="68" cy="8" r="4.8" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="64.5" y1="8" x2="71.5" y2="8" stroke="#1e293b" strokeWidth="1.5" />
+                                {/* Screw OUT2 */}
+                                <circle cx="96" cy="8" r="4.8" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="92.5" y1="8" x2="99.5" y2="8" stroke="#1e293b" strokeWidth="1.5" />
+                                {/* Silkscreen labels */}
+                                <text x="68" y="27" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">OUT1</text>
+                                <text x="96" y="27" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">OUT2</text>
+                            </g>
+
+                            {/* Bottom Blue Screw Terminal (Motor B: OUT3, OUT4) */}
+                            <g>
+                                <rect x="54" y="143" width="56" height="20" rx="2.5" fill="url(#l298n-screw-terminal)" stroke="#172554" strokeWidth="1" />
+                                <rect x="56" y="145" width="24" height="13" rx="1.5" fill="#1e3a8a" />
+                                <rect x="84" y="145" width="24" height="13" rx="1.5" fill="#1e3a8a" />
+                                {/* Screw OUT3 */}
+                                <circle cx="68" cy="152" r="4.8" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="64.5" y1="152" x2="71.5" y2="152" stroke="#1e293b" strokeWidth="1.5" />
+                                {/* Screw OUT4 */}
+                                <circle cx="96" cy="152" r="4.8" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="92.5" y1="152" x2="99.5" y2="152" stroke="#1e293b" strokeWidth="1.5" />
+                                {/* Silkscreen labels */}
+                                <text x="68" y="137" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">OUT3</text>
+                                <text x="96" y="137" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">OUT4</text>
+                            </g>
+
+                            {/* Left 3-Way Blue Screw Terminal (12V, GND, 5V) */}
+                            <g>
+                                <rect x="-3" y="36" width="20" height="86" rx="2.5" fill="url(#l298n-screw-terminal-h)" stroke="#172554" strokeWidth="1" />
+                                <rect x="2" y="38" width="13" height="24" rx="1.5" fill="#1e3a8a" />
+                                <rect x="2" y="66" width="13" height="24" rx="1.5" fill="#1e3a8a" />
+                                <rect x="2" y="94" width="13" height="24" rx="1.5" fill="#1e3a8a" />
+                                {/* Screws at 12V, GND, 5V */}
+                                <circle cx="8" cy="50" r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="4.5" y1="50" x2="11.5" y2="50" stroke="#1e293b" strokeWidth="1.5" />
+                                <circle cx="8" cy="78" r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="4.5" y1="78" x2="11.5" y2="78" stroke="#1e293b" strokeWidth="1.5" />
+                                <circle cx="8" cy="106" r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="4.5" y1="106" x2="11.5" y2="106" stroke="#1e293b" strokeWidth="1.5" />
+                                {/* Silkscreen labels */}
+                                <text x="22" y="52" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">12V</text>
+                                <text x="22" y="80" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">GND</text>
+                                <text x="22" y="108" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">5V</text>
+                            </g>
+
+                            {/* 5V Enable Jumper right beside 3-pin terminal */}
+                            <g>
+                                <rect x="24" y="68" width="7" height="14" rx="1.5" fill="#09090b" stroke="#27272a" strokeWidth="0.8" />
+                                <circle cx="27.5" cy="72" r="1.2" fill="#fbbf24" />
+                                <circle cx="27.5" cy="78" r="1.2" fill="#fbbf24" />
+                                {/* Black Jumper Cap */}
+                                <rect x="23.5" y="67" width="8" height="16" rx="1.5" fill="#18181b" stroke="#3f3f46" strokeWidth="0.8" />
+                                <line x1="25" y1="71" x2="30" y2="71" stroke="#71717a" strokeWidth="0.8" />
+                                <line x1="25" y1="75" x2="30" y2="75" stroke="#71717a" strokeWidth="0.8" />
+                                <line x1="25" y1="79" x2="30" y2="79" stroke="#71717a" strokeWidth="0.8" />
+                                <text x="27.5" y="90" fill="#fecaca" fontSize="3.5" fontFamily="monospace" textAnchor="middle">5V-EN</text>
+                            </g>
+
+                            {/* Right Side: Massive Black Heatsink with 6 vertical cooling fins facing right */}
+                            <g>
+                                <rect x="108" y="26" width="46" height="106" rx="3" fill="url(#l298n-heatsink-grad)" stroke="#09090b" strokeWidth="1.2" />
+                                {/* 6 cooling fins facing right */}
+                                {[...Array(6)].map((_, i) => (
+                                    <g key={i}>
+                                        <rect x="110" y={29 + i * 17} width="42" height="12" rx="1.5" fill="#27272a" stroke="#18181b" strokeWidth="0.8" />
+                                        <line x1="152" y1={35 + i * 17} x2="114" y2={35 + i * 17} stroke="#3f3f46" strokeWidth="2.2" strokeLinecap="round" />
+                                    </g>
+                                ))}
+                                {/* L298N Multiwatt-15 IC clamped to heatsink */}
+                                <rect x="114" y="56" width="16" height="46" rx="2" fill="#3f3f46" stroke="#27272a" strokeWidth="1" />
+                                <circle cx="122" cy="79" r="4.5" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.9" />
+                                <line x1="119" y1="79" x2="125" y2="79" stroke="#334155" strokeWidth="1.4" />
+                                <line x1="122" y1="76" x2="122" y2="82" stroke="#334155" strokeWidth="1.4" />
+                                {/* 15 Staggered Silver Leads bending from IC to PCB */}
+                                {[...Array(15)].map((_, i) => (
+                                    <line
+                                        key={i}
+                                        x1="112"
+                                        y1={32 + i * 6.7}
+                                        x2={i % 2 === 0 ? "100" : "103"}
+                                        y2={32 + i * 6.7}
+                                        stroke="#e2e8f0"
+                                        strokeWidth="1.5"
+                                        strokeLinecap="round"
+                                    />
+                                ))}
+                            </g>
+
+                            {/* Center Dual 220uF 35V Electrolytic Filter Capacitors (Silver Disc with score lines) */}
+                            <g>
+                                {/* Top Capacitor */}
+                                <circle cx="58" cy="46" r="14" fill="#09090b" stroke="#71717a" strokeWidth="1.2" />
+                                <circle cx="58" cy="46" r="11" fill="url(#l298n-cap-disc)" />
+                                <line x1="51" y1="46" x2="65" y2="46" stroke="#475569" strokeWidth="1.2" />
+                                <line x1="58" y1="39" x2="58" y2="53" stroke="#475569" strokeWidth="1.2" />
+                                <text x="58" y="44" fill="#1e293b" fontSize="4.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">220</text>
+                                <text x="58" y="50" fill="#1e293b" fontSize="3.8" fontFamily="monospace" textAnchor="middle">35V VT</text>
+
+                                {/* Bottom Capacitor */}
+                                <circle cx="58" cy="112" r="14" fill="#09090b" stroke="#71717a" strokeWidth="1.2" />
+                                <circle cx="58" cy="112" r="11" fill="url(#l298n-cap-disc)" />
+                                <line x1="51" y1="112" x2="65" y2="112" stroke="#475569" strokeWidth="1.2" />
+                                <line x1="58" y1="105" x2="58" y2="119" stroke="#475569" strokeWidth="1.2" />
+                                <text x="58" y="110" fill="#1e293b" fontSize="4.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">220</text>
+                                <text x="58" y="116" fill="#1e293b" fontSize="3.8" fontFamily="monospace" textAnchor="middle">35V VT</text>
+                            </g>
+
+                            {/* 78M05 SMD 5V Voltage Regulator with Heatsink Tab */}
+                            <g>
+                                <rect x="76" y="70" width="18" height="20" rx="1.5" fill="#18181b" stroke="#27272a" strokeWidth="1" />
+                                <rect x="78" y="67" width="14" height="4.5" rx="0.8" fill="#94a3b8" />
+                                <text x="85" y="82" fill="#a1a1aa" fontSize="4" fontFamily="monospace" textAnchor="middle">78M05</text>
+                            </g>
+
+                            {/* 8x SMD Flyback Diodes (4 on top, 4 on bottom) */}
+                            <g>
+                                {[...Array(4)].map((_, i) => (
+                                    <g key={`d-top-${i}`}>
+                                        <rect x={112 + i * 10} y="11" width="8" height="5" rx="1" fill="#18181b" stroke="#3f3f46" strokeWidth="0.6" />
+                                        <line x1={114 + i * 10} y1="11" x2={114 + i * 10} y2="16" stroke="#ffffff" strokeWidth="1.2" />
+                                    </g>
+                                ))}
+                                {[...Array(4)].map((_, i) => (
+                                    <g key={`d-bot-${i}`}>
+                                        <rect x={112 + i * 10} y="142" width="8" height="5" rx="1" fill="#18181b" stroke="#3f3f46" strokeWidth="0.6" />
+                                        <line x1={114 + i * 10} y1="142" x2={114 + i * 10} y2="147" stroke="#ffffff" strokeWidth="1.2" />
+                                    </g>
+                                ))}
+                            </g>
+
+                            {/* Power LED Indicator (Red) */}
+                            <g>
+                                <circle cx="92" cy="74" r="3.6" fill="#450a0a" stroke="#7f1d1d" strokeWidth="0.8" />
+                                <circle
+                                    cx="92"
+                                    cy="74"
+                                    r={isPowered ? 3.4 : 2.5}
+                                    fill={isPowered ? "#ef4444" : "#991b1b"}
+                                    filter={isPowered ? "url(#l298n-led-glow)" : "none"}
+                                />
+                                <text x="92" y="85" fill={isPowered ? "#fca5a5" : "#71717a"} fontSize="4" fontFamily="monospace" textAnchor="middle">PWR</text>
+                            </g>
+
+                            {/* Bottom-Left 6-Pin Male Header Strip (ENA, IN1, IN2, IN3, IN4, ENB) */}
+                            <g>
+                                <rect x="8" y="144" width="62" height="12" rx="1.5" fill="#09090b" stroke="#27272a" strokeWidth="0.8" />
+                                {[14, 24, 34, 44, 54, 64].map((hx, idx) => (
+                                    <g key={idx}>
+                                        <rect x={hx - 2.5} y="148" width="5" height="5" fill="#fbbf24" stroke="#d97706" strokeWidth="0.6" />
+                                        <circle cx={hx} cy="150" r="1.4" fill="#78350f" />
+                                    </g>
+                                ))}
+                                {/* Jumper Caps on ENA (x=14) and ENB (x=64) */}
+                                <rect x="11.5" y="144" width="5" height="12" rx="1" fill="#18181b" stroke="#3f3f46" strokeWidth="0.7" />
+                                <rect x="61.5" y="144" width="5" height="12" rx="1" fill="#18181b" stroke="#3f3f46" strokeWidth="0.7" />
+                                {/* Header Silkscreen Labels */}
+                                <text x="14" y="140" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">ENA</text>
+                                <text x="24" y="140" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">IN1</text>
+                                <text x="34" y="140" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">IN2</text>
+                                <text x="44" y="140" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">IN3</text>
+                                <text x="54" y="140" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">IN4</text>
+                                <text x="64" y="140" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">ENB</text>
+                            </g>
+
+                            {/* Active Motion Badges */}
+                            {isFwdA && (
+                                <g transform="translate(82, 34)">
+                                    <circle cx="0" cy="0" r="7" fill="#10b981" />
+                                    <text x="0" y="3" fill="#ffffff" fontSize="8" fontWeight="bold" textAnchor="middle">▲</text>
+                                </g>
+                            )}
+                            {isRevA && (
+                                <g transform="translate(82, 34)">
+                                    <circle cx="0" cy="0" r="7" fill="#f59e0b" />
+                                    <text x="0" y="3" fill="#ffffff" fontSize="8" fontWeight="bold" textAnchor="middle">▼</text>
+                                </g>
+                            )}
+                            {isFwdB && (
+                                <g transform="translate(82, 126)">
+                                    <circle cx="0" cy="0" r="7" fill="#10b981" />
+                                    <text x="0" y="3" fill="#ffffff" fontSize="8" fontWeight="bold" textAnchor="middle">▲</text>
+                                </g>
+                            )}
+                            {isRevB && (
+                                <g transform="translate(82, 126)">
+                                    <circle cx="0" cy="0" r="7" fill="#f59e0b" />
+                                    <text x="0" y="3" fill="#ffffff" fontSize="8" fontWeight="bold" textAnchor="middle">▼</text>
+                                </g>
+                            )}
+                        </svg>
+
+                        {/* Interactive Wiring Terminals */}
+                        {terminals.map(t => (
+                            <Fragment key={t.id}>
+                                <span
+                                    className={`terminal-pin pin-${t.id} ${hoveredTerminal === t.id ? "targeted" : ""}`}
+                                    style={{ left: t.x, top: t.y }}
+                                    onMouseEnter={() => setHoveredTerminal(t.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, t.id, t.x, t.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, t.x, t.y)}
+                                    onClick={(e) => handleTerminalPress(e, t.id, t.x, t.y)}
+                                    onDoubleClick={(e) => handleTerminalAction(e, t.x, t.y)}
+                                />
+                                {hoveredTerminal === t.id && (
+                                    <div
+                                        className="terminal-hover-tooltip"
+                                        style={{ left: t.x, top: t.y, transform: `translate(-50%, -100%) translateY(-6px) rotate(${-(rotation || 0)}deg)` }}
+                                    >
+                                        {t.label}
+                                    </div>
+                                )}
+                            </Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* L293D Arduino Motor Driver Shield (V1 / DK Electronics) */}
+            {type === "shield-l293d" && (() => {
+                const isPowered = isSimulating && Boolean(simState?.isPowered);
+                const isM1 = isSimulating && Boolean(simState?.m1);
+                const isM2 = isSimulating && Boolean(simState?.m2);
+                const isM3 = isSimulating && Boolean(simState?.m3);
+                const isM4 = isSimulating && Boolean(simState?.m4);
+
+                const terminals = [
+                    { id: "m3_pos", label: "M3+ (Motor 3 +)", x: 8, y: 48 },
+                    { id: "m3_neg", label: "M3- (Motor 3 -)", x: 8, y: 68 },
+                    { id: "gnd_m34", label: "GND (M3/M4 Ground)", x: 8, y: 88 },
+                    { id: "m4_neg", label: "M4- (Motor 4 -)", x: 8, y: 108 },
+                    { id: "m4_pos", label: "M4+ (Motor 4 +)", x: 8, y: 128 },
+                    { id: "m1_pos", label: "M1+ (Motor 1 +)", x: 212, y: 48 },
+                    { id: "m1_neg", label: "M1- (Motor 1 -)", x: 212, y: 68 },
+                    { id: "gnd_m12", label: "GND (M1/M2 Ground)", x: 212, y: 88 },
+                    { id: "m2_neg", label: "M2- (Motor 2 -)", x: 212, y: 108 },
+                    { id: "m2_pos", label: "M2+ (Motor 2 +)", x: 212, y: 128 },
+                    { id: "ext_pwr", label: "EXT_PWR (+4.5V~25V Motor Supply)", x: 36, y: 8 },
+                    { id: "ext_gnd", label: "GND (External Ground 0V)", x: 56, y: 8 },
+                    { id: "srv1_sig", label: "SERVO_1 Signal (Arduino D10)", x: 172, y: 8 },
+                    { id: "srv1_5v", label: "SERVO_1 +5V", x: 182, y: 8 },
+                    { id: "srv1_gnd", label: "SERVO_1 GND", x: 192, y: 8 },
+                    { id: "srv2_sig", label: "SERVO_2 Signal (Arduino D9)", x: 202, y: 8 },
+                    { id: "srv2_5v", label: "SERVO_2 +5V", x: 212, y: 8 },
+                    { id: "srv2_gnd", label: "SERVO_2 GND", x: 222, y: 8 },
+                    { id: "sh_5v", label: "5V (Logic Power In)", x: 48, y: 156 },
+                    { id: "sh_gnd", label: "GND (Logic Ground 0V)", x: 64, y: 156 },
+                    { id: "d3", label: "D3 (Motor 2 PWM Speed)", x: 96, y: 156 },
+                    { id: "d5", label: "D5 (Motor 4 PWM Speed)", x: 110, y: 156 },
+                    { id: "d6", label: "D6 (Motor 3 PWM Speed)", x: 124, y: 156 },
+                    { id: "d11", label: "D11 (Motor 1 PWM Speed)", x: 138, y: 156 }
+                ];
+
+                return (
+                    <div
+                        className={`l293d-shield-container ${isPowered ? "is-powered" : ""}`}
+                        style={{ position: "relative", width: 220, height: 160, userSelect: "none" }}
+                    >
+                        <svg
+                            viewBox="-10 -10 240 180"
+                            width="240"
+                            height="180"
+                            style={{ position: "absolute", left: -10, top: -10, pointerEvents: "auto", cursor: "move" }}
+                        >
+                            <defs>
+                                <linearGradient id="shield-pcb-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stopColor="#1e40af" />
+                                    <stop offset="50%" stopColor="#1d4ed8" />
+                                    <stop offset="100%" stopColor="#1e3a8a" />
+                                </linearGradient>
+                                <linearGradient id="shield-screw-terminal" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" stopColor="#2563eb" />
+                                    <stop offset="50%" stopColor="#1d4ed8" />
+                                    <stop offset="100%" stopColor="#1e40af" />
+                                </linearGradient>
+                                <linearGradient id="shield-screw-terminal-v" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stopColor="#2563eb" />
+                                    <stop offset="50%" stopColor="#1d4ed8" />
+                                    <stop offset="100%" stopColor="#1e40af" />
+                                </linearGradient>
+                                <filter id="shield-led-glow" x="-50%" y="-50%" width="200%" height="200%">
+                                    <feGaussianBlur stdDeviation="3.5" result="blur" />
+                                    <feMerge>
+                                        <feMergeNode in="blur" />
+                                        <feMergeNode in="SourceGraphic" />
+                                    </feMerge>
+                                </filter>
+                                <filter id="shield-shadow" x="-10%" y="-10%" width="120%" height="120%">
+                                    <feDropShadow dx="0" dy="4" stdDeviation="5" floodColor="#000000" floodOpacity="0.6" />
+                                </filter>
+                            </defs>
+
+                            {/* Royal Blue Arduino Shield PCB Profile */}
+                            <path
+                                d="M 12 0 L 208 0 Q 220 0 220 12 L 220 148 Q 220 160 208 160 L 12 160 Q 0 160 0 148 L 0 12 Q 0 0 12 0 Z"
+                                fill="url(#shield-pcb-grad)"
+                                stroke="#172554"
+                                strokeWidth="1.5"
+                                filter="url(#shield-shadow)"
+                            />
+
+                            {/* Corner Mounting Holes with Solder Rings */}
+                            <circle cx="14" cy="14" r="5.5" fill="#1e3a8a" stroke="#cbd5e1" strokeWidth="1.2" />
+                            <circle cx="14" cy="14" r="3.2" fill="#0f172a" />
+                            <circle cx="206" cy="14" r="5.5" fill="#1e3a8a" stroke="#cbd5e1" strokeWidth="1.2" />
+                            <circle cx="206" cy="14" r="3.2" fill="#0f172a" />
+                            <circle cx="14" cy="146" r="5.5" fill="#1e3a8a" stroke="#cbd5e1" strokeWidth="1.2" />
+                            <circle cx="14" cy="146" r="3.2" fill="#0f172a" />
+                            <circle cx="206" cy="146" r="5.5" fill="#1e3a8a" stroke="#cbd5e1" strokeWidth="1.2" />
+                            <circle cx="206" cy="146" r="3.2" fill="#0f172a" />
+
+                            {/* Silkscreen Borders & DK Electronics Typography */}
+                            <rect x="6" y="6" width="208" height="148" rx="4" fill="none" stroke="#93c5fd" strokeWidth="0.75" strokeDasharray="3 3" opacity="0.6" />
+                            <text x="110" y="134" fill="#ffffff" fontSize="7.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle" letterSpacing="0.8">DK Electronics</text>
+                            <text x="110" y="144" fill="#bfdbfe" fontSize="5.5" fontFamily="monospace" textAnchor="middle">Motor Control Shield v1.0</text>
+
+                            {/* Left Blue Screw Terminal (5-way: M3+, M3-, GND, M4-, M4+) */}
+                            <g>
+                                <rect x="-3" y="38" width="20" height="100" rx="2" fill="url(#shield-screw-terminal-v)" stroke="#1e3a8a" strokeWidth="1" />
+                                {[48, 68, 88, 108, 128].map((ty, idx) => (
+                                    <g key={idx}>
+                                        <rect x="2" y={ty - 8} width="13" height="16" rx="1.2" fill="#1e3a8a" />
+                                        <circle cx="8" cy={ty} r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                        <line x1="4.5" y1={ty} x2="11.5" y2={ty} stroke="#1e293b" strokeWidth="1.4" />
+                                    </g>
+                                ))}
+                                <text x="22" y="51" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">M3+</text>
+                                <text x="22" y="71" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">M3-</text>
+                                <text x="22" y="91" fill="#cbd5e1" fontSize="4.8" fontFamily="monospace" fontWeight="bold">GND</text>
+                                <text x="22" y="111" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">M4-</text>
+                                <text x="22" y="131" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">M4+</text>
+                            </g>
+
+                            {/* Right Blue Screw Terminal (5-way: M1+, M1-, GND, M2-, M2+) */}
+                            <g>
+                                <rect x="203" y="38" width="20" height="100" rx="2" fill="url(#shield-screw-terminal-v)" stroke="#1e3a8a" strokeWidth="1" />
+                                {[48, 68, 88, 108, 128].map((ty, idx) => (
+                                    <g key={idx}>
+                                        <rect x="205" y={ty - 8} width="13" height="16" rx="1.2" fill="#1e3a8a" />
+                                        <circle cx="212" cy={ty} r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                        <line x1="208.5" y1={ty} x2="215.5" y2={ty} stroke="#1e293b" strokeWidth="1.4" />
+                                    </g>
+                                ))}
+                                <text x="198" y="51" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="end">M1+</text>
+                                <text x="198" y="71" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="end">M1-</text>
+                                <text x="198" y="91" fill="#cbd5e1" fontSize="4.8" fontFamily="monospace" fontWeight="bold" textAnchor="end">GND</text>
+                                <text x="198" y="111" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="end">M2-</text>
+                                <text x="198" y="131" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="end">M2+</text>
+                            </g>
+
+                            {/* Top EXT_PWR Blue Screw Terminal (2-way: + and -) */}
+                            <g>
+                                <rect x="26" y="-3" width="40" height="20" rx="2" fill="url(#shield-screw-terminal)" stroke="#1e3a8a" strokeWidth="1" />
+                                <rect x="28" y="2" width="16" height="13" rx="1.2" fill="#1e3a8a" />
+                                <rect x="48" y="2" width="16" height="13" rx="1.2" fill="#1e3a8a" />
+                                <circle cx="36" cy="8" r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="32.5" y1="8" x2="39.5" y2="8" stroke="#1e293b" strokeWidth="1.4" />
+                                <circle cx="56" cy="8" r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="52.5" y1="8" x2="59.5" y2="8" stroke="#1e293b" strokeWidth="1.4" />
+                                <text x="36" y="25" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">+</text>
+                                <text x="56" y="25" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">-</text>
+                                <text x="46" y="32" fill="#93c5fd" fontSize="4.5" fontFamily="monospace" textAnchor="middle">EXT_PWR</text>
+                            </g>
+
+                            {/* PROMINENT BRIGHT YELLOW PWR JUMPER CAP (Signature feature from photo) */}
+                            <g>
+                                <rect x="74" y="6" width="12" height="18" rx="2" fill="#facc15" stroke="#ca8a04" strokeWidth="1" />
+                                <line x1="76" y1="11" x2="84" y2="11" stroke="#a16207" strokeWidth="1" />
+                                <line x1="76" y1="15" x2="84" y2="15" stroke="#a16207" strokeWidth="1" />
+                                <line x1="76" y1="19" x2="84" y2="19" stroke="#a16207" strokeWidth="1" />
+                                <text x="80" y="32" fill="#fef08a" fontSize="5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">PWR</text>
+                            </g>
+
+                            {/* 3x Vertical DIP-16 ICs in Sockets (L293D, 74HC595, L293D) */}
+                            {/* Left IC: L293D (Motors 3 & 4) */}
+                            <g>
+                                <rect x="36" y="40" width="24" height="78" rx="2.5" fill="#09090b" stroke="#334155" strokeWidth="1.2" />
+                                <circle cx="48" cy="43" r="3" fill="#1e293b" />
+                                <text x="48" y="80" fill="#e2e8f0" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle" transform="rotate(-90 48 80)">L293D</text>
+                                {[...Array(8)].map((_, i) => (
+                                    <g key={i}>
+                                        <rect x="32" y={44 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
+                                        <rect x="59" y={44 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
+                                    </g>
+                                ))}
+                            </g>
+
+                            {/* Center IC: 74HC595 (Shift Register) */}
+                            <g>
+                                <rect x="96" y="40" width="24" height="78" rx="2.5" fill="#09090b" stroke="#334155" strokeWidth="1.2" />
+                                <circle cx="108" cy="43" r="3" fill="#1e293b" />
+                                <text x="108" y="80" fill="#94a3b8" fontSize="5.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle" transform="rotate(-90 108 80)">74HC595N</text>
+                                {[...Array(8)].map((_, i) => (
+                                    <g key={i}>
+                                        <rect x="92" y={44 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
+                                        <rect x="119" y={44 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
+                                    </g>
+                                ))}
+                            </g>
+
+                            {/* Right IC: L293D (Motors 1 & 2) */}
+                            <g>
+                                <rect x="156" y="40" width="24" height="78" rx="2.5" fill="#09090b" stroke="#334155" strokeWidth="1.2" />
+                                <circle cx="168" cy="43" r="3" fill="#1e293b" />
+                                <text x="168" y="80" fill="#e2e8f0" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle" transform="rotate(-90 168 80)">L293D</text>
+                                {[...Array(8)].map((_, i) => (
+                                    <g key={i}>
+                                        <rect x="152" y={44 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
+                                        <rect x="179" y={44 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
+                                    </g>
+                                ))}
+                            </g>
+
+                            {/* Green 3mm Power LED next to Center IC */}
+                            <g>
+                                <circle cx="78" cy="66" r="4.2" fill="#064e3b" stroke="#065f46" strokeWidth="0.8" />
+                                <circle
+                                    cx="78"
+                                    cy="66"
+                                    r={isPowered ? 4 : 3}
+                                    fill={isPowered ? "#22c55e" : "#15803d"}
+                                    filter={isPowered ? "url(#shield-led-glow)" : "none"}
+                                />
+                                <line x1="78" y1="70" x2="78" y2="76" stroke="#cbd5e1" strokeWidth="1" />
+                                <text x="78" y="84" fill={isPowered ? "#86efac" : "#6ee7b7"} fontSize="4.2" fontFamily="monospace" textAnchor="middle">PWR</text>
+                            </g>
+
+                            {/* Two Black Cylindrical Capacitors with scored silver tops */}
+                            <g>
+                                <circle cx="74" cy="38" r="8" fill="#09090b" stroke="#64748b" strokeWidth="0.8" />
+                                <circle cx="74" cy="38" r="6" fill="#cbd5e1" />
+                                <line x1="70" y1="38" x2="78" y2="38" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="74" y1="34" x2="74" y2="42" stroke="#475569" strokeWidth="0.8" />
+
+                                <circle cx="140" cy="38" r="8" fill="#09090b" stroke="#64748b" strokeWidth="0.8" />
+                                <circle cx="140" cy="38" r="6" fill="#cbd5e1" />
+                                <line x1="136" y1="38" x2="144" y2="38" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="140" y1="34" x2="140" y2="42" stroke="#475569" strokeWidth="0.8" />
+                            </g>
+
+                            {/* Orange Ceramic Disc Capacitors */}
+                            <g>
+                                <circle cx="34" cy="28" r="3.5" fill="#ea580c" stroke="#c2410c" strokeWidth="0.6" />
+                                <text x="34" y="29.5" fill="#ffedd5" fontSize="2.8" fontFamily="monospace" textAnchor="middle">104</text>
+                                <circle cx="188" cy="28" r="3.5" fill="#ea580c" stroke="#c2410c" strokeWidth="0.6" />
+                                <text x="188" y="29.5" fill="#ffedd5" fontSize="2.8" fontFamily="monospace" textAnchor="middle">104</text>
+                            </g>
+
+                            {/* Tactile Reset Button at top */}
+                            <g>
+                                <rect x="136" y="6" width="14" height="14" rx="2" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.8" />
+                                <circle cx="143" cy="13" r="4.2" fill="#ef4444" stroke="#b91c1c" strokeWidth="0.6" />
+                                <text x="143" y="26" fill="#e2e8f0" fontSize="4.2" fontFamily="monospace" textAnchor="middle">RST</text>
+                            </g>
+
+                            {/* 2x 3-Pin Servo Headers (Top Right) */}
+                            <g>
+                                <rect x="166" y="2" width="62" height="14" rx="1.5" fill="#09090b" stroke="#27272a" strokeWidth="0.8" />
+                                {[172, 182, 192, 202, 212, 222].map((hx, idx) => (
+                                    <g key={idx}>
+                                        <rect x={hx - 2} y="6" width="4" height="4" fill="#fbbf24" stroke="#d97706" strokeWidth="0.5" />
+                                        <circle cx={hx} cy="8" r="1.1" fill="#78350f" />
+                                    </g>
+                                ))}
+                                <text x="182" y="23" fill="#fbbf24" fontSize="4.5" fontFamily="monospace" textAnchor="middle">SERVO_1</text>
+                                <text x="212" y="23" fill="#fbbf24" fontSize="4.5" fontFamily="monospace" textAnchor="middle">SERVO_2</text>
+                            </g>
+
+                            {/* Bottom Header Pins (5V, GND, D3, D5, D6, D11) */}
+                            <g>
+                                <rect x="40" y="152" width="106" height="12" rx="1.5" fill="#09090b" stroke="#27272a" strokeWidth="0.8" />
+                                {[48, 64, 96, 110, 124, 138].map((hx, idx) => (
+                                    <g key={idx}>
+                                        <rect x={hx - 2} y="156" width="4" height="4" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.5" />
+                                        <circle cx={hx} cy="158" r="1.1" fill="#475569" />
+                                    </g>
+                                ))}
+                                <text x="48" y="150" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">5V</text>
+                                <text x="64" y="150" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">GND</text>
+                                <text x="96" y="150" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">D3</text>
+                                <text x="110" y="150" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">D5</text>
+                                <text x="124" y="150" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">D6</text>
+                                <text x="138" y="150" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">D11</text>
+                            </g>
+
+                            {/* Active Motor Run Badges */}
+                            {isM1 && <circle cx="196" cy="60" r="5" fill="#10b981" filter="url(#shield-led-glow)" />}
+                            {isM2 && <circle cx="196" cy="120" r="5" fill="#10b981" filter="url(#shield-led-glow)" />}
+                            {isM3 && <circle cx="24" cy="60" r="5" fill="#10b981" filter="url(#shield-led-glow)" />}
+                            {isM4 && <circle cx="24" cy="120" r="5" fill="#10b981" filter="url(#shield-led-glow)" />}
+                        </svg>
+
+                        {/* Interactive Wiring Terminals */}
+                        {terminals.map(t => (
+                            <Fragment key={t.id}>
+                                <span
+                                    className={`terminal-pin pin-${t.id} ${hoveredTerminal === t.id ? "targeted" : ""}`}
+                                    style={{ left: t.x, top: t.y }}
+                                    onMouseEnter={() => setHoveredTerminal(t.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, t.id, t.x, t.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, t.x, t.y)}
+                                    onClick={(e) => handleTerminalPress(e, t.id, t.x, t.y)}
+                                    onDoubleClick={(e) => handleTerminalAction(e, t.x, t.y)}
+                                />
+                                {hoveredTerminal === t.id && (
+                                    <div
+                                        className="terminal-hover-tooltip"
+                                        style={{ left: t.x, top: t.y, transform: `translate(-50%, -100%) translateY(-6px) rotate(${-(rotation || 0)}deg)` }}
+                                    >
+                                        {t.label}
+                                    </div>
+                                )}
+                            </Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
         </div>
     );
 }
 
-export default SmallComponent;
+export default memo(SmallComponent);

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { createPortal } from "react-dom";
+import { motion } from "framer-motion";
 import authService from "../../services/authService";
 import cloudProjectService from "../../services/cloudProjectService";
 import "./ProfileModal.css";
@@ -109,7 +110,7 @@ export function ProfileModal({ isOpen, onClose, onOpenLogin, onOpenWorkspace }) 
         onClose && onClose();
     };
 
-    return (
+    return createPortal(
         <div className="simple-profile-overlay" onClick={onClose}>
             <motion.div 
                 className="simple-profile-card"
@@ -302,7 +303,8 @@ export function ProfileModal({ isOpen, onClose, onOpenLogin, onOpenWorkspace }) 
                     </button>
                 </div>
             </motion.div>
-        </div>
+        </div>,
+        document.body
     );
 }
 

@@ -471,6 +471,17 @@ export const COMPONENTS_CATALOG = [
         tag: "Motor"
     },
     {
+        id: "motor-geared",
+        name: "TT Geared DC Motor (Yellow BO)",
+        type: "motor-geared",
+        category: "devices",
+        icon: "ri-steering-2-line",
+        width: 80,
+        height: 160,
+        desc: "High-torque yellow TT gearbox motor (1:48 reduction) with D-shaft for robotics and smart cars",
+        tag: "Motor"
+    },
+    {
         id: "servo-sg90",
         name: "Micro Servo (SG90)",
         type: "servo-sg90",
@@ -627,13 +638,35 @@ export const COMPONENTS_CATALOG = [
         desc: "DIP-16 dual H-bridge motor driver IC capable of driving two DC motors or one stepper",
         tag: "Driver"
     },
+    {
+        id: "module-l298n",
+        name: "L298N Dual Motor Driver",
+        type: "module-l298n",
+        category: "devices",
+        icon: "ri-cpu-line",
+        width: 140,
+        height: 140,
+        desc: "Dual H-bridge driver module with heavy heatsink, drives 2 DC motors (up to 2A, 5V-35V) with speed PWM and directional control",
+        tag: "Driver"
+    },
+    {
+        id: "shield-l293d",
+        name: "L293D Motor Shield (V1)",
+        type: "shield-l293d",
+        category: "devices",
+        icon: "ri-dashboard-3-line",
+        width: 210,
+        height: 150,
+        desc: "Arduino Uno motor driver shield with dual L293D H-bridges, 74HC595 shift register, controls 4 bi-directional DC motors or 2 steppers, plus 2 servos",
+        tag: "Driver"
+    },
 
     // ==========================================
     // STARTERS (TINKERCAD GRADE PRE-BUILT CIRCUITS)
     // ==========================================
     {
         id: "starter-led-resistor",
-        name: "Starter: LED + Resistor",
+        name: "LED + Resistor",
         type: "starter-led-resistor",
         category: "starters",
         isStarter: true,
@@ -643,7 +676,7 @@ export const COMPONENTS_CATALOG = [
     },
     {
         id: "starter-battery-led",
-        name: "Starter: 9V Power and LED",
+        name: "9V Battery & LED",
         type: "starter-battery-led",
         category: "starters",
         isStarter: true,
@@ -653,7 +686,7 @@ export const COMPONENTS_CATALOG = [
     },
     {
         id: "starter-pot-led",
-        name: "Starter: Variable Dimmer",
+        name: "Variable Dimmer",
         type: "starter-pot-led",
         category: "starters",
         isStarter: true,
@@ -663,7 +696,7 @@ export const COMPONENTS_CATALOG = [
     },
     {
         id: "starter-button-buzzer",
-        name: "Starter: Doorbell Buzzer",
+        name: "Doorbell Buzzer",
         type: "starter-button-buzzer",
         category: "starters",
         isStarter: true,

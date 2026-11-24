@@ -257,6 +257,65 @@ class SoundManager {
         }
     }
 
+    /**
+     * General UI sound trigger (snap, click, wire, delete, etc.)
+     */
+    play(soundName = "snap") {
+        try {
+            const ctx = this.getAudioContext();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            if (soundName === "snap" || soundName === "place") {
+                // Crisp subtle breadboard pin insertion / component snap
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(650, now);
+                osc.frequency.exponentialRampToValueAtTime(1400, now + 0.025);
+                gain.gain.setValueAtTime(0.045, now);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.04);
+            } else if (soundName === "wire" || soundName === "connect") {
+                // Dual chirp tone
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(880, now);
+                osc.frequency.exponentialRampToValueAtTime(1760, now + 0.035);
+                gain.gain.setValueAtTime(0.04, now);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            } else if (soundName === "delete") {
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(420, now);
+                osc.frequency.exponentialRampToValueAtTime(180, now + 0.06);
+                gain.gain.setValueAtTime(0.035, now);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.07);
+            } else {
+                // Subtle default UI tick
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(1000, now);
+                gain.gain.setValueAtTime(0.03, now);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.03);
+            }
+        } catch {
+            /* silent fallback if audio blocked */
+        }
+    }
+
     stopAll() {
         this.activeBuzzers.forEach((_, id) => this.stopBuzzer(id));
         this.activeMotors.forEach((_, id) => this.stopMotorSound(id));

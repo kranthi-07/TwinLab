@@ -63,6 +63,138 @@
 }
 
 /* ==========================================
+   FIRMWARE UPLOAD SUCCESS POPUP NOTIFICATION
+========================================== */
+.firmware-upload-popup-wrap {
+    position: fixed;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2200;
+    pointer-events: auto;
+}
+
+.firmware-upload-popup-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 18px 12px 16px;
+    background: rgba(9, 14, 24, 0.94);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    border-radius: 12px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 28px rgba(16, 185, 129, 0.25);
+    color: #ffffff;
+    min-width: 320px;
+    max-width: 90vw;
+    overflow: hidden;
+}
+
+.firmware-upload-popup-card .popup-glow-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+    box-shadow: 0 0 10px #10b981;
+}
+
+.firmware-upload-popup-card .popup-chip-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #34d399;
+    font-size: 20px;
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.2);
+}
+
+.firmware-upload-popup-card .popup-content-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+}
+
+.firmware-upload-popup-card .popup-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.firmware-upload-popup-card .popup-badge {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #10b981;
+    text-transform: uppercase;
+}
+
+.firmware-upload-popup-card .popup-time {
+    font-size: 10px;
+    color: #64748b;
+}
+
+.firmware-upload-popup-card .popup-board-title {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.firmware-upload-popup-card .popup-board-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.firmware-upload-popup-card .popup-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.firmware-upload-popup-card .meta-item.status-live {
+    color: #34d399;
+    font-weight: 600;
+}
+
+.firmware-upload-popup-card .popup-close-btn {
+    border: none;
+    background: transparent;
+    color: #64748b;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+
+.firmware-upload-popup-card .popup-close-btn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+/* ==========================================
    UNSAVED EXIT CONFIRMATION MODAL
 ========================================== */
 
@@ -823,4 +955,120 @@
 .workspace .floating-inspector-header,
 .workspace .custom-ide-window-header {
     cursor: move !important;
+}
+
+/* ============================================================
+   ACTIVE MYSTERY LAB CHALLENGE HUD (WORKSPACE FLOATING BANNER)
+============================================================ */
+.active-mystery-challenge-hud {
+    position: absolute;
+    top: 72px;
+    left: 24px;
+    z-index: 9990;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: linear-gradient(135deg, rgba(17, 24, 39, 0.95), rgba(15, 23, 42, 0.98));
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 12px;
+    padding: 7px 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(245, 158, 11, 0.15);
+    user-select: none;
+    pointer-events: auto;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    animation: slideDownHud 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideDownHud {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.active-mystery-challenge-hud .hud-badge-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #ef4444, #f59e0b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    color: #fff;
+    flex-shrink: 0;
+}
+
+.active-mystery-challenge-hud .hud-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.active-mystery-challenge-hud .hud-tag {
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #fbbf24;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.active-mystery-challenge-hud .hud-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #f8fafc;
+    white-space: nowrap;
+}
+
+.active-mystery-challenge-hud .hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 8px;
+}
+
+.active-mystery-challenge-hud .hud-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.active-mystery-challenge-hud .hud-action-btn.briefing {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+}
+
+.active-mystery-challenge-hud .hud-action-btn.briefing:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+}
+
+.active-mystery-challenge-hud .hud-action-btn.verify {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35);
+}
+
+.active-mystery-challenge-hud .hud-action-btn.verify:hover {
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+}
+
+.active-mystery-challenge-hud .hud-action-btn.close {
+    background: transparent;
+    color: #94a3b8;
+    padding: 4px;
+    font-size: 15px;
+}
+
+.active-mystery-challenge-hud .hud-action-btn.close:hover {
+    color: #ef4444;
 }

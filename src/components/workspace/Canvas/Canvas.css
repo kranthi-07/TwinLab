@@ -157,115 +157,100 @@
 ========================================== */
 
 /* ==========================================
-   ECE MOTIVATIONAL QUOTE CARD (EMPTY STATE)
+   SIMPLE BLANK CANVAS QUOTE (CLEAN & MINIMAL)
 ========================================== */
 
-.canvas-quote-card {
+.canvas-simple-quote {
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: 480px;
-    max-width: calc(100% - 60px);
-    padding: 28px 32px;
-    background: rgba(18, 24, 34, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 20px;
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-    z-index: 10;
+    width: 520px;
+    max-width: calc(100% - 80px);
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    background: transparent;
+    border: none;
+    border-radius: 16px;
+    z-index: 5;
     pointer-events: auto;
+    cursor: pointer;
     user-select: none;
-    animation: quoteFade 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: all 0.25s ease;
+    animation: simpleQuoteFade 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes quoteFade {
-    from { opacity: 0; transform: translate(-50%, -46%); }
+.canvas-simple-quote:hover {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+@keyframes simpleQuoteFade {
+    from { opacity: 0; transform: translate(-50%, -47%); }
     to { opacity: 1; transform: translate(-50%, -50%); }
 }
 
-.quote-top {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 16px;
-}
-
-.quote-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-    background: rgba(255, 138, 0, 0.12);
-    border: 1px solid rgba(255, 138, 0, 0.25);
-    color: #FF8A00;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.simple-quote-text {
     font-size: 16px;
+    font-style: italic;
+    line-height: 1.65;
+    color: rgba(241, 245, 249, 0.72);
+    letter-spacing: -0.01em;
+    font-family: var(--font-sans);
+    transition: color 0.2s ease;
 }
 
-.quote-tag {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    color: #94a3b8;
+.canvas-simple-quote:hover .simple-quote-text {
+    color: rgba(241, 245, 249, 0.95);
 }
 
-.quote-cycle-btn {
-    margin-left: auto;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    color: #64748b;
+.simple-quote-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+.simple-quote-author {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--primary, #FF8A00);
+    opacity: 0.85;
+    letter-spacing: 0.01em;
+}
+
+.simple-quote-refresh-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
+    background: transparent;
+    border: none;
+    color: var(--text-muted, #94a3b8);
+    font-size: 13px;
+    opacity: 0.45;
     cursor: pointer;
-    font-size: 14px;
-    transition: 0.2s ease;
+    transition: all 0.2s ease;
 }
 
-.quote-cycle-btn:hover {
-    background: rgba(255, 138, 0, 0.15);
-    border-color: rgba(255, 138, 0, 0.3);
-    color: #FF8A00;
+.simple-quote-refresh-btn:hover,
+.canvas-simple-quote:hover .simple-quote-refresh-btn {
+    opacity: 1;
+    color: var(--primary, #FF8A00);
     transform: rotate(90deg);
 }
 
-.quote-text {
-    font-size: 15px;
-    font-style: italic;
-    line-height: 1.6;
-    color: #f1f5f9;
-    letter-spacing: -0.01em;
-}
-
-.quote-footer {
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.quote-author {
-    font-size: 12px;
-    font-weight: 600;
-    color: #FF8A00;
-}
-
-.quote-prompt {
+.simple-quote-hint {
     font-size: 11px;
-    color: #64748b;
+    color: #475569;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    margin-top: 4px;
 }
 
 /* Generic Fallback Component Card */
@@ -393,4 +378,105 @@
 
 [data-theme="light"] .placing-hud-pill .hud-tip {
     color: #64748b;
+}
+
+/* ==========================================
+   STARTER KIT INTERACTIVE PLACEMENT PREVIEW
+========================================== */
+.starter-ghost-box {
+    width: 210px;
+    height: 142px;
+    background: rgba(15, 23, 42, 0.9);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 2px dashed #f59e0b;
+    border-radius: 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 24px rgba(245, 158, 11, 0.4);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    pointer-events: none;
+    animation: starterGhostPulse 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes starterGhostPulse {
+    from {
+        border-color: #f59e0b;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 16px rgba(245, 158, 11, 0.3);
+    }
+    to {
+        border-color: #fbbf24;
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.8), 0 0 28px rgba(245, 158, 11, 0.55);
+    }
+}
+
+.starter-ghost-inner {
+    width: 100%;
+    height: 96px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.starter-ghost-art {
+    width: 94%;
+    height: 94%;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+}
+
+.starter-ghost-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 3px 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 6px;
+    box-sizing: border-box;
+    margin-top: 4px;
+}
+
+.starter-ghost-name {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #f59e0b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 110px;
+}
+
+.starter-ghost-hint {
+    font-size: 9px;
+    color: #cbd5e1;
+    white-space: nowrap;
+    font-weight: 500;
+}
+
+/* Smooth Entrance Transition for Imported Components */
+@keyframes starterItemEntrance {
+    0% {
+        opacity: 0;
+        transform: scale(0.94);
+    }
+    60% {
+        opacity: 0.95;
+        transform: scale(1.02);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.starter-imported-entrance {
+    animation: starterItemEntrance 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
 }

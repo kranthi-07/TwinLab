@@ -223,6 +223,30 @@ export const SEARCH_CATALOG = [
         defaultProps: { type: "motor-geared", name: "TT Geared DC Motor", speed: 100, gearRatio: "1:48", direction: "cw" }
     },
     {
+        id: "module-l298n",
+        type: "module-l298n",
+        name: "L298N Dual Motor Driver Module",
+        designator: "MD1",
+        category: "outputs",
+        categoryLabel: "Driver",
+        badge: "Dual H-Bridge 2A",
+        specs: "5V-35V Motor Drive • Direction & PWM Speed • Heavy Aluminum Heatsink",
+        keywords: ["l298n", "motor driver", "h bridge", "driver module", "dual motor", "robot car", "smart car", "dc motor driver", "stepper driver"],
+        defaultProps: { type: "module-l298n", name: "L298N Motor Driver", jumper5v: true, jumperEna: true, jumperEnb: true }
+    },
+    {
+        id: "shield-l293d",
+        type: "shield-l293d",
+        name: "L293D Motor Driver Shield (V1)",
+        designator: "SH1",
+        category: "outputs",
+        categoryLabel: "Shield",
+        badge: "4-Motor Shield",
+        specs: "Arduino Uno Form-Factor • 2x L293D + 74HC595 • 4 DC Motors & 2 Servos",
+        keywords: ["l293d", "motor shield", "adafruit motor shield", "arduino shield", "shield", "h bridge", "4 motors", "robot car", "afmotor"],
+        defaultProps: { type: "shield-l293d", name: "L293D Motor Shield" }
+    },
+    {
         id: "servo-sg90",
         type: "servo-sg90",
         name: "Micro Servo SG90 (9g)",

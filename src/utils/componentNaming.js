@@ -27,6 +27,8 @@ export const DESIGNATOR_PREFIXES = {
     "lcd-2004": "LCD",
     "servo-sg90": "SRV",
     "motor-dc": "M",
+    "motor-geared": "M",
+    "motor-bo": "M",
     "sensor-ultrasonic": "US",
     "sensor-pir": "PIR",
     "sensor-tmp36": "U",
@@ -44,6 +46,17 @@ export const DESIGNATOR_PREFIXES = {
     "esp32": "ESP",
     "esp32-devkit": "ESP",
     "esp32-s3": "ESP",
+    "esp8266-nodemcu": "MCU",
+    "esp8266": "MCU",
+    "rpi-pico": "PICO",
+    "raspberry-pi": "PICO",
+    "stm32-nucleo": "NUCLEO",
+    "stm32-blue-pill": "STM32",
+    "stm32-bluepill": "STM32",
+    "stm32-black-pill": "STM32",
+    "teensy-41": "TEENSY",
+    "teensy41": "TEENSY",
+    "attiny85": "ATTINY",
     "ic-74hc08": "U",
     "ic-74hc00": "U",
     "ic-74hc32": "U",
@@ -52,7 +65,9 @@ export const DESIGNATOR_PREFIXES = {
     "ic-74hc86": "U",
     "ic-74hc132": "U",
     "ic-l293d": "U",
-    "ic-555": "U"
+    "ic-555": "U",
+    "module-l298n": "MD",
+    "shield-l293d": "SH"
 };
 
 /**
@@ -119,6 +134,9 @@ export function formatComponentName(type, designator, extra = {}) {
     if (type === "motor-dc") {
         return `${des} (DC Motor)`;
     }
+    if (type === "motor-geared" || type === "motor-bo") {
+        return `${des} (TT Geared Motor)`;
+    }
     if (type === "sensor-ultrasonic") {
         return `${des} (HC-SR04)`;
     }
@@ -134,6 +152,12 @@ export function formatComponentName(type, designator, extra = {}) {
     }
     if (type === "ic-l293d") {
         return `${des} (L293D)`;
+    }
+    if (type === "module-l298n") {
+        return `${des} (L298N Module)`;
+    }
+    if (type === "shield-l293d") {
+        return `${des} (L293D Shield)`;
     }
     if (type === "ic-555") {
         return `${des} (NE555)`;
@@ -185,4 +209,69 @@ export function formatComponentName(type, designator, extra = {}) {
         return `${des} (Breadboard)`;
     }
     return `${des}`;
+}
+
+/**
+ * Checks whether a component type corresponds to a programmable microcontroller / SoC board.
+ */
+export function isMcuType(type) {
+    if (!type || typeof type !== "string") return false;
+    if (type.startsWith("breadboard")) return false;
+    return (
+        type.includes("arduino") ||
+        type.includes("esp32") ||
+        type.includes("esp8266") ||
+        type.includes("nodemcu") ||
+        type.includes("pico") ||
+        type.includes("raspberry") ||
+        type.includes("stm32") ||
+        type.includes("nucleo") ||
+        type.includes("bluepill") ||
+        type.includes("blue-pill") ||
+        type.includes("black-pill") ||
+        type.includes("teensy") ||
+        type.includes("attiny") ||
+        type.includes("microbit") ||
+        type === "nxp-lpc1768" ||
+        type === "ti-tiva-c"
+    );
+}
+
+/**
+ * Resolves comprehensive display details (name, port, chip, designator) for any microcontroller board.
+ */
+export function getMcuBoardDetails(board) {
+    if (!board) return { id: "mcu-none", name: "Arduino Uno R3", type: "arduino-uno", port: "COM3", designator: "ARD1" };
+    const type = board.type || "";
+    let name = board.name;
+    if (!name || name === "Microcontroller" || name === "Component") {
+        if (type === "esp8266-nodemcu" || type === "esp8266") name = "ESP8266 NodeMCU";
+        else if (type === "esp32-devkit" || type === "esp32") name = "ESP32 DevKit V1";
+        else if (type === "esp32-s3") name = "ESP32-S3 WROOM";
+        else if (type === "arduino-mega") name = "Arduino Mega 2560";
+        else if (type === "arduino-nano") name = "Arduino Nano";
+        else if (type.includes("pico")) name = "Raspberry Pi Pico";
+        else if (type.includes("nucleo")) name = "STM32 Nucleo";
+        else if (type.includes("bluepill") || type.includes("blue-pill")) name = "STM32 Blue Pill";
+        else if (type.includes("teensy")) name = "Teensy 4.1";
+        else if (type.includes("attiny")) name = "ATtiny85";
+        else name = "Arduino Uno R3";
+    }
+
+    const port = board.port || (
+        type.includes("esp8266") ? "COM5" :
+        type.includes("esp32") ? "COM7" :
+        type.includes("pico") ? "COM4" :
+        type.includes("stm32") ? "COM6" :
+        type.includes("mega") ? "COM8" :
+        "COM3"
+    );
+
+    return {
+        id: board.id,
+        name,
+        type,
+        port,
+        designator: board.designator || ""
+    };
 }

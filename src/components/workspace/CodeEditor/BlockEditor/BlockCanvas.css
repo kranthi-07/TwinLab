@@ -1,0 +1,476 @@
+/* ============================================================
+   TWINLAB X VISUAL BLOCK CODING STUDIO (TINKERCAD EQUIVALENT)
+   Scratch / Blockly-Style Colorful Modular Interlocking Blocks
+============================================================ */
+
+.block-canvas-root {
+    display: flex;
+    flex: 1;
+    height: 100%;
+    min-height: 0;
+    background: #090d16;
+    overflow: hidden;
+    user-select: none;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+[data-theme="light"] .block-canvas-root {
+    background: #f8fafc;
+}
+
+/* ============================================================
+   1. LEFT CATEGORY & BLOCK TEMPLATE DRAWER
+============================================================ */
+.block-drawer-panel {
+    width: 215px;
+    min-width: 195px;
+    background: #0d1320;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+[data-theme="light"] .block-drawer-panel {
+    background: #f1f5f9;
+    border-right-color: rgba(15, 23, 42, 0.1);
+}
+
+/* Category Tabs Strip */
+.block-categories-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    padding: 6px 6px;
+    background: rgba(0, 0, 0, 0.25);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.block-category-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 4px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #94a3b8;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.block-category-chip i {
+    font-size: 11px;
+}
+
+.block-category-chip:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.block-category-chip.active {
+    background: var(--cat-color, #0284c7);
+    border-color: var(--cat-color, #0284c7);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Templates Scrollable List */
+.block-templates-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.block-template-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: var(--block-color, #0284c7);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.block-template-card:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.1);
+}
+
+.block-template-card i {
+    font-size: 13px;
+}
+
+.block-template-add-btn {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.25);
+    border: none;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.12s ease;
+}
+
+.block-template-add-btn:hover {
+    background: rgba(0, 0, 0, 0.5);
+}
+
+/* Presets Bar */
+.block-presets-bar {
+    padding: 6px 8px;
+    background: rgba(0, 0, 0, 0.35);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-height: 130px;
+    overflow-y: auto;
+}
+
+.block-presets-title {
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.block-preset-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 6px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    color: #cbd5e1;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+}
+
+.block-preset-btn:hover {
+    background: rgba(255, 138, 0, 0.15);
+    border-color: #ff8a00;
+    color: #ffffff;
+}
+
+/* ============================================================
+   2. MAIN VISUAL BLOCK WORKSPACE
+============================================================ */
+.block-workspace-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    min-width: 0;
+}
+
+/* Top Toolbar */
+.block-workspace-toolbar {
+    height: 32px;
+    background: rgba(13, 19, 32, 0.85);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    gap: 8px;
+}
+
+[data-theme="light"] .block-workspace-toolbar {
+    background: #f1f5f9;
+    border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+.block-target-pill-group {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(0, 0, 0, 0.3);
+    padding: 2px 3px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.block-target-btn {
+    padding: 2.5px 7px;
+    border-radius: 4px;
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s ease;
+}
+
+.block-target-btn.active {
+    background: #ff8a00;
+    color: #ffffff;
+}
+
+.block-clear-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2.5px 7px;
+    border-radius: 5px;
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    color: #f87171;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.block-clear-btn:hover {
+    background: #ef4444;
+    color: #ffffff;
+}
+
+/* Stacks Scrollable Canvas Area */
+.block-stacks-canvas {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: auto;
+    padding: 12px 14px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background: radial-gradient(circle at 10px 10px, rgba(255, 255, 255, 0.04) 1px, transparent 0);
+    background-size: 20px 20px;
+}
+
+[data-theme="light"] .block-stacks-canvas {
+    background: radial-gradient(circle at 10px 10px, rgba(15, 23, 42, 0.06) 1px, transparent 0);
+    background-size: 20px 20px;
+}
+
+/* Stack Hat Block (On Start / Forever) */
+.block-stack-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 430px;
+    min-width: 280px;
+}
+
+.block-stack-hat {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 10px 10px 4px 4px;
+    background: #eab308;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    box-shadow: 0 3px 10px rgba(234, 179, 8, 0.35);
+    position: relative;
+    border-bottom: 3px solid #ca8a04;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.block-stack-hat.loop {
+    background: #10b981;
+    border-bottom-color: #059669;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+}
+
+.block-stack-hat i {
+    font-size: 16px;
+}
+
+/* Placed Blocks List in Stack */
+.block-stack-body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-left: 12px;
+    border-left: 3px dashed rgba(255, 255, 255, 0.15);
+    margin-top: 3px;
+    min-height: 48px;
+}
+
+[data-theme="light"] .block-stack-body {
+    border-left-color: rgba(15, 23, 42, 0.15);
+}
+
+.block-empty-placeholder {
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1.5px dashed rgba(255, 255, 255, 0.12);
+    color: #64748b;
+    font-size: 11.5px;
+    font-style: italic;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+[data-theme="light"] .block-empty-placeholder {
+    border-color: rgba(15, 23, 42, 0.15);
+    color: #94a3b8;
+}
+
+/* ============================================================
+   3. INDIVIDUAL VISUAL BLOCK ITEM (INTERLOCKING PUZZLE LOOK)
+============================================================ */
+.block-item-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 7px;
+    background: var(--block-color, #0284c7);
+    color: #ffffff;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.block-item-content {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.block-item-content select {
+    background: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 3px 6px;
+    color: #0f172a;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.block-item-content input {
+    background: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 3px 6px;
+    color: #0f172a;
+    font-size: 11.5px;
+    font-weight: 700;
+    width: 60px;
+    outline: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.block-item-content input[type="text"] {
+    width: 90px;
+}
+
+/* Action buttons on block (Up, Down, Duplicate, Delete) */
+.block-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    opacity: 0.85;
+}
+
+.block-action-mini-btn {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.2);
+    border: none;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background 0.12s ease;
+}
+
+.block-action-mini-btn:hover {
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.block-action-mini-btn.delete:hover {
+    background: #ef4444;
+}
+
+/* Nested Bracket Blocks (if, repeat) */
+.block-c-bracket {
+    display: flex;
+    flex-direction: column;
+    background: var(--block-color, #f59e0b);
+    border-radius: 8px;
+    padding: 4px;
+    color: #ffffff;
+    width: 100%;
+    box-sizing: border-box;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+}
+
+.block-c-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 6px;
+}
+
+.block-c-mouth {
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 4px;
+    margin: 4px 0 4px 16px;
+    padding: 6px 8px;
+    min-height: 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.block-c-footer {
+    height: 6px;
+}
+
+.block-add-nested-btn {
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px dashed rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    align-self: flex-start;
+}
+
+.block-add-nested-btn:hover {
+    background: rgba(255, 255, 255, 0.25);
+}

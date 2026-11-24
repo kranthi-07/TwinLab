@@ -31,7 +31,7 @@
 }
 
 /* Base fallback outline - only applies to components without specialized wraps */
-.canvas-small-comp.selected:not(.comp-lcd-1602):not(.comp-lcd-2004):not(.comp-led):not(.comp-resistor):not(.comp-capacitor-ceramic):not(.comp-capacitor-electrolytic):not(.comp-battery-aa):not(.comp-battery-aaa):not(.comp-battery-coin):not(.comp-battery-9v):not(.comp-potentiometer):not(.comp-buzzer):not(.comp-motor-dc):not(.comp-motor-geared):not(.comp-motor-bo):not(.comp-servo-sg90):not(.comp-sensor-ultrasonic):not(.comp-sensor-pir):not(.comp-sensor-temp):not(.comp-sensor-temperature):not(.comp-sensor-tmp36):not(.comp-sensor-soil):not(.comp-sensor-soil-moisture):not(.comp-photoresistor):not(.comp-transistor):not(.comp-transistor-npn):not(.comp-transistor-pnp):not(.comp-mosfet-n):not(.comp-mosfet-p):not([class*="comp-ic-"]) {
+.canvas-small-comp.selected:not(.comp-lcd-1602):not(.comp-lcd-2004):not(.comp-led):not(.comp-resistor):not(.comp-capacitor-ceramic):not(.comp-capacitor-electrolytic):not(.comp-battery-aa):not(.comp-battery-aaa):not(.comp-battery-coin):not(.comp-battery-9v):not(.comp-potentiometer):not(.comp-buzzer):not(.comp-motor-dc):not(.comp-motor-geared):not(.comp-motor-bo):not(.comp-servo-sg90):not(.comp-sensor-ultrasonic):not(.comp-sensor-pir):not(.comp-sensor-temp):not(.comp-sensor-temperature):not(.comp-sensor-tmp36):not(.comp-sensor-soil):not(.comp-sensor-soil-moisture):not(.comp-photoresistor):not(.comp-transistor):not(.comp-transistor-npn):not(.comp-transistor-pnp):not(.comp-mosfet-n):not(.comp-mosfet-p):not(.comp-module-l298n):not(.comp-shield-l293d):not([class*="comp-ic-"]) {
     outline: 1.5px solid var(--project-accent, var(--accent, #FF8A00));
     outline-offset: 3px;
     border-radius: 4px;
@@ -167,6 +167,14 @@
     border-radius: 6px;
 }
 
+/* 6b. Motor Driver Modules: Clean outline around board */
+.canvas-small-comp.selected .l298n-module-container,
+.canvas-small-comp.selected .l293d-shield-container {
+    outline: 2px solid var(--project-accent, var(--accent, #FF8A00));
+    outline-offset: 4px;
+    border-radius: 8px;
+}
+
 /* 7. Coin Battery: Circular outline */
 .canvas-small-comp.selected .coin-metal-disc {
     outline: 1.5px solid var(--project-accent, var(--accent, #FF8A00));
@@ -214,16 +222,25 @@
 .canvas-small-comp.comp-motor-bo.selected .geared-motor-container::before {
     content: "";
     position: absolute;
-    left: -14px;
-    top: -124px;
-    width: 76px;
-    height: 96px;
-    border-radius: 8px;
-    border: 2px solid var(--project-accent, var(--accent, #FF8A00));
-    box-shadow: 0 0 10px rgba(255, 138, 0, 0.45);
+    left: -6px;
+    top: -174px;
+    width: 60px;
+    height: 168px;
+    border-radius: 12px;
+    border: 2px solid var(--project-accent, var(--accent, #38bdf8));
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.5), inset 0 0 6px rgba(56, 189, 248, 0.2);
     outline: none;
     pointer-events: none;
     z-index: 50;
+}
+
+.canvas-small-comp.comp-motor-geared.selected .geared-motor-container.mode-3d::before,
+.canvas-small-comp.comp-motor-bo.selected .geared-motor-container.mode-3d::before {
+    left: -48px;
+    top: -145px;
+    width: 144px;
+    height: 144px;
+    border-radius: 16px;
 }
 
 /* 12. Servo SG90: Outline tightly wrapped around whole servo body + flanges */

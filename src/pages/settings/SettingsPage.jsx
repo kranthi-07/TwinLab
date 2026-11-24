@@ -130,7 +130,7 @@ function SettingsPage() {
             <div className="settings-header">
                 <div className="settings-badge">
                     <i className="ri-settings-3-line"></i>
-                    <span>System Preferences // v2.5</span>
+                    <span>System Preferences // v3.0</span>
                 </div>
                 <h1>TwinLab X Studio Settings</h1>
                 <p>Customize your digital twin environment, dark &amp; light theme visual palettes, simulation tolerances, audio feedback, and project storage.</p>

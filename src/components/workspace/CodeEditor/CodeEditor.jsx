@@ -2,6 +2,8 @@ import "./CodeEditor.css";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { DEFAULT_SKETCHES } from "../../../simulation/mcuRuntime";
+import BlockCanvas from "./BlockEditor/BlockCanvas";
+import { copyTextToClipboard } from "../../../utils/clipboard";
 
 /**
  * High-performance C++ / Arduino Syntax Tokenizer & Highlighter
@@ -161,6 +163,103 @@ function CodeEditor({
         }
     });
 
+    // -------------------------------------------------------------
+    // 1B. EDITOR MODE: BLOCKS vs BLOCKS + TEXT vs TEXT (TINKERCAD EQUIVALENT)
+    // -------------------------------------------------------------
+    const [editorMode, setEditorMode] = useState(() => {
+        try {
+            return localStorage.getItem("twinlab_editor_mode") || "blocks_text";
+        } catch (_) {
+            return "blocks_text";
+        }
+    });
+    const [pendingSwitchMode, setPendingSwitchMode] = useState(null);
+    const [isModeSwitchModalOpen, setIsModeSwitchModalOpen] = useState(false);
+    const [blockGeneratedCode, setBlockGeneratedCode] = useState("");
+
+    // Persistent reference to user's custom text code so it is NEVER lost when switching to/from blocks
+    const savedUserTextCodeRef = useRef(() => {
+        try {
+            return localStorage.getItem("twinlab_user_text_code") || code || "";
+        } catch (_) {
+            return code || "";
+        }
+    });
+
+    const handleSwitchEditorMode = (newMode) => {
+        if (newMode === editorMode) return;
+        setCustomWidth(null);
+        // If switching from text to blocks or blocks to text, show warning modal and cache custom text
+        if ((editorMode === "blocks" || editorMode === "blocks_text") && newMode === "text") {
+            setPendingSwitchMode(newMode);
+            setIsModeSwitchModalOpen(true);
+        } else if (editorMode === "text" && (newMode === "blocks" || newMode === "blocks_text")) {
+            savedUserTextCodeRef.current = code;
+            try { localStorage.setItem("twinlab_user_text_code", code); } catch (_) {}
+            setPendingSwitchMode(newMode);
+            setIsModeSwitchModalOpen(true);
+        } else {
+            // Direct switch between blocks and blocks_text
+            setEditorMode(newMode);
+            try { localStorage.setItem("twinlab_editor_mode", newMode); } catch (_) {}
+        }
+    };
+
+    const confirmModeSwitch = () => {
+        if (pendingSwitchMode) {
+            setCustomWidth(null);
+            const targetMode = pendingSwitchMode;
+
+            if (targetMode === "text") {
+                // Restore custom text code if previously typed
+                const customText = (typeof savedUserTextCodeRef.current === "string" ? savedUserTextCodeRef.current : "") || localStorage.getItem("twinlab_user_text_code");
+                if (customText && customText.trim().length > 0) {
+                    setCode(customText);
+                    if (onCodeChange) onCodeChange(customText);
+                    try {
+                        localStorage.setItem("twinlab_active_code", customText);
+                        localStorage.setItem("twinlab_user_code", customText);
+                    } catch (_) {}
+                    showToast("Switched to Text Mode. Custom C++ sketch restored!");
+                } else if (blockGeneratedCode) {
+                    setCode(blockGeneratedCode);
+                    if (onCodeChange) onCodeChange(blockGeneratedCode);
+                    showToast("Switched to Text Mode. Blocks converted to C++.");
+                }
+            } else {
+                // Switching from text to blocks or blocks_text
+                if (editorMode === "text" && code) {
+                    savedUserTextCodeRef.current = code;
+                    try { localStorage.setItem("twinlab_user_text_code", code); } catch (_) {}
+                }
+                if (blockGeneratedCode) {
+                    setCode(blockGeneratedCode);
+                    if (onCodeChange) onCodeChange(blockGeneratedCode);
+                }
+                showToast(targetMode === "blocks_text" ? "Switched to Split View." : "Switched to Blocks Mode.");
+            }
+
+            setEditorMode(targetMode);
+            try { localStorage.setItem("twinlab_editor_mode", targetMode); } catch (_) {}
+        }
+        setIsModeSwitchModalOpen(false);
+        setPendingSwitchMode(null);
+    };
+
+    // Callback when blocks change on the BlockCanvas
+    const handleBlocksCodeChange = useCallback((cppCode) => {
+        setBlockGeneratedCode(cppCode);
+        // Only update active code if actively in blocks or blocks_text mode
+        if (editorMode === "blocks" || editorMode === "blocks_text") {
+            setCode(cppCode);
+            try {
+                localStorage.setItem("twinlab_active_code", cppCode);
+                localStorage.setItem("twinlab_block_code", cppCode);
+            } catch (_) {}
+            if (onCodeChange) onCodeChange(cppCode);
+        }
+    }, [editorMode, onCodeChange]);
+
     const handleSwitchLanguage = (newLang) => {
         setLanguage(newLang);
         try {
@@ -250,15 +349,35 @@ function CodeEditor({
     // Update code helper that preserves immediately into localStorage
     const handleCodeTextChange = (newCode) => {
         setCode(newCode);
+        savedUserTextCodeRef.current = newCode;
         try {
             localStorage.setItem("twinlab_active_code", newCode);
             localStorage.setItem("twinlab_user_code", newCode);
+            localStorage.setItem("twinlab_user_text_code", newCode);
             localStorage.setItem("twinlab_code_is_custom", "true");
         } catch (_) {}
         if (onCodeChange) {
             onCodeChange(newCode);
         }
     };
+
+    // Continuous Autosave effect to ensure code is never lost
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (code && code.trim().length > 0) {
+                setSavedCodeBaseline(code);
+                try {
+                    localStorage.setItem("twinlab_active_code", code);
+                    localStorage.setItem("twinlab_user_code", code);
+                    if (editorMode === "text") {
+                        localStorage.setItem("twinlab_user_text_code", code);
+                        savedUserTextCodeRef.current = code;
+                    }
+                } catch (_) {}
+            }
+        }, 1200);
+        return () => clearTimeout(timer);
+    }, [code, editorMode]);
 
     // Close handler that guarantees persistence
     const handleClose = () => {
@@ -299,10 +418,33 @@ function CodeEditor({
     const [saveFileNameInput, setSaveFileNameInput] = useState(activeFileName);
     const [isSavedFilesOpen, setIsSavedFilesOpen] = useState(false);
     const [editorToast, setEditorToast] = useState(null);
+    const [isSerialCopied, setIsSerialCopied] = useState(false);
 
     const showToast = (msg) => {
         setEditorToast(msg);
         setTimeout(() => setEditorToast(null), 2400);
+    };
+
+    const handleCopySerialLogs = async () => {
+        if (!serialLogs || serialLogs.length === 0) {
+            showToast("Serial monitor output is empty");
+            return;
+        }
+        const textLines = serialLogs
+            .map(l => {
+                const time = showTimestamps && l.timestamp ? `[${l.timestamp}] ` : "";
+                return `${time}${l.text || l.message || ""}`;
+            })
+            .join("\n");
+
+        const ok = await copyTextToClipboard(textLines);
+        if (ok) {
+            setIsSerialCopied(true);
+            showToast(`📋 Copied ${serialLogs.length} serial log line${serialLogs.length === 1 ? "" : "s"} to clipboard!`);
+            setTimeout(() => setIsSerialCopied(false), 2000);
+        } else {
+            showToast("⚠️ Could not access clipboard");
+        }
     };
 
     // Save File logic
@@ -406,6 +548,18 @@ function CodeEditor({
         } catch (_) {}
         if (onCodeChange) onCodeChange(blank);
         showToast("Created new sketch");
+    };
+
+    // Example Templates Dropdown State & Handler
+    const [isExamplesOpen, setIsExamplesOpen] = useState(false);
+    const loadExample = (key, filename) => {
+        if (DEFAULT_SKETCHES[key]) {
+            handleCodeTextChange(DEFAULT_SKETCHES[key]);
+            setActiveFileName(filename);
+            try { localStorage.setItem("twinlab_active_filename", filename); } catch (_) {}
+            showToast(`Loaded ${filename}`);
+        }
+        setIsExamplesOpen(false);
     };
 
     // -------------------------------------------------------------
@@ -512,35 +666,115 @@ function CodeEditor({
 
     // Target Board Display
     const currentBoard = useMemo(() => {
-        if (targetBoard) {
+        const board = targetBoard || (availableBoards && availableBoards.length > 0 ? availableBoards[0] : null);
+        if (board) {
+            let name = board.name;
+            const type = board.type || "";
+            if (!name || name === "Microcontroller" || name === "Component") {
+                if (type.includes("esp8266") || type.includes("nodemcu")) name = "ESP8266 NodeMCU";
+                else if (type.includes("esp32-devkit") || type === "esp32") name = "ESP32 DevKit V1";
+                else if (type.includes("esp32-s3")) name = "ESP32-S3 WROOM";
+                else if (type.includes("mega")) name = "Arduino Mega 2560";
+                else if (type.includes("nano")) name = "Arduino Nano";
+                else if (type.includes("pico")) name = "Raspberry Pi Pico";
+                else if (type.includes("nucleo")) name = "STM32 Nucleo";
+                else if (type.includes("bluepill") || type.includes("blue-pill")) name = "STM32 Blue Pill";
+                else if (type.includes("teensy")) name = "Teensy 4.1";
+                else if (type.includes("attiny")) name = "ATtiny85";
+                else name = "Arduino Uno R3";
+            }
+            const port = board.port || (
+                type.includes("esp8266") ? "COM5" :
+                type.includes("esp32") ? "COM7" :
+                type.includes("pico") ? "COM4" :
+                type.includes("stm32") ? "COM6" :
+                type.includes("mega") ? "COM8" :
+                "COM3"
+            );
             return {
-                id: targetBoard.id,
-                name: targetBoard.name || "Arduino Uno R3",
-                type: targetBoard.type || "arduino-uno",
-                port: "COM3"
+                id: board.id,
+                name,
+                type,
+                port,
+                designator: board.designator || ""
             };
         }
         return {
-            id: "arduino-default",
-            name: "Arduino Uno R3",
-            type: "arduino-uno",
-            port: "COM3"
+            id: "no-board",
+            name: "No Board Detected",
+            type: "none",
+            port: "N/A",
+            designator: ""
         };
-    }, [targetBoard]);
+    }, [targetBoard, availableBoards]);
 
     const [isBoardDropdownOpen, setIsBoardDropdownOpen] = useState(false);
+    const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
+    const [customWidth, setCustomWidth] = useState(null);
+    const isResizingRef = useRef(false);
+
+    // Auto-close dropdowns when clicking anywhere outside
+    useEffect(() => {
+        if (!isBoardDropdownOpen && !isLangDropdownOpen && !isExamplesOpen) return;
+        const handleDocClick = (e) => {
+            if (!e.target.closest(".board-selector-wrap")) {
+                setIsBoardDropdownOpen(false);
+            }
+            if (!e.target.closest(".custom-lang-selector-wrap")) {
+                setIsLangDropdownOpen(false);
+            }
+            if (!e.target.closest(".examples-dropdown-wrap")) {
+                setIsExamplesOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleDocClick);
+        return () => document.removeEventListener("mousedown", handleDocClick);
+    }, [isBoardDropdownOpen, isLangDropdownOpen, isExamplesOpen]);
+
+    const handleResizeMouseDown = useCallback((e) => {
+        e.preventDefault();
+        isResizingRef.current = true;
+        const startX = e.clientX;
+        const dockEl = document.querySelector(".code-editor-dock");
+        const startWidth = dockEl ? dockEl.getBoundingClientRect().width : 600;
+
+        const onMouseMove = (moveEvt) => {
+            if (!isResizingRef.current) return;
+            const deltaX = startX - moveEvt.clientX;
+            const newWidth = Math.max(420, Math.min(window.innerWidth - 48, startWidth + deltaX));
+            setCustomWidth(newWidth);
+        };
+
+        const onMouseUp = () => {
+            isResizingRef.current = false;
+            window.removeEventListener("mousemove", onMouseMove);
+            window.removeEventListener("mouseup", onMouseUp);
+        };
+
+        window.addEventListener("mousemove", onMouseMove);
+        window.addEventListener("mouseup", onMouseUp);
+    }, []);
 
     return (
         <motion.div 
-            className="code-editor-dock"
+            className={`code-editor-dock mode-${editorMode.replace("_", "-")}`}
+            style={customWidth ? { width: `${customWidth}px` } : undefined}
             initial={{ opacity: 0, scale: 0.96, y: 14 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 14 }}
             transition={{ type: "spring", stiffness: 360, damping: 32 }}
         >
+            {/* Draggable Left Resize Handle for Custom Pixel Width */}
+            <div 
+                className="code-editor-resize-handle"
+                onMouseDown={handleResizeMouseDown}
+                onDoubleClick={() => setCustomWidth(null)}
+                title="Drag left/right to resize width (Double-click to reset)"
+            >
+                <div className="resize-handle-bar" />
+            </div>
             {/* ============================================================
-               1. TOPBAR: Strictly Board Name & Upload / Stop Controls
-               (Everything else removed per user requirement)
+               1. TOPBAR: Board Name, Mode Switcher, Actions
             ============================================================ */}
             <div className="code-editor-topbar">
                 {/* Left: Selected Board Name Badge */}
@@ -551,11 +785,12 @@ function CodeEditor({
                                 type="button"
                                 className="board-pill-btn interactive"
                                 onClick={() => setIsBoardDropdownOpen(prev => !prev)}
-                                title="Switch Active Target Board"
+                                title="Switch Active Target Microcontroller"
                             >
                                 <span className={`board-status-dot ${isExecuting ? "executing" : "idle"}`}></span>
-                                <i className="ri-cpu-line board-icon"></i>
+                                <i className={currentBoard.type?.includes("esp") ? "ri-wifi-line board-icon" : currentBoard.type?.includes("pico") ? "ri-computer-line board-icon" : "ri-cpu-line board-icon"}></i>
                                 <span className="board-name">{currentBoard.name}</span>
+                                {currentBoard.designator && <span className="board-des-chip font-mono">[{currentBoard.designator}]</span>}
                                 <span className="board-com-chip font-mono">USB {currentBoard.port}</span>
                                 <i className="ri-arrow-down-s-line board-chevron"></i>
                             </button>
@@ -569,6 +804,9 @@ function CodeEditor({
                                         exit={{ opacity: 0, y: -4, scale: 0.96 }}
                                         transition={{ duration: 0.14 }}
                                     >
+                                        <div className="board-dropdown-header font-mono">
+                                            <span>TARGET HARDWARE ({availableBoards.length})</span>
+                                        </div>
                                         {availableBoards.map(b => (
                                             <button
                                                 key={b.id}
@@ -579,8 +817,12 @@ function CodeEditor({
                                                     setIsBoardDropdownOpen(false);
                                                 }}
                                             >
-                                                <i className="ri-cpu-line"></i>
-                                                <span>{b.name || "Microcontroller"}</span>
+                                                <i className={b.type?.includes("esp") ? "ri-wifi-line" : b.type?.includes("pico") ? "ri-computer-line" : "ri-cpu-line"}></i>
+                                                <div className="board-item-details">
+                                                    <span className="board-item-name">{b.name || "Microcontroller"}</span>
+                                                    {b.designator && <span className="board-item-des font-mono">[{b.designator}]</span>}
+                                                </div>
+                                                {b.id === currentBoard.id && <i className="ri-check-line opt-check"></i>}
                                             </button>
                                         ))}
                                     </motion.div>
@@ -590,44 +832,106 @@ function CodeEditor({
                     ) : (
                         <div className="board-pill-btn">
                             <span className={`board-status-dot ${isExecuting ? "executing" : "idle"}`}></span>
-                            <i className="ri-cpu-line board-icon"></i>
+                            <i className={currentBoard.type?.includes("esp") ? "ri-wifi-line board-icon" : currentBoard.type?.includes("pico") ? "ri-computer-line board-icon" : "ri-cpu-line board-icon"}></i>
                             <span className="board-name">{currentBoard.name}</span>
+                            {currentBoard.designator && <span className="board-des-chip font-mono">[{currentBoard.designator}]</span>}
                             <span className="board-com-chip font-mono">USB {currentBoard.port}</span>
                         </div>
                     )}
                 </div>
 
-                {/* Center: Language Switcher (C++ | MicroPython | Python) */}
+                {/* Center-Right: Customized Language Dropdown */}
                 <div className="topbar-language-section">
-                    <div className="lang-pill-group">
-                        <button
-                            type="button"
-                            className={`lang-pill-btn ${language === "cpp" ? "active" : ""}`}
-                            onClick={() => handleSwitchLanguage("cpp")}
-                            title="Arduino C / C++ mode"
-                        >
-                            <span>C++</span>
-                        </button>
-                        <button
-                            type="button"
-                            className={`lang-pill-btn ${language === "micropython" ? "active" : ""}`}
-                            onClick={() => handleSwitchLanguage("micropython")}
-                            title="MicroPython mode (Raspberry Pi Pico & ESP32)"
-                        >
-                            <span>MicroPython</span>
-                        </button>
-                        <button
-                            type="button"
-                            className={`lang-pill-btn ${language === "python" ? "active" : ""}`}
-                            onClick={() => handleSwitchLanguage("python")}
-                            title="Python mode"
-                        >
-                            <span>Python</span>
-                        </button>
-                    </div>
+                    {editorMode === "text" ? (
+                        <div className="custom-lang-selector-wrap">
+                            <button
+                                type="button"
+                                className="custom-lang-trigger-btn"
+                                onClick={() => setIsLangDropdownOpen(prev => !prev)}
+                                title="Select Programming Language"
+                            >
+                                <span className={`lang-indicator-dot ${language === "micropython" ? "py" : language === "circuitpython" || language === "python" ? "cpy" : "cpp"}`}></span>
+                                <span className="lang-trigger-name font-mono">
+                                    {language === "micropython" ? "MicroPython" : language === "circuitpython" || language === "python" ? "CircuitPython" : "C++"}
+                                </span>
+                                <i className="ri-arrow-down-s-line lang-chevron"></i>
+                            </button>
+
+                            <AnimatePresence>
+                                {isLangDropdownOpen && (
+                                    <motion.div
+                                        className="custom-lang-menu"
+                                        initial={{ opacity: 0, y: -4, scale: 0.96 }}
+                                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                                        exit={{ opacity: 0, y: -4, scale: 0.96 }}
+                                        transition={{ duration: 0.14 }}
+                                    >
+                                        <button
+                                            type="button"
+                                            className={`lang-option-row ${language === "cpp" ? "active" : ""}`}
+                                            onClick={() => {
+                                                handleSwitchLanguage("cpp");
+                                                setIsLangDropdownOpen(false);
+                                            }}
+                                        >
+                                            <div className="lang-option-icon cpp">
+                                                <i className="ri-code-s-slash-line"></i>
+                                            </div>
+                                            <div className="lang-option-text">
+                                                <span className="lang-opt-title">C++</span>
+                                                <span className="lang-opt-sub">Embedded C++ (.ino / .cpp)</span>
+                                            </div>
+                                            {language === "cpp" && <i className="ri-check-line opt-check"></i>}
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className={`lang-option-row ${language === "micropython" ? "active" : ""}`}
+                                            onClick={() => {
+                                                handleSwitchLanguage("micropython");
+                                                setIsLangDropdownOpen(false);
+                                            }}
+                                        >
+                                            <div className="lang-option-icon py">
+                                                <i className="ri-terminal-box-line"></i>
+                                            </div>
+                                            <div className="lang-option-text">
+                                                <span className="lang-opt-title">MicroPython (.py)</span>
+                                                <span className="lang-opt-sub">Lightweight Python for ESP & Pico</span>
+                                            </div>
+                                            {language === "micropython" && <i className="ri-check-line opt-check"></i>}
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className={`lang-option-row ${language === "circuitpython" || language === "python" ? "active" : ""}`}
+                                            onClick={() => {
+                                                handleSwitchLanguage("circuitpython");
+                                                setIsLangDropdownOpen(false);
+                                            }}
+                                        >
+                                            <div className="lang-option-icon cpy">
+                                                <i className="ri-cpu-line"></i>
+                                            </div>
+                                            <div className="lang-option-text">
+                                                <span className="lang-opt-title">CircuitPython (.py)</span>
+                                                <span className="lang-opt-sub">Adafruit Hardware Python</span>
+                                            </div>
+                                            {(language === "circuitpython" || language === "python") && <i className="ri-check-line opt-check"></i>}
+                                        </button>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </div>
+                    ) : (
+                        <div className="blocks-mode-chip font-mono">
+                            <span className="lang-dot"></span>
+                            <span>Target: Arduino C++</span>
+                        </div>
+                    )}
                 </div>
 
-                {/* Center / Right: Upload & Run OR Stop + Re-Upload */}
+                {/* Right: Upload & Run OR Stop + Re-Upload */}
                 <div className="topbar-actions-section">
                     {!isExecuting ? (
                         <button
@@ -717,6 +1021,98 @@ function CodeEditor({
                             <span className="saved-count-chip font-mono">{savedFiles.length}</span>
                         )}
                     </button>
+
+                    {/* Quick Example Sketches Dropdown */}
+                    <div className="examples-dropdown-wrap" style={{ position: "relative" }}>
+                        <button
+                            type="button"
+                            className={`filebar-pill-btn examples-btn ${isExamplesOpen ? "active" : ""}`}
+                            onClick={() => setIsExamplesOpen(prev => !prev)}
+                            title="Load Example Hardware & IoT Sketches"
+                        >
+                            <i className="ri-book-open-line"></i>
+                            <span>Examples</span>
+                            <i className="ri-arrow-down-s-line"></i>
+                        </button>
+                        {isExamplesOpen && (
+                            <div 
+                                className="examples-dropdown-menu"
+                                style={{
+                                    position: "absolute",
+                                    top: "100%",
+                                    left: 0,
+                                    marginTop: "6px",
+                                    background: "rgba(15, 23, 42, 0.96)",
+                                    border: "1px solid rgba(255, 255, 255, 0.12)",
+                                    borderRadius: "8px",
+                                    padding: "6px",
+                                    boxShadow: "0 10px 25px rgba(0,0,0,0.6)",
+                                    zIndex: 100,
+                                    minWidth: "210px",
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    gap: "3px"
+                                }}
+                            >
+                                <button 
+                                    type="button" 
+                                    className="example-item-btn" 
+                                    onClick={() => loadExample("blink", "blink.ino")}
+                                    style={{ background: "transparent", border: "none", color: "#f8fafc", padding: "6px 10px", textAlign: "left", borderRadius: "5px", cursor: "pointer", fontSize: "12px", display: "flex", alignItems: "center", gap: "6px" }}
+                                >
+                                    💡 <span>Blink (LED_BUILTIN)</span>
+                                </button>
+                                <button 
+                                    type="button" 
+                                    className="example-item-btn" 
+                                    onClick={() => loadExample("button_led", "button_led.ino")}
+                                    style={{ background: "transparent", border: "none", color: "#f8fafc", padding: "6px 10px", textAlign: "left", borderRadius: "5px", cursor: "pointer", fontSize: "12px", display: "flex", alignItems: "center", gap: "6px" }}
+                                >
+                                    🔘 <span>Button + LED</span>
+                                </button>
+                                <button 
+                                    type="button" 
+                                    className="example-item-btn" 
+                                    onClick={() => loadExample("servo", "servo_sweep.ino")}
+                                    style={{ background: "transparent", border: "none", color: "#f8fafc", padding: "6px 10px", textAlign: "left", borderRadius: "5px", cursor: "pointer", fontSize: "12px", display: "flex", alignItems: "center", gap: "6px" }}
+                                >
+                                    🦾 <span>Servo Sweep (&lt;Servo.h&gt;)</span>
+                                </button>
+                                <button 
+                                    type="button" 
+                                    className="example-item-btn" 
+                                    onClick={() => loadExample("lcd", "lcd_1602.ino")}
+                                    style={{ background: "transparent", border: "none", color: "#f8fafc", padding: "6px 10px", textAlign: "left", borderRadius: "5px", cursor: "pointer", fontSize: "12px", display: "flex", alignItems: "center", gap: "6px" }}
+                                >
+                                    📟 <span>16x2 LCD (&lt;LiquidCrystal_I2C.h&gt;)</span>
+                                </button>
+                                <button 
+                                    type="button" 
+                                    className="example-item-btn" 
+                                    onClick={() => loadExample("esp8266_webserver", "esp8266_webserver.ino")}
+                                    style={{ background: "transparent", border: "none", color: "#38bdf8", padding: "6px 10px", textAlign: "left", borderRadius: "5px", cursor: "pointer", fontSize: "12px", display: "flex", alignItems: "center", gap: "6px", fontWeight: "600" }}
+                                >
+                                    🌐 <span>ESP8266 Web Server & Website</span>
+                                </button>
+                                <button 
+                                    type="button" 
+                                    className="example-item-btn" 
+                                    onClick={() => loadExample("wifi_robot_car", "wifi_robot_car.ino")}
+                                    style={{ background: "transparent", border: "none", color: "#34d399", padding: "6px 10px", textAlign: "left", borderRadius: "5px", cursor: "pointer", fontSize: "12px", display: "flex", alignItems: "center", gap: "6px", fontWeight: "700" }}
+                                >
+                                    🚗 <span>Wi-Fi Robot Car (NodeMCU + L298N)</span>
+                                </button>
+                                <button 
+                                    type="button" 
+                                    className="example-item-btn" 
+                                    onClick={() => loadExample("iot_wifi_mqtt", "esp32_iot.ino")}
+                                    style={{ background: "transparent", border: "none", color: "#06b6d4", padding: "6px 10px", textAlign: "left", borderRadius: "5px", cursor: "pointer", fontSize: "12px", display: "flex", alignItems: "center", gap: "6px", fontWeight: "600" }}
+                                >
+                                    📡 <span>ESP32 IoT & MQTT (&lt;WiFi.h&gt;)</span>
+                                </button>
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 <div className="filebar-right">
@@ -749,129 +1145,237 @@ function CodeEditor({
             </div>
 
             {/* ============================================================
-               3. EDITOR WORKSPACE (Line Numbers & Syntax Overlay)
+               3. EDITOR WORKSPACE (Blocks vs Blocks+Text vs Text)
+                  With Vertical Mode Selection Rail on the Right
             ============================================================ */}
-            <div className={`code-editor-body ${isInbuiltSerialOpen ? "with-serial-split" : ""}`}>
-                {/* Line numbers gutter */}
-                <div className="line-numbers-gutter" ref={lineNumbersRef}>
-                    {lineNumbers.map(n => (
-                        <div key={n} className="line-num font-mono">{n}</div>
-                    ))}
-                </div>
-
-                {/* Main Code Input Container with Syntax Highlighting Overlay */}
-                <div className="code-input-container">
-                    <pre 
-                        ref={overlayRef}
-                        className="code-syntax-overlay font-mono" 
-                        aria-hidden="true"
-                    >
-                        <code dangerouslySetInnerHTML={{ __html: highlightedCode + "\n" }} />
-                    </pre>
-
-                    <textarea
-                        ref={textareaRef}
-                        className="code-textarea font-mono"
-                        value={code}
-                        onChange={(e) => handleCodeTextChange(e.target.value)}
-                        onScroll={handleScroll}
-                        onKeyDown={handleKeyDown}
-                        spellCheck={false}
-                        autoCapitalize="off"
-                        autoComplete="off"
-                        autoCorrect="off"
-                        placeholder="// Enter your C++ / Arduino sketch here..."
-                    />
-                </div>
-            </div>
-
-            {/* ============================================================
-               4. INBUILT SERIAL MONITOR (Opened on simulation or toggle)
-            ============================================================ */}
-            <AnimatePresence>
-                {isInbuiltSerialOpen && (
-                    <motion.div 
-                        className="code-inbuilt-serial-pane"
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 210, opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.18, ease: "easeOut" }}
-                    >
-                        <div className="inbuilt-serial-header">
-                            <div className="serial-header-left">
-                                <span className="serial-title">
-                                    <i className="ri-terminal-box-line"></i>
-                                    <span>Serial Monitor</span>
-                                </span>
-                                <span className="serial-port-chip font-mono">
-                                    USB {currentBoard.port} @ {baudRate} Baud
-                                </span>
-                                <span className="serial-status-tag online">● ONLINE</span>
-                            </div>
-
-                            <div className="serial-header-right">
-                                <button
-                                    type="button"
-                                    className={`serial-icon-btn ${showTimestamps ? "active" : ""}`}
-                                    onClick={() => setShowTimestamps(!showTimestamps)}
-                                    title="Toggle Timestamps"
-                                >
-                                    <i className="ri-time-line"></i>
-                                </button>
-                                <button
-                                    type="button"
-                                    className={`serial-icon-btn ${autoScroll ? "active" : ""}`}
-                                    onClick={() => setAutoScroll(!autoScroll)}
-                                    title="Auto-scroll"
-                                >
-                                    <i className="ri-arrow-down-double-line"></i>
-                                </button>
-                                <button
-                                    type="button"
-                                    className="serial-icon-btn"
-                                    onClick={onClearSerialLogs}
-                                    title="Clear Terminal Output"
-                                >
-                                    <i className="ri-delete-bin-line"></i>
-                                </button>
-                            </div>
+            <div className="code-editor-workspace-shell">
+                <div className="code-editor-main-canvas">
+                    {editorMode === "blocks" ? (
+                        /* Pure Visual Blocks Mode */
+                        <div className={`code-editor-blocks-container ${isInbuiltSerialOpen ? "with-serial-split" : ""}`}>
+                            <BlockCanvas onBlocksCodeChange={handleBlocksCodeChange} />
                         </div>
-
-                        <div className="inbuilt-serial-output font-mono" ref={serialOutputRef}>
-                            {serialLogs.length === 0 ? (
-                                <div className="serial-empty-placeholder">
-                                    <i className="ri-terminal-line"></i>
-                                    <span>Serial interface active. Listening for Serial.print() telemetry...</span>
-                                </div>
-                            ) : (
-                                serialLogs.map((log, idx) => (
-                                    <div key={log.id || idx} className={`serial-log-entry ${log.type || "output"}`}>
-                                        {showTimestamps && log.timestamp && (
-                                            <span className="entry-time">[{log.timestamp}]</span>
-                                        )}
-                                        <span className="entry-text">{log.text || log.message}</span>
+                    ) : editorMode === "blocks_text" ? (
+                        /* Split Blocks + Live C++ Preview Mode */
+                        <div className={`code-editor-split-body ${isInbuiltSerialOpen ? "with-serial-split" : ""}`}>
+                            <div className="split-blocks-pane">
+                                <BlockCanvas onBlocksCodeChange={handleBlocksCodeChange} />
+                            </div>
+                            <div className="split-text-preview-pane">
+                                <div className="split-preview-header">
+                                    <div className="preview-header-title">
+                                        <i className="ri-code-box-line"></i>
+                                        <span>Live Arduino C++</span>
+                                        <span className="live-badge">AUTO-GENERATED</span>
                                     </div>
-                                ))
-                            )}
+                                    <button
+                                        type="button"
+                                        className="copy-preview-btn"
+                                        onClick={async () => {
+                                            const ok = await copyTextToClipboard(code);
+                                            if (ok) {
+                                                showToast("📋 Copied Live C++ Code!");
+                                            } else {
+                                                showToast("⚠️ Could not access clipboard");
+                                            }
+                                        }}
+                                        title="Copy Generated C++ Code"
+                                    >
+                                        <i className="ri-file-copy-line"></i>
+                                        <span>Copy</span>
+                                    </button>
+                                </div>
+                                <div className="split-preview-content">
+                                    <div className="line-numbers-gutter">
+                                        {lineNumbers.map(n => (
+                                            <div key={n} className="line-num font-mono">{n}</div>
+                                        ))}
+                                    </div>
+                                    <pre className="split-code-preview font-mono">
+                                        <code dangerouslySetInnerHTML={{ __html: highlightedCode + "\n" }} />
+                                    </pre>
+                                </div>
+                            </div>
                         </div>
+                    ) : (
+                        /* Pure Text Mode (C++ / MicroPython) */
+                        <div className={`code-editor-body ${isInbuiltSerialOpen ? "with-serial-split" : ""}`}>
+                            {/* Line numbers gutter */}
+                            <div className="line-numbers-gutter" ref={lineNumbersRef}>
+                                {lineNumbers.map(n => (
+                                    <div key={n} className="line-num font-mono">{n}</div>
+                                ))}
+                            </div>
 
-                        <form className="inbuilt-serial-input-form" onSubmit={handleSendSerial}>
-                            <span className="input-prompt font-mono">&gt;</span>
-                            <input
-                                type="text"
-                                className="serial-input-field font-mono"
-                                placeholder="Send message or command to MCU..."
-                                value={serialInputText}
-                                onChange={(e) => setSerialInputText(e.target.value)}
-                            />
-                            <button type="submit" className="serial-send-btn font-mono" title="Send (Enter)">
-                                <i className="ri-send-plane-2-fill"></i>
-                                <span>Send</span>
-                            </button>
-                        </form>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+                            {/* Main Code Input Container with Syntax Highlighting Overlay */}
+                            <div className="code-input-container">
+                                <pre 
+                                    ref={overlayRef}
+                                    className="code-syntax-overlay font-mono" 
+                                    aria-hidden="true"
+                                >
+                                    <code dangerouslySetInnerHTML={{ __html: highlightedCode + "\n" }} />
+                                </pre>
+
+                                <textarea
+                                    ref={textareaRef}
+                                    className="code-textarea font-mono"
+                                    value={code}
+                                    onChange={(e) => handleCodeTextChange(e.target.value)}
+                                    onScroll={handleScroll}
+                                    onKeyDown={handleKeyDown}
+                                    spellCheck={false}
+                                    autoCapitalize="off"
+                                    autoComplete="off"
+                                    autoCorrect="off"
+                                    placeholder="// Enter your C++ / Arduino sketch here..."
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Inbuilt Serial Monitor */}
+                    <AnimatePresence>
+                        {isInbuiltSerialOpen && (
+                            <motion.div 
+                                className="code-inbuilt-serial-pane"
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: 210, opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: 0.18, ease: "easeOut" }}
+                            >
+                                <div className="inbuilt-serial-header">
+                                    <div className="serial-header-left">
+                                        <span className="serial-title">
+                                            <i className="ri-terminal-box-line"></i>
+                                            <span>Serial Monitor</span>
+                                        </span>
+                                        <span className="serial-port-chip font-mono">
+                                            USB {currentBoard.port} @ {baudRate} Baud
+                                        </span>
+                                        <span className="serial-status-tag online">● ONLINE</span>
+                                    </div>
+
+                                    <div className="serial-header-right">
+                                        <button
+                                            type="button"
+                                            className={`serial-icon-btn ${showTimestamps ? "active" : ""}`}
+                                            onClick={() => setShowTimestamps(!showTimestamps)}
+                                            title="Toggle Timestamps"
+                                        >
+                                            <i className="ri-time-line"></i>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className={`serial-icon-btn ${autoScroll ? "active" : ""}`}
+                                            onClick={() => setAutoScroll(!autoScroll)}
+                                            title="Auto-scroll"
+                                        >
+                                            <i className="ri-arrow-down-double-line"></i>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className={`serial-icon-btn copy-serial-btn ${isSerialCopied ? "active copy-success" : ""}`}
+                                            onClick={handleCopySerialLogs}
+                                            title={isSerialCopied ? "Copied to Clipboard!" : "Copy Serial Monitor Output"}
+                                        >
+                                            <i className={isSerialCopied ? "ri-check-line" : "ri-file-copy-line"}></i>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="serial-icon-btn"
+                                            onClick={onClearSerialLogs}
+                                            title="Clear Terminal Output"
+                                        >
+                                            <i className="ri-delete-bin-line"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="inbuilt-serial-output font-mono" ref={serialOutputRef}>
+                                    {serialLogs.length === 0 ? (
+                                        <div className="serial-empty-placeholder">
+                                            <i className="ri-terminal-line"></i>
+                                            <span>Serial interface active. Listening for Serial.print() telemetry...</span>
+                                        </div>
+                                    ) : (
+                                        serialLogs.map((log, idx) => (
+                                            <div key={log.id || idx} className={`serial-log-entry ${log.type || "output"}`}>
+                                                {showTimestamps && log.timestamp && (
+                                                    <span className="entry-time">[{log.timestamp}]</span>
+                                                )}
+                                                <span className="entry-text">{log.text || log.message}</span>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+
+                                <form className="inbuilt-serial-input-form" onSubmit={handleSendSerial}>
+                                    <span className="input-prompt font-mono">&gt;</span>
+                                    <input
+                                        type="text"
+                                        className="serial-input-field font-mono"
+                                        placeholder="Send message or command to MCU..."
+                                        value={serialInputText}
+                                        onChange={(e) => setSerialInputText(e.target.value)}
+                                    />
+                                    <button type="submit" className="serial-send-btn font-mono" title="Send (Enter)">
+                                        <i className="ri-send-plane-2-fill"></i>
+                                        <span>Send</span>
+                                    </button>
+                                </form>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </div>
+
+                {/* ============================================================
+                   CODE EDITOR RIGHT SIDEBAR RAIL (Text, Text+Block, Block)
+                   Styled like the workspace right sidebar
+                ============================================================ */}
+                <aside className="code-editor-right-rail" aria-label="Editor View Modes">
+                    <div className="editor-rail-icons">
+                        {/* 1. Text Mode */}
+                        <button
+                            type="button"
+                            className={`editor-rail-btn ${editorMode === "text" ? "active" : ""}`}
+                            style={{ "--rail-color": "#38bdf8" }}
+                            onClick={() => handleSwitchEditorMode("text")}
+                            title="Text (C++ / MicroPython)"
+                        >
+                            <i className="ri-code-s-slash-line"></i>
+                            <span className="editor-rail-label">TEXT</span>
+                            <span className="editor-rail-tooltip">Text (C++ / Python)</span>
+                        </button>
+
+                        {/* 2. Text + Block Mode */}
+                        <button
+                            type="button"
+                            className={`editor-rail-btn ${editorMode === "blocks_text" ? "active" : ""}`}
+                            style={{ "--rail-color": "#a855f7" }}
+                            onClick={() => handleSwitchEditorMode("blocks_text")}
+                            title="Text + Block (Split View)"
+                        >
+                            <i className="ri-layout-column-line"></i>
+                            <span className="editor-rail-label">SPLIT</span>
+                            <span className="editor-rail-tooltip">Text + Block</span>
+                        </button>
+
+                        {/* 3. Block Mode */}
+                        <button
+                            type="button"
+                            className={`editor-rail-btn ${editorMode === "blocks" ? "active" : ""}`}
+                            style={{ "--rail-color": "#10b981" }}
+                            onClick={() => handleSwitchEditorMode("blocks")}
+                            title="Block (Visual Scratch)"
+                        >
+                            <i className="ri-puzzle-line"></i>
+                            <span className="editor-rail-label">BLOCK</span>
+                            <span className="editor-rail-tooltip">Block</span>
+                        </button>
+                    </div>
+                </aside>
+            </div>
 
             {/* ============================================================
                5. POPUP MODAL: SAVE SKETCH TO WEBSITE (Ctrl+S)
@@ -1029,6 +1533,81 @@ function CodeEditor({
                                     onClick={() => setIsSavedFilesOpen(false)}
                                 >
                                     Close Library
+                                </button>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
+            {/* Mode Switch Warning Modal */}
+            <AnimatePresence>
+                {isModeSwitchModalOpen && (
+                    <div className="modal-backdrop-layer">
+                        <motion.div 
+                            className="ide-modal-card mode-switch-modal-card"
+                            initial={{ opacity: 0, scale: 0.94, y: 10 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.94, y: 10 }}
+                            transition={{ duration: 0.16 }}
+                        >
+                            <div className="ide-modal-header">
+                                <div className="modal-title-with-icon">
+                                    <i className="ri-shuffle-line modal-head-icon warning"></i>
+                                    <h3>Switch Editor Mode?</h3>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="modal-close-icon-btn"
+                                    onClick={() => setIsModeSwitchModalOpen(false)}
+                                >
+                                    <i className="ri-close-line"></i>
+                                </button>
+                            </div>
+
+                            <div className="ide-modal-body mode-switch-body">
+                                {pendingSwitchMode === "text" ? (
+                                    <div className="mode-switch-explanation">
+                                        <p>
+                                            Switching to <strong>Text Mode</strong> lets you write and edit code directly in C++ or MicroPython.
+                                        </p>
+                                        <div className="mode-switch-notice">
+                                            <i className="ri-information-line"></i>
+                                            <span>
+                                                Your custom text sketch is automatically backed up and restored whenever you return to Text Mode.
+                                            </span>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="mode-switch-explanation">
+                                        <p>
+                                            Switching to <strong>Blocks Mode</strong> lets you construct sketches using visual puzzle blocks.
+                                        </p>
+                                        <div className="mode-switch-notice">
+                                            <i className="ri-shield-check-line" style={{ color: "#10b981" }}></i>
+                                            <span>
+                                                Don't worry: your custom text code is automatically backed up and will be restored when you switch back to Text Mode.
+                                            </span>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="modal-footer-row">
+                                <button
+                                    type="button"
+                                    className="modal-btn secondary"
+                                    onClick={() => setIsModeSwitchModalOpen(false)}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    className="modal-btn primary"
+                                    onClick={confirmModeSwitch}
+                                >
+                                    <span>Continue</span>
+                                    <i className="ri-arrow-right-line"></i>
                                 </button>
                             </div>
                         </motion.div>

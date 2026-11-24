@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { TwinLabMark } from "./TwinLabLogo";
 import "./IntroLoadingAnimation.css";
@@ -104,7 +104,7 @@ export default function IntroLoadingAnimation({ onComplete }) {
             <div className="intro-simple-hud">
                 <div className="hud-corner-mark top-left font-mono">
                     <span className="hud-plus">+</span>
-                    <span>TWINLAB-X // CORE v2.5</span>
+                    <span>TWINLAB-X // QUANTUM CORE v3.0</span>
                 </div>
                 <div className="hud-corner-mark top-right font-mono">
                     <span>40.00 MHz // BUS READY</span>

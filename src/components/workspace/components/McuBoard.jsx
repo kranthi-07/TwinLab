@@ -93,6 +93,10 @@ function McuBoard({
             labelClass = "pin-label-right";
         } else if (labelPos === "left") {
             labelClass = "pin-label-left";
+        } else if (labelPos === "nodemcuTop") {
+            labelClass = "pin-label-nodemcu-top";
+        } else if (labelPos === "nodemcuBot") {
+            labelClass = "pin-label-nodemcu-bot";
         }
 
         return (
@@ -524,7 +528,16 @@ function McuBoard({
     // ==========================================
     if (type === "esp8266-nodemcu" || type === "esp8266") {
         const isPowered = Boolean(isSimulating || simState?.isPowered);
-        const isD4Lit = Boolean(isPowered && (simState?.d4High || simState?.pins?.["2"] === 1 || simState?.pins?.["D4"] === 1));
+        const isD4Lit = Boolean(
+            isPowered && (
+                simState?.d4High || 
+                simState?.d2High || 
+                simState?.pins?.["2"] === 1 || 
+                simState?.pins?.["D4"] === 1 || 
+                simState?.pins?.["16"] === 1 || 
+                simState?.pins?.["D0"] === 1
+            )
+        );
 
         return (
             <div
@@ -541,102 +554,204 @@ function McuBoard({
                     onMouseDown && onMouseDown(e, id);
                 }}
             >
-                {/* USB Cable Plug from Right */}
+                {/* Tinkercad-Style USB Cable Plug from Right */}
                 <div className={`tinkercad-usb-cable nodemcu-usb-cable ${isPowered ? "connected" : "unplugged"}`}>
                     <div className="usb-plug-strain-relief"></div>
-                    <div className="usb-plug-metal-shell micro-shell"></div>
+                    <div className="usb-plug-metal-shell micro-shell">
+                        <div className="usb-plug-hole hole-1"></div>
+                        <div className="usb-plug-hole hole-2"></div>
+                    </div>
                 </div>
 
+                {/* Main NodeMCU PCB Surface */}
                 <div className="nodemcu-pcb-surface">
-                    {/* Mounting Holes */}
-                    <div className="nodemcu-mount-hole" style={{ top: 8, left: 8 }}></div>
-                    <div className="nodemcu-mount-hole" style={{ bottom: 8, left: 8 }}></div>
-                    <div className="nodemcu-mount-hole" style={{ top: 8, right: 8 }}></div>
-                    <div className="nodemcu-mount-hole" style={{ bottom: 8, right: 8 }}></div>
+                    {/* PCB Silkscreen Trace Border */}
+                    <div className="nodemcu-silkscreen-border"></div>
 
-                    {/* Gold Serpentine Trace WiFi Antenna */}
-                    <div className="nodemcu-wifi-antenna">
-                        <svg width="40" height="96" viewBox="0 0 40 96">
-                            <path
-                                d="M 5 8 L 32 8 L 32 20 L 8 20 L 8 32 L 32 32 L 32 44 L 8 44 L 8 56 L 32 56 L 32 68 L 8 68 L 8 80 L 32 80 L 32 90 L 5 90"
-                                fill="none"
-                                stroke="#eab308"
-                                strokeWidth="3"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                        </svg>
+                    {/* 4 Plated Through-Hole Corner Mount Holes */}
+                    <div className="nodemcu-mount-hole hole-tl"></div>
+                    <div className="nodemcu-mount-hole hole-bl"></div>
+                    <div className="nodemcu-mount-hole hole-tr"></div>
+                    <div className="nodemcu-mount-hole hole-br"></div>
+
+                    {/* Dual Black Header Shrouds */}
+                    <div className="nodemcu-header-shroud header-top"></div>
+                    <div className="nodemcu-header-shroud header-bot"></div>
+
+                    {/* ESP-12E Module Substrate (Left) */}
+                    <div className="nodemcu-esp12-module">
+                        {/* Castellated Edge Solder Pads */}
+                        <div className="nodemcu-castellations top-castellations">
+                            {[...Array(8)].map((_, i) => (
+                                <span key={`ct-${i}`} className="castellation-pad"></span>
+                            ))}
+                        </div>
+                        <div className="nodemcu-castellations bot-castellations">
+                            {[...Array(8)].map((_, i) => (
+                                <span key={`cb-${i}`} className="castellation-pad"></span>
+                            ))}
+                        </div>
+
+                        {/* Gold MIFA Inverted-F PCB Antenna */}
+                        <div className="nodemcu-wifi-antenna">
+                            <svg width="34" height="64" viewBox="0 0 34 64" fill="none">
+                                <rect x="1" y="2" width="32" height="60" rx="2" fill="#070d18" />
+                                <path d="M 32 8 L 6 8 L 6 56 L 32 56" stroke="#ca8a04" strokeWidth="2.2" strokeLinecap="round" />
+                                <line x1="6" y1="18" x2="32" y2="18" stroke="#ca8a04" strokeWidth="2.2" strokeLinecap="round" />
+                                <path
+                                    d="M 12 18 L 12 26 L 28 26 L 28 34 L 12 34 L 12 42 L 28 42 L 28 50 L 12 50"
+                                    stroke="#eab308"
+                                    strokeWidth="2"
+                                    strokeLinecap="square"
+                                    strokeLinejoin="miter"
+                                />
+                            </svg>
+                        </div>
+
+                        {/* Brushed Silver Metal RF Shield Box with Authentic Laser Engravings */}
+                        <div className="nodemcu-rf-can">
+                            <div className="rf-can-beveled-edge"></div>
+                            {/* Stamped Grounding Dimples */}
+                            <span className="rf-dimple dimple-tl"></span>
+                            <span className="rf-dimple dimple-tr"></span>
+                            <span className="rf-dimple dimple-bl"></span>
+                            <span className="rf-dimple dimple-br"></span>
+
+                            <div className="rf-laser-engravings">
+                                <div className="rf-header-line">
+                                    <svg className="rf-wifi-icon" viewBox="0 0 24 24" width="9" height="9">
+                                        <path d="M12 4c4.97 0 9.24 2.1 12 5.46L12 21 0 9.46C2.76 6.1 7.03 4 12 4zm0 4c-3.87 0-7.2 1.63-9.35 4.25L12 18.5l9.35-6.25C19.2 9.63 15.87 8 12 8z" fill="#334155" />
+                                    </svg>
+                                    <span className="rf-brand-text">Wi-Fi</span>
+                                </div>
+                                <span className="rf-title-text">ESP8266MOD</span>
+                                <div className="rf-spec-block">
+                                    <span>ISM 2.4GHz • PA +25dBm</span>
+                                    <span>802.11 b/g/n</span>
+                                </div>
+                                <div className="rf-cert-row">
+                                    <span className="rf-fcc-mark">FC</span>
+                                    <span className="rf-ce-mark">CE</span>
+                                    <span className="rf-rohs-mark">RoHS</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Blue User LED (GPIO 2 / D4) on ESP-12 module */}
+                        <div className="nodemcu-mod-led-wrap" title="User LED (GPIO 2 / D4)">
+                            <span className={`nodemcu-mod-led ${isD4Lit ? "lit" : ""}`}></span>
+                            <span className="mod-led-label">D4</span>
+                        </div>
                     </div>
 
-                    {/* ESP-12E / ESP8266MOD Silver Metal RF Shield */}
-                    <div className="nodemcu-rf-can">
-                        <div className="nodemcu-rf-header">
-                            <span className="nodemcu-wifi-icon">📶</span>
-                            <span className="nodemcu-wifi-text">Wi-Fi</span>
+                    {/* Central & Right Silkscreen Branding */}
+                    <div className="nodemcu-brand-silkscreen">
+                        <span className="brand-main">NodeMCU V3</span>
+                        <span className="brand-sub">ESP8266 ESP-12E</span>
+                    </div>
+
+                    {/* Silicon Labs CP2102 USB Bridge IC */}
+                    <div className="nodemcu-ic-bridge" title="Silicon Labs CP2102 USB-UART Bridge">
+                        <span className="ic-dot"></span>
+                        <div className="ic-laser-text">
+                            <span>SILABS</span>
+                            <span>CP2102</span>
                         </div>
-                        <span className="nodemcu-mod-label">ESP8266MOD</span>
-                        <div className="nodemcu-fcc-row">
-                            <span className="nodemcu-fcc-logo">FC</span>
-                            <div className="nodemcu-specs">
-                                <span>ISM 2.4GHz</span>
-                                <span>PA +25dBm</span>
-                                <span>802.11 b/g/n</span>
+                    </div>
+
+                    {/* 26 MHz Quartz Crystal Oscillator */}
+                    <div className="nodemcu-crystal" title="26.000 MHz Master Oscillator">
+                        <span>26.000</span>
+                    </div>
+
+                    {/* AMS1117-3.3 Linear Voltage Regulator */}
+                    <div className="nodemcu-regulator" title="AMS1117 3.3V Low-Dropout Voltage Regulator">
+                        <div className="nodemcu-regulator-tab"></div>
+                        <div className="nodemcu-regulator-body">
+                            <span>AMS1117</span>
+                            <span>3.3V</span>
+                        </div>
+                        <div className="nodemcu-regulator-pins">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+
+                    {/* Tantalum Decoupling Capacitors */}
+                    <div className="nodemcu-tantalum-cap cap-1" title="Tantalum Decoupling Capacitor">
+                        <span className="cap-stripe">+</span>
+                    </div>
+                    <div className="nodemcu-tantalum-cap cap-2" title="Tantalum Filter Capacitor">
+                        <span className="cap-stripe">+</span>
+                    </div>
+
+                    {/* Tactile Pushbutton: RST (Reset) */}
+                    <div 
+                        className="nodemcu-tactile-btn nodemcu-btn-rst" 
+                        title="RST (Reset MCU)"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                        }}
+                    >
+                        <div className="tactile-frame">
+                            <span className="corner-leg leg-tl"></span>
+                            <span className="corner-leg leg-tr"></span>
+                            <span className="corner-leg leg-bl"></span>
+                            <span className="corner-leg leg-br"></span>
+                            <div className="tactile-disc"></div>
+                        </div>
+                        <span className="tactile-label">RST</span>
+                    </div>
+
+                    {/* Tactile Pushbutton: FLASH (GPIO 0 Bootloader) */}
+                    <div 
+                        className="nodemcu-tactile-btn nodemcu-btn-flash" 
+                        title="FLASH (Bootloader GPIO 0)"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                        }}
+                    >
+                        <div className="tactile-frame">
+                            <span className="corner-leg leg-tl"></span>
+                            <span className="corner-leg leg-tr"></span>
+                            <span className="corner-leg leg-bl"></span>
+                            <span className="corner-leg leg-br"></span>
+                            <div className="tactile-disc"></div>
+                        </div>
+                        <span className="tactile-label">FLASH</span>
+                    </div>
+
+                    {/* SMD Status LEDs: Power (Red) & Built-in User LED (Blue) */}
+                    <div className="nodemcu-status-leds">
+                        <div className="nodemcu-led-item" title="3.3V Main Power LED">
+                            <span className={`micro-smd-led nodemcu-led-pwr ${isPowered ? "lit" : ""}`}></span>
+                            <span className="smd-label">PWR</span>
+                        </div>
+                        <div className="nodemcu-led-item" title="Built-in User LED (GPIO 2 / D4 / LED_BUILTIN)">
+                            <span className={`micro-smd-led led-d4 ${isD4Lit ? "lit" : ""}`}></span>
+                            <span className="smd-label">USER</span>
+                        </div>
+                    </div>
+
+                    {/* Stainless Steel Micro-USB Receptacle */}
+                    <div className="nodemcu-usb-port" title="Micro-USB 5V Programming & Power Port">
+                        <div className="usb-metal-housing">
+                            <div className="usb-latch-hole latch-1"></div>
+                            <div className="usb-latch-hole latch-2"></div>
+                            <div className="usb-inner-cavity">
+                                <div className="usb-contact-tongue">
+                                    <span></span><span></span><span></span><span></span><span></span>
+                                </div>
                             </div>
                         </div>
                     </div>
-
-                    {/* Micro-USB Port on Right */}
-                    <div className="nodemcu-usb-port">
-                        <div className="nodemcu-usb-metal">
-                            <div className="nodemcu-usb-slot"></div>
-                        </div>
-                    </div>
-
-                    {/* Tactile Buttons: RST & FLASH */}
-                    <div 
-                        className="nodemcu-btn nodemcu-btn-rst" 
-                        title="RST (Reset)"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                        }}
-                    >
-                        <div className="nodemcu-btn-cap"></div>
-                        <span className="nodemcu-btn-label">RST</span>
-                    </div>
-
-                    <div 
-                        className="nodemcu-btn nodemcu-btn-flash" 
-                        title="FLASH (GPIO 0 Bootloader)"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                        }}
-                    >
-                        <div className="nodemcu-btn-cap"></div>
-                        <span className="nodemcu-btn-label">FLASH</span>
-                    </div>
-
-                    {/* CP2102 USB Bridge IC & Voltage Regulator */}
-                    <div className="nodemcu-ic-bridge" title="USB-UART CP2102 Bridge"></div>
-                    <div className="nodemcu-regulator" title="AMS1117 3.3V LDO Voltage Regulator">
-                        <div className="nodemcu-regulator-tab"></div>
-                    </div>
-                    <div className="nodemcu-tantalum-cap"></div>
-
-                    {/* SMD Status LEDs: D4 (GPIO 2, Blue) and Power (Red) */}
-                    <span 
-                        className={`nodemcu-led-d4 ${isD4Lit ? "lit" : ""}`} 
-                        title="Built-in User LED (GPIO 2 / D4)"
-                    ></span>
-                    <span 
-                        className={`nodemcu-led-pwr ${isPowered ? "lit" : ""}`} 
-                        title="Power 3.3V LED"
-                    ></span>
                 </div>
 
-                {/* Dual 15-Pin Sockets with Pin labels */}
+                {/* Dual 15-Pin Sockets with Horizontal Silkscreen Labels */}
                 <div className="mcu-pin-sockets-layer">
-                    {ESP8266_NODEMCU_PINS.topRow.map((p) => renderPinSocket(p, "nodemcuTop", "bot"))}
-                    {ESP8266_NODEMCU_PINS.botRow.map((p) => renderPinSocket(p, "nodemcuBot", "top"))}
+                    {ESP8266_NODEMCU_PINS.topRow.map((p) => renderPinSocket(p, "nodemcuTop", "nodemcuTop"))}
+                    {ESP8266_NODEMCU_PINS.botRow.map((p) => renderPinSocket(p, "nodemcuBot", "nodemcuBot"))}
                 </div>
             </div>
         );

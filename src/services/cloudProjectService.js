@@ -4,12 +4,12 @@ import { db, isFirebaseConfigured } from "./firebase";
 import { 
     collection, 
     doc, 
+    getDoc,
     getDocs, 
     setDoc, 
     deleteDoc, 
     query, 
-    where, 
-    orderBy 
+    where 
 } from "firebase/firestore";
 
 const CLOUD_PROJECTS_KEY = "twinlab_cloud_vault";
@@ -256,6 +256,163 @@ export const cloudProjectService = {
         } catch (e) {
             console.error("Export error:", e);
             return false;
+        }
+    },
+
+    // Retrieve a single project by ID (from Firestore, local vault, or user projects)
+    async getProjectById(projectId) {
+        if (!projectId) return null;
+
+        // 1. Try Firestore if configured
+        if (isFirebaseConfigured && db) {
+            try {
+                const projectDocRef = doc(db, "projects", projectId);
+                const snap = await Promise.race([
+                    getDoc(projectDocRef),
+                    new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 3000))
+                ]);
+                if (snap.exists()) {
+                    return { ...snap.data(), id: snap.id, cloudId: snap.id };
+                }
+            } catch (err) {
+                console.warn("⚠️ [TwinLab] Firestore read for project " + projectId + " failed:", err);
+            }
+        }
+
+        // 2. Check local cloud vault
+        const vault = getLocalCloudVault();
+        const found = vault.find(p => p.id === projectId || p.cloudId === projectId);
+        if (found) return found;
+
+        // 3. Check user projects in localStorage
+        try {
+            const localStr = localStorage.getItem(LOCAL_PROJECTS_KEY);
+            if (localStr) {
+                const list = JSON.parse(localStr);
+                const localFound = list.find(p => p.id === projectId || p.cloudId === projectId);
+                if (localFound) return localFound;
+            }
+        } catch (_) {}
+
+        return null;
+    },
+
+    // Fork ("Copy & Tinker") an existing project into the current user's workspace
+    async forkProject(sourceProject) {
+        if (!sourceProject) return null;
+        const user = authService.getCurrentUser();
+        const newId = `proj-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
+        
+        // Deep clone components and wires
+        const clonedComponents = JSON.parse(JSON.stringify(sourceProject.components || []));
+        const clonedWires = JSON.parse(JSON.stringify(sourceProject.wires || []));
+        
+        const forkedProject = {
+            ...sourceProject,
+            id: newId,
+            cloudId: newId,
+            name: `${sourceProject.name || "Circuit"} (Copy)`,
+            ownerId: user?.id || "guest-user",
+            ownerEmail: user?.email || "guest@twinlab.io",
+            ownerName: user?.name || (user?.isGuest ? "Guest Maker" : "Engineer"),
+            originalAuthor: sourceProject.ownerName || sourceProject.ownerEmail || "Community",
+            forkedFromId: sourceProject.id,
+            components: clonedComponents,
+            wires: clonedWires,
+            firmwareCode: sourceProject.firmwareCode || "",
+            viewport: sourceProject.viewport || { pan: { x: 0, y: 0 }, zoom: 1 },
+            status: "Forked Remix",
+            cloudSynced: true,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            lastEdited: "Just now"
+        };
+
+        // Save into local vault and Firestore
+        await this.saveProjectToCloud(forkedProject);
+
+        // Also save to active project in localStorage
+        try {
+            localStorage.setItem("twinlab_active_project", JSON.stringify(forkedProject));
+        } catch (_) {}
+
+        return forkedProject;
+    },
+
+    // Encode a project snapshot into a portable base64 share hash
+    encodeProjectSharePayload(project) {
+        try {
+            const minimalPayload = {
+                n: project.name,
+                c: project.chip || "ESP32-S3",
+                a: project.accent || "#FF8A00",
+                comps: (project.components || []).map(cp => ({
+                    id: cp.id,
+                    t: cp.type,
+                    n: cp.name,
+                    x: Math.round(cp.x),
+                    y: Math.round(cp.y),
+                    r: cp.rotation || 0,
+                    v: cp.voltage,
+                    res: cp.resistance,
+                    col: cp.color,
+                    cap: cp.capacitance,
+                    model: cp.model,
+                    w: cp.wiperValue
+                })),
+                w: (project.wires || []).map(wr => ({
+                    id: wr.id,
+                    c: wr.color,
+                    p: wr.points,
+                    m: wr.routingMode
+                })),
+                code: project.firmwareCode || ""
+            };
+            const json = JSON.stringify(minimalPayload);
+            return btoa(encodeURIComponent(json));
+        } catch (e) {
+            console.error("Payload encode error:", e);
+            return null;
+        }
+    },
+
+    // Decode a portable base64 share hash back into project data
+    decodeProjectSharePayload(base64Str) {
+        try {
+            const json = decodeURIComponent(atob(base64Str));
+            const p = JSON.parse(json);
+            return {
+                id: `shared-${Date.now().toString(36)}`,
+                name: p.n || "Shared Circuit",
+                chip: p.c || "ESP32-S3",
+                accent: p.a || "#FF8A00",
+                components: (p.comps || []).map(c => ({
+                    id: c.id,
+                    type: c.t,
+                    name: c.n,
+                    x: c.x,
+                    y: c.y,
+                    rotation: c.r || 0,
+                    voltage: c.v,
+                    resistance: c.res,
+                    color: c.col,
+                    capacitance: c.cap,
+                    model: c.model,
+                    wiperValue: c.w
+                })),
+                wires: (p.w || []).map(w => ({
+                    id: w.id,
+                    color: w.c,
+                    points: w.p,
+                    routingMode: w.m || "curved"
+                })),
+                firmwareCode: p.code || "",
+                status: "Shared Circuit",
+                lastEdited: "Shared View"
+            };
+        } catch (e) {
+            console.error("Payload decode error:", e);
+            return null;
         }
     }
 };

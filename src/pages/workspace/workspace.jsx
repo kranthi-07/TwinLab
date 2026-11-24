@@ -1,7 +1,7 @@
 import "./workspace.css";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { solveCircuit } from "../../simulation/circuitSolver";
-import { getNextComponentDesignator, formatComponentName } from "../../utils/componentNaming";
+import { getNextComponentDesignator, formatComponentName, isMcuType, getMcuBoardDetails } from "../../utils/componentNaming";
 import { motion, AnimatePresence } from "framer-motion";
 import Canvas, { calculateRotatedWiresAndComponents } from "../../components/workspace/Canvas/Canvas";
 import TopFloatingBar from "../../components/workspace/TopFloatingBar/TopFloatingBar";
@@ -13,12 +13,24 @@ import Minimap from "../../components/workspace/Minimap/Minimap";
 import SchematicView from "../../components/workspace/SchematicView/SchematicView";
 import Oscilloscope from "../../components/workspace/Instruments/Oscilloscope";
 import ComponentSearchModal from "../../components/workspace/SearchModal/ComponentSearchModal";
+import BomModal from "../../components/workspace/BomModal/BomModal";
+import ShareModal from "../../components/workspace/ShareModal/ShareModal";
+import IotDashboard from "../../components/workspace/IotDashboard/IotDashboard";
+import TroubleshootModal from "../../components/workspace/TroubleshootModal/TroubleshootModal";
+import { saveSolvedChallenge } from "../../services/troubleshootingService";
+import LogicProbe from "../../components/workspace/LogicProbe/LogicProbe";
+import CollaborationOverlay from "../../components/workspace/Collaboration/CollaborationOverlay";
+import CollaborationModal from "../../components/workspace/Collaboration/CollaborationModal";
+import collaborationService from "../../services/collaborationService";
 import WorkspaceLoader from "../../components/workspace/WorkspaceLoader";
 import { LoginModal } from "../../components/auth/LoginModal";
 import { McuExecutionSession, DEFAULT_SKETCHES } from "../../simulation/mcuRuntime";
 import cloudProjectService from "../../services/cloudProjectService";
+import classroomService from "../../services/classroomService";
 import authService from "../../services/authService";
 import { soundManager } from "../../utils/audioManager";
+import { copyTextToClipboard } from "../../utils/clipboard";
+import { migrateLegacyComponentWires } from "../../utils/componentGeometry";
 
 const STORAGE_KEY = "twinlab_active_project";
 const DRAFT_KEY = "twinlab_workspace_draft";
@@ -99,29 +111,36 @@ function calculateSymmetricalCenter(compsList, wiresList) {
     };
 }
 
-function getStarterCircuit(type) {
+function getStarterCircuit(type, originX, originY) {
     const now = Date.now();
+    // Default cluster center in starter definition is roughly at (520, 300)
+    const hasOrigin = originX != null && originY != null;
+    const dx = hasOrigin ? Math.round((originX - 520) / 16) * 16 : 0;
+    const dy = hasOrigin ? Math.round((originY - 300) / 16) * 16 : 0;
+
     if (type === "starter-led-resistor" || type === "starter-battery-led") {
         const bbId = `breadboard-${now}`;
         const batId = `battery-9v-${now + 1}`;
         const resId = `resistor-${now + 2}`;
         const ledId = `led-${now + 3}`;
 
-        const bb = { id: bbId, type: "breadboard-half", name: "Breadboard (Half)", x: 320, y: 160, rotation: 0 };
-        const bat = { id: batId, type: "battery-9v", name: "9V Battery", x: 160, y: 208, rotation: 0, voltage: 9 };
-        const res = { id: resId, type: "resistor", name: "Resistor (220Ω)", resistance: 220, x: 512, y: 272, rotation: 0 };
-        const led = { id: ledId, type: "led", name: "5mm LED (Red)", color: "#ef4444", x: 576, y: 288, rotation: 0 };
+        const bb = { id: bbId, type: "breadboard-half", name: "Breadboard (Half)", x: 320 + dx, y: 160 + dy, rotation: 0 };
+        const bat = { id: batId, type: "battery-9v", name: "9V Battery", x: 160 + dx, y: 208 + dy, rotation: 0, voltage: 9 };
+        const res = { id: resId, type: "resistor", name: "Resistor (220Ω)", resistance: 220, x: 512 + dx, y: 272 + dy, rotation: 0 };
+        const led = { id: ledId, type: "led", name: "5mm LED (Red)", color: "#ef4444", x: 576 + dx, y: 288 + dy, rotation: 0 };
 
+        // Precise battery snap post terminals: batNeg at (184, 194), batPos at (232, 194)
+        // Breadboard connections: Col 10 at (512, 240), Col 15 at (592, 240)
         const wirePos = {
             id: `wire-${now + 4}`,
             color: "#ef4444",
-            points: [{ x: 176, y: 208 }, { x: 512, y: 240 }],
+            points: [{ x: 232 + dx, y: 194 + dy }, { x: 512 + dx, y: 240 + dy }],
             routingMode: "curved"
         };
         const wireNeg = {
             id: `wire-${now + 5}`,
             color: "#0f172a",
-            points: [{ x: 208, y: 208 }, { x: 592, y: 240 }],
+            points: [{ x: 184 + dx, y: 194 + dy }, { x: 592 + dx, y: 240 + dy }],
             routingMode: "curved"
         };
 
@@ -139,22 +158,22 @@ function getStarterCircuit(type) {
         const resId = `resistor-${now + 3}`;
         const ledId = `led-${now + 4}`;
 
-        const bb = { id: bbId, type: "breadboard-half", name: "Breadboard (Half)", x: 320, y: 160, rotation: 0 };
-        const bat = { id: batId, type: "battery-9v", name: "9V Battery", x: 160, y: 208, rotation: 0, voltage: 9 };
-        const pot = { id: potId, type: "potentiometer", name: "Potentiometer (10k)", resistance: 10000, wiperValue: 0.7, x: 480, y: 272, rotation: 0 };
-        const res = { id: resId, type: "resistor", name: "Resistor (330Ω)", resistance: 330, x: 560, y: 272, rotation: 0 };
-        const led = { id: ledId, type: "led", name: "5mm LED (Green)", color: "#22c55e", x: 640, y: 288, rotation: 0 };
+        const bb = { id: bbId, type: "breadboard-half", name: "Breadboard (Half)", x: 320 + dx, y: 160 + dy, rotation: 0 };
+        const bat = { id: batId, type: "battery-9v", name: "9V Battery", x: 160 + dx, y: 208 + dy, rotation: 0, voltage: 9 };
+        const pot = { id: potId, type: "potentiometer", name: "Potentiometer (10k)", resistance: 10000, wiperValue: 0.7, x: 480 + dx, y: 224 + dy, rotation: 0 };
+        const res = { id: resId, type: "resistor", name: "Resistor (330Ω)", resistance: 330, x: 496 + dx, y: 288 + dy, rotation: 0 };
+        const led = { id: ledId, type: "led", name: "5mm LED (Green)", color: "#22c55e", x: 560 + dx, y: 272 + dy, rotation: 0 };
 
         const wirePos = {
             id: `wire-${now + 5}`,
             color: "#ef4444",
-            points: [{ x: 176, y: 208 }, { x: 480, y: 256 }],
+            points: [{ x: 232 + dx, y: 194 + dy }, { x: 480 + dx, y: 240 + dy }],
             routingMode: "curved"
         };
         const wireNeg = {
             id: `wire-${now + 6}`,
             color: "#0f172a",
-            points: [{ x: 208, y: 208 }, { x: 656, y: 256 }],
+            points: [{ x: 184 + dx, y: 194 + dy }, { x: 576 + dx, y: 240 + dy }],
             routingMode: "curved"
         };
 
@@ -171,33 +190,27 @@ function getStarterCircuit(type) {
         const btnId = `button-${now + 2}`;
         const buzId = `buzzer-${now + 3}`;
 
-        const bb = { id: bbId, type: "breadboard-half", name: "Breadboard (Half)", x: 320, y: 160, rotation: 0 };
-        const bat = { id: batId, type: "battery-9v", name: "9V Battery", x: 160, y: 208, rotation: 0, voltage: 9 };
-        const btn = { id: btnId, type: "button", name: "Tactile Pushbutton", x: 496, y: 272, rotation: 0 };
-        const buz = { id: buzId, type: "buzzer", name: "Piezo Buzzer", x: 592, y: 256, rotation: 0 };
+        const bb = { id: bbId, type: "breadboard-half", name: "Breadboard (Half)", x: 320 + dx, y: 160 + dy, rotation: 0 };
+        const bat = { id: batId, type: "battery-9v", name: "9V Battery", x: 160 + dx, y: 208 + dy, rotation: 0, voltage: 9 };
+        const btn = { id: btnId, type: "button", name: "Tactile Pushbutton", x: 480 + dx, y: 256 + dy, rotation: 0 };
+        const buz = { id: buzId, type: "buzzer", name: "Piezo Buzzer", x: 512 + dx, y: 240 + dy, rotation: 0 };
 
         const wirePos = {
             id: `wire-${now + 4}`,
             color: "#ef4444",
-            points: [{ x: 176, y: 208 }, { x: 496, y: 240 }],
-            routingMode: "curved"
-        };
-        const wireMid = {
-            id: `wire-${now + 5}`,
-            color: "#eab308",
-            points: [{ x: 528, y: 240 }, { x: 592, y: 240 }],
+            points: [{ x: 232 + dx, y: 194 + dy }, { x: 480 + dx, y: 240 + dy }],
             routingMode: "curved"
         };
         const wireNeg = {
-            id: `wire-${now + 6}`,
+            id: `wire-${now + 5}`,
             color: "#0f172a",
-            points: [{ x: 208, y: 208 }, { x: 608, y: 240 }],
+            points: [{ x: 184 + dx, y: 194 + dy }, { x: 528 + dx, y: 240 + dy }],
             routingMode: "curved"
         };
 
         return {
             components: [bb, bat, btn, buz],
-            wires: [wirePos, wireMid, wireNeg],
+            wires: [wirePos, wireNeg],
             selectedId: buz.id,
             toast: "Imported Starter: Doorbell Buzzer"
         };
@@ -240,16 +253,25 @@ function Workspace({ onBackToHome }) {
 
     const [wires, setWires] = useState(() => {
         try {
+            let loadedWires = [];
+            let loadedComps = [];
             const draft = sessionStorage.getItem(DRAFT_KEY);
             if (draft) {
                 const parsedDraft = JSON.parse(draft);
-                if (parsedDraft.wires && Array.isArray(parsedDraft.wires)) return parsedDraft.wires;
+                if (parsedDraft.wires && Array.isArray(parsedDraft.wires)) loadedWires = parsedDraft.wires;
+                if (parsedDraft.components && Array.isArray(parsedDraft.components)) loadedComps = parsedDraft.components;
+            } else {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed.wires && Array.isArray(parsed.wires)) loadedWires = parsed.wires;
+                    if (parsed.components && Array.isArray(parsed.components)) loadedComps = parsed.components;
+                }
             }
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                if (parsed.wires && Array.isArray(parsed.wires)) return parsed.wires;
+            if (loadedWires.length > 0 && loadedComps.length > 0) {
+                return migrateLegacyComponentWires(loadedWires, loadedComps);
             }
+            return loadedWires;
         } catch (e) {
             console.error("Storage load error:", e);
         }
@@ -258,6 +280,16 @@ function Workspace({ onBackToHome }) {
 
     const [selectedId, setSelectedId] = useState(null);
     const [selectedWireId, setSelectedWireId] = useState(null);
+
+    // Auto-migrate legacy wire connections (e.g. L298N terminals updated to real screw contacts)
+    useEffect(() => {
+        if (components.length > 0 && wires.length > 0) {
+            const migrated = migrateLegacyComponentWires(wires, components);
+            if (migrated !== wires) {
+                setWires(migrated);
+            }
+        }
+    }, [components]);
 
     // Auto-close component bar when left sidebar, components catalog or search opens
     useEffect(() => {
@@ -338,6 +370,41 @@ function Workspace({ onBackToHome }) {
         } catch (_) {}
     }, [isFocusMode]);
 
+    const [showFocusHint, setShowFocusHint] = useState(false);
+
+    // Auto-remove focus mode message after 2.5 seconds (2 or 3 sec per user request)
+    useEffect(() => {
+        if (isFocusMode) {
+            setShowFocusHint(true);
+            const timer = setTimeout(() => {
+                setShowFocusHint(false);
+            }, 2500);
+            return () => clearTimeout(timer);
+        } else {
+            setShowFocusHint(false);
+        }
+    }, [isFocusMode]);
+
+    // Resurface hint temporarily when mouse moves near the top edge
+    useEffect(() => {
+        if (!isFocusMode) return;
+        let hideTimer = null;
+        const handleMouseMove = (e) => {
+            if (e.clientY <= 36) {
+                setShowFocusHint(true);
+                clearTimeout(hideTimer);
+                hideTimer = setTimeout(() => {
+                    setShowFocusHint(false);
+                }, 2500);
+            }
+        };
+        window.addEventListener("mousemove", handleMouseMove);
+        return () => {
+            window.removeEventListener("mousemove", handleMouseMove);
+            clearTimeout(hideTimer);
+        };
+    }, [isFocusMode]);
+
     // Global capture-phase ESC listener specifically for Focus Mode so Esc ALWAYS exits Focus Mode reliably
     useEffect(() => {
         if (!isFocusMode) return;
@@ -371,12 +438,116 @@ function Workspace({ onBackToHome }) {
     const [viewMode, setViewMode] = useState("simulation"); // "simulation" | "schematic"
     const [isOscilloscopeOpen, setIsOscilloscopeOpen] = useState(false);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
+    const [isBomOpen, setIsBomOpen] = useState(false);
+    const [isShareOpen, setIsShareOpen] = useState(false);
+    const [isSharedView, setIsSharedView] = useState(false);
+    const [sharedAuthorName, setSharedAuthorName] = useState("");
+    const [activeClassSession, setActiveClassSession] = useState(() => classroomService.getActiveClassSession());
+
+    // Virtual IoT, Troubleshooting Lab, Logic Probe, and Live Collab
+    const [isIotDashboardOpen, setIsIotDashboardOpen] = useState(false);
+    const [isTroubleshootOpen, setIsTroubleshootOpen] = useState(false);
+    const [activeChallenge, setActiveChallenge] = useState(null);
+    const [isLogicProbeOpen, setIsLogicProbeOpen] = useState(false);
+    const [isCollabModalOpen, setIsCollabModalOpen] = useState(false);
+    const [collabActive, setCollabActive] = useState(() => Boolean(collaborationService.roomId));
+
+    // Handle incoming collab invitation via URL query parameter ?collab=TL-ROOM
+    useEffect(() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const collabRoom = params.get("collab");
+            if (collabRoom) {
+                collaborationService.joinRoom(collabRoom);
+                setIsCollabModalOpen(true);
+            }
+        } catch (_) {}
+    }, []);
+
+    // Listen to real-time collaboration mutations and room status
+    useEffect(() => {
+        const unsubscribe = collaborationService.subscribe(({ event, data }) => {
+            if (event === "ROOM_JOINED") {
+                setCollabActive(true);
+            } else if (event === "ROOM_LEFT") {
+                setCollabActive(false);
+            } else if (event === "REMOTE_MUTATION") {
+                const { actionType, data: payload } = data;
+                if (actionType === "ADD_COMPONENT") {
+                    setComponents(prev => [...prev, payload]);
+                } else if (actionType === "MOVE_COMPONENT") {
+                    setComponents(prev => prev.map(c => c.id === payload.id ? { ...c, x: payload.x, y: payload.y } : c));
+                } else if (actionType === "UPDATE_COMPONENT") {
+                    setComponents(prev => prev.map(c => c.id === payload.id ? { ...c, ...payload.updates } : c));
+                } else if (actionType === "DELETE_COMPONENT") {
+                    setComponents(prev => prev.filter(c => c.id !== payload.id));
+                    setWires(prev => prev.filter(w => w.from.componentId !== payload.id && w.to.componentId !== payload.id));
+                } else if (actionType === "ADD_WIRE") {
+                    setWires(prev => [...prev, payload]);
+                } else if (actionType === "DELETE_WIRE") {
+                    setWires(prev => prev.filter(w => w.id !== payload.id));
+                } else if (actionType === "UPDATE_CODE") {
+                    if (payload && payload.code) setUserCode(payload.code);
+                }
+            }
+        });
+        return () => unsubscribe();
+    }, []);
+
+    const handleLoadTroubleshootCircuit = (scenario, challengeMeta) => {
+        if (!scenario) return;
+        if (scenario.components) setComponents(scenario.components);
+        if (scenario.wires) setWires(scenario.wires);
+        if (scenario.sketch) setUserCode(scenario.sketch);
+        if (scenario.name) setProjectMeta(prev => ({ ...prev, name: scenario.name }));
+        if (challengeMeta) setActiveChallenge(challengeMeta);
+        setIsTroubleshootOpen(false);
+        soundManager.playTone(660, 0.1);
+        setToastMessage(`🔧 Mystery Mission Loaded: "${scenario.name}". Find and fix the bug!`);
+        setTimeout(() => setToastMessage(""), 3500);
+    };
+
+    const lastCursorBroadcastRef = useRef(0);
+    const handleWorkspaceMouseMove = useCallback((e) => {
+        if (!collabActive) return;
+        const now = Date.now();
+        if (now - lastCursorBroadcastRef.current > 40) {
+            lastCursorBroadcastRef.current = now;
+            const worldX = (e.clientX - viewport.pan.x) / viewport.zoom;
+            const worldY = (e.clientY - viewport.pan.y) / viewport.zoom;
+            collaborationService.broadcastCursor(worldX, worldY);
+        }
+    }, [collabActive, viewport]);
+
+    useEffect(() => {
+        if (collabActive) {
+            collaborationService.broadcastSelection(selectedId);
+        }
+    }, [selectedId, collabActive]);
+
+    const handleSubmitClassWork = () => {
+        if (!activeClassSession) return;
+        const snapshot = {
+            components,
+            wires
+        };
+        classroomService.submitStudentWork(
+            activeClassSession.classId,
+            activeClassSession.activityId,
+            activeClassSession.studentNickname,
+            snapshot
+        );
+        soundManager.playTone(880, 0.15);
+        setToastMessage(`🎉 Assignment "${activeClassSession.activityTitle}" turned in to your educator!`);
+        setTimeout(() => setToastMessage(""), 3500);
+    };
 
     // MCU Boards & Firmware Execution
     const [isCodeEditorOpen, setIsCodeEditorOpen] = useState(false);
     const [isSerialOpen, setIsSerialOpen] = useState(false);
     const [baudRate, setBaudRate] = useState(9600);
     const [targetMcuId, setTargetMcuId] = useState(null);
+    const [uploadPopupData, setUploadPopupData] = useState(null);
     const [mcuRuntimeStates, setMcuRuntimeStates] = useState({});
     const [serialLogs, setSerialLogs] = useState([]);
     const [isFirmwareExecuting, setIsFirmwareExecuting] = useState(false);
@@ -414,16 +585,34 @@ function Workspace({ onBackToHome }) {
         return () => unsub();
     }, []);
 
-    // Available MCU boards on canvas
+    // Available MCU boards on canvas (matches any microcontroller placed)
     const availableMcuBoards = useMemo(() => {
-        return components.filter(c => 
-            c.type?.includes("pico") || 
-            c.type?.includes("raspberry") || 
-            ["arduino-uno", "arduino-mega", "arduino-nano", "esp32-devkit", "esp32", "esp32-s3"].includes(c.type)
-        );
+        return components.filter(c => isMcuType(c.type));
     }, [components]);
 
-    const activeTargetBoard = availableMcuBoards.find(b => b.id === targetMcuId) || availableMcuBoards[0] || null;
+    // Intelligently select active target MCU board:
+    // 1. If currently selected component on canvas is an MCU, focus on it
+    // 2. Else if targetMcuId is in availableMcuBoards, use it
+    // 3. Otherwise default to the first available board
+    const activeTargetBoard = useMemo(() => {
+        if (!availableMcuBoards || availableMcuBoards.length === 0) return null;
+        const selectedMcu = availableMcuBoards.find(b => 
+            b.id === selectedId || (Array.isArray(selectedId) && selectedId.includes(b.id))
+        );
+        if (selectedMcu) return selectedMcu;
+        const target = availableMcuBoards.find(b => b.id === targetMcuId);
+        if (target) return target;
+        return availableMcuBoards[0];
+    }, [availableMcuBoards, targetMcuId, selectedId]);
+
+    // Keep targetMcuId in sync with activeTargetBoard
+    useEffect(() => {
+        if (activeTargetBoard && activeTargetBoard.id !== targetMcuId) {
+            setTargetMcuId(activeTargetBoard.id);
+        } else if (!activeTargetBoard && targetMcuId) {
+            setTargetMcuId(null);
+        }
+    }, [activeTargetBoard, targetMcuId]);
 
     // User Firmware Sketch Code: persisted across code window toggles, project saves, and sessions
     const [userCode, setUserCode] = useState(() => {
@@ -463,6 +652,8 @@ function Workspace({ onBackToHome }) {
             }
             if (boardCode !== undefined && boardCode !== null && boardCode.trim().length > 0) {
                 setUserCode(boardCode);
+            } else if (activeTargetBoard.type?.includes("esp8266") || activeTargetBoard.type?.includes("nodemcu")) {
+                setUserCode(DEFAULT_SKETCHES.esp8266_wifi);
             } else if (activeTargetBoard.type?.includes("pico") || activeTargetBoard.type?.includes("raspberry")) {
                 const picoDefault = DEFAULT_SKETCHES.pico_py_blink || `# Raspberry Pi Pico MicroPython Blink\nfrom machine import Pin\nimport utime\n\nled = Pin(25, Pin.OUT)\nprint("Raspberry Pi Pico MicroPython Ready!")\n\nwhile True:\n    led.toggle()\n    print("GP25 LED Toggled")\n    utime.sleep(0.5)\n`;
                 setUserCode(picoDefault);
@@ -502,6 +693,32 @@ function Workspace({ onBackToHome }) {
     const simulationResult = useMemo(() => {
         return solveCircuit({ components, wires, isSimulating, mcuStates: mcuRuntimeStates });
     }, [components, wires, isSimulating, mcuRuntimeStates]);
+
+    // Real-Time Overload Burnout & Polarity Diagnostics Notification
+    const hasWarnedBurnoutRef = useRef(false);
+    const hasWarnedReverseRef = useRef(false);
+    useEffect(() => {
+        if (!isSimulating) {
+            hasWarnedBurnoutRef.current = false;
+            hasWarnedReverseRef.current = false;
+            return;
+        }
+        const burnedLed = Object.values(simulationResult?.ledStates || {}).find(s => s?.isOverloaded || s?.status === "burned");
+        if (burnedLed && !hasWarnedBurnoutRef.current) {
+            hasWarnedBurnoutRef.current = true;
+            setToastMessage(`💥 OVERLOAD BURNOUT: LED destroyed by excessive current (${burnedLed.currentMa || 150}mA)! Add a 220Ω resistor.`);
+            try { soundManager.playExplosion && soundManager.playExplosion(); } catch (_) {}
+            setTimeout(() => setToastMessage(""), 4500);
+            return;
+        }
+
+        const reverseLed = Object.values(simulationResult?.ledStates || {}).find(s => s?.status === "reverse_biased");
+        if (reverseLed && !hasWarnedReverseRef.current) {
+            hasWarnedReverseRef.current = true;
+            setToastMessage(`⚠️ Reverse Polarity: LED is connected backwards! Connect (+) to Anode and (−) to Cathode.`);
+            setTimeout(() => setToastMessage(""), 4200);
+        }
+    }, [isSimulating, simulationResult?.ledStates]);
 
     const combinedLogs = useMemo(() => {
         const simLogs = simulationResult.logs || [];
@@ -607,6 +824,8 @@ function Workspace({ onBackToHome }) {
                         flashed = DEFAULT_SKETCHES.servo;
                     } else if (hasButton) {
                         flashed = DEFAULT_SKETCHES.button_led;
+                    } else if (board.type?.includes("esp8266") || board.type?.includes("nodemcu")) {
+                        flashed = DEFAULT_SKETCHES.esp8266_wifi;
                     } else {
                         flashed = DEFAULT_SKETCHES.blink;
                     }
@@ -636,22 +855,12 @@ function Workspace({ onBackToHome }) {
             } catch (_) {}
         }
         let boardId = activeTargetBoard?.id || availableMcuBoards[0]?.id;
-        let boardType = activeTargetBoard?.type || availableMcuBoards[0]?.type || "arduino-uno";
+        let boardType = activeTargetBoard?.type || availableMcuBoards[0]?.type;
 
         if (!boardId) {
-            // Auto-create Arduino Uno if sketch uploaded with no board on canvas
-            boardId = `arduino-${Date.now()}`;
-            const newBoard = {
-                id: boardId,
-                type: "arduino-uno",
-                name: "Arduino Uno R3",
-                designator: "ARD1",
-                x: 80,
-                y: 380,
-                rotation: 0
-            };
-            setComponents(prev => [...prev, newBoard]);
-            setTargetMcuId(boardId);
+            setToastMessage("⚠️ No Microcontroller on Canvas. Please place a board (NodeMCU, Arduino, ESP32, Pico) first!");
+            setTimeout(() => setToastMessage(""), 3500);
+            return;
         }
 
         // Store and flash code to MCU component so closing editor and restarting simulation never loses it
@@ -725,12 +934,24 @@ function Workspace({ onBackToHome }) {
         setIsFirmwareExecuting(true);
         cb && cb(result.success ? null : result.error);
 
-        const boardDisplayName = boardType?.includes("pico") || boardType?.includes("raspberry") 
-            ? "Raspberry Pi Pico" 
-            : (boardType === "esp32" || boardType === "esp32-devkit" ? "ESP32 DevKit" : "Arduino Uno");
-        setToastMessage(`⚡ Firmware Uploaded to ${boardDisplayName}`);
-        setTimeout(() => setToastMessage(""), 2200);
-    }, [activeTargetBoard, availableMcuBoards, isSimulating, updateComponentDirect]);
+        const targetBoardObj = components.find(c => c.id === boardId) || activeTargetBoard;
+        const boardDetails = getMcuBoardDetails(targetBoardObj);
+
+        // Show dedicated upload confirmation popup for specific board
+        setUploadPopupData({
+            boardName: boardDetails.name,
+            designator: boardDetails.designator,
+            port: boardDetails.port,
+            boardType: boardType,
+            timestamp: new Date().toLocaleTimeString()
+        });
+        setTimeout(() => {
+            setUploadPopupData(null);
+        }, 4000);
+
+        setToastMessage(`⚡ Firmware Uploaded to ${boardDetails.name}${boardDetails.designator ? ` (${boardDetails.designator})` : ""}`);
+        setTimeout(() => setToastMessage(""), 2600);
+    }, [activeTargetBoard, availableMcuBoards, components, isSimulating, updateComponentDirect]);
 
     const handleStopFirmware = useCallback(() => {
         const boardId = activeTargetBoard?.id || availableMcuBoards[0]?.id;
@@ -960,7 +1181,8 @@ function Workspace({ onBackToHome }) {
         }
         if (selectedComponent) {
             clipboardRef.current = { type: "component", data: JSON.parse(JSON.stringify(selectedComponent)) };
-            setToastMessage(`📋 Copied "${selectedComponent.name || 'Component'}" (Ctrl+C)`);
+            copyTextToClipboard(JSON.stringify(selectedComponent, null, 2)).catch(() => {});
+            setToastMessage(`📋 Copied Component "${selectedComponent.name || 'Component'}" (Ctrl+C)`);
             setTimeout(() => setToastMessage(""), 1800);
             return;
         }
@@ -1174,6 +1396,48 @@ function Workspace({ onBackToHome }) {
 
             const isCtrl = e.ctrlKey || e.metaKey;
 
+            // Check if user has active text selection (e.g. in serial monitor, console, or editor)
+            const activeSelection = typeof window !== "undefined" && window.getSelection ? window.getSelection().toString() : "";
+            const isInsideTerminalOrEditor = Boolean(
+                e.target.closest && (
+                    e.target.closest(".code-editor-modal") ||
+                    e.target.closest(".code-editor-dock") ||
+                    e.target.closest(".code-editor-body") ||
+                    e.target.closest(".inbuilt-serial-output") ||
+                    e.target.closest(".code-inbuilt-serial-pane") ||
+                    e.target.closest(".bottom-console") ||
+                    e.target.closest(".console-body") ||
+                    e.target.closest(".code-textarea") ||
+                    e.target.closest(".split-code-preview")
+                )
+            );
+
+            // Handle Copy: Ctrl+C / Cmd+C
+            if (isCtrl && (e.key === "c" || e.key === "C")) {
+                if (activeSelection && activeSelection.length > 0) {
+                    // User highlighted text in serial monitor/console/editor - copy THAT text to clipboard!
+                    copyTextToClipboard(activeSelection).then((ok) => {
+                        if (ok) {
+                            setToastMessage("📋 Copied text to clipboard");
+                            setTimeout(() => setToastMessage(""), 1400);
+                        }
+                    });
+                    return; // Let native browser copy work and DO NOT hijack with canvas components!
+                }
+                if (isInsideTerminalOrEditor) {
+                    // Inside serial monitor or code editor with no text selected: do not copy canvas components
+                    return;
+                }
+                e.preventDefault();
+                handleCopy();
+                return;
+            }
+
+            // Do not hijack Select All, Cut, or Paste if inside terminal or code editor
+            if (isInsideTerminalOrEditor && (e.key === "a" || e.key === "A" || e.key === "x" || e.key === "X" || e.key === "v" || e.key === "V")) {
+                return;
+            }
+
             // 1. SAVE: Ctrl+S / Cmd+S
             if (isCtrl && (e.key === "s" || e.key === "S")) {
                 e.preventDefault();
@@ -1209,13 +1473,6 @@ function Workspace({ onBackToHome }) {
             if ((isCtrl && (e.key === "y" || e.key === "Y")) || (isCtrl && e.shiftKey && (e.key === "z" || e.key === "Z"))) {
                 e.preventDefault();
                 handleRedo();
-                return;
-            }
-
-            // 4. COPY: Ctrl+C / Cmd+C
-            if (isCtrl && (e.key === "c" || e.key === "C")) {
-                e.preventDefault();
-                handleCopy();
                 return;
             }
 
@@ -1416,6 +1673,10 @@ function Workspace({ onBackToHome }) {
         if (id) {
             setSelectedWireId(null);
             setIsWireMode(false);
+            const comp = componentsRef.current?.find(c => c.id === id);
+            if (comp && isMcuType(comp.type)) {
+                setTargetMcuId(id);
+            }
         }
     }, []);
 
@@ -1442,14 +1703,40 @@ function Workspace({ onBackToHome }) {
         setIsWireMode(false);
         setSelectedWireId(null);
 
-        const starter = getStarterCircuit(newComp.type);
-        if (starter) {
-            setComponents(prev => [...prev, ...starter.components]);
-            setWires(prev => [...prev, ...starter.wires]);
-            setSelectedId(starter.selectedId);
-            setIsUnsaved(true);
-            setToastMessage(starter.toast);
-            setTimeout(() => setToastMessage(""), 2000);
+        const isStarter = Boolean(
+            newComp.isStarter ||
+            newComp.category === "starters" ||
+            newComp.type?.startsWith("starter-") ||
+            newComp.id?.startsWith("starter-")
+        );
+
+        if (isStarter) {
+            // If explicit coordinates were passed (e.g. from Drag & Drop directly onto canvas):
+            if (newComp.x != null && newComp.y != null) {
+                recordSnapshot();
+                const starter = getStarterCircuit(newComp.type, newComp.x, newComp.y);
+                if (starter) {
+                    setComponents(prev => [...prev, ...starter.components]);
+                    setWires(prev => [...prev, ...starter.wires]);
+                    setSelectedId(starter.selectedId);
+                    setIsUnsaved(true);
+                    soundManager?.play?.("snap");
+                    setToastMessage(`⚡ ${starter.toast || "Imported Starter Circuit"}`);
+                    setTimeout(() => setToastMessage(""), 2200);
+                    return;
+                }
+            }
+
+            // Interactive cursor-following placement mode for starter kits:
+            // Clicking on starter kit shows a miniature preview that follows the cursor
+            setPlacingComponent({
+                ...newComp,
+                isStarter: true,
+                starterType: newComp.type,
+                name: newComp.name || "Starter Kit"
+            });
+            setToastMessage(`Positioning ${newComp.name}: Move cursor and click canvas to place • [Esc] Cancel`);
+            setTimeout(() => setToastMessage(""), 3500);
             return;
         }
 
@@ -1496,9 +1783,30 @@ function Workspace({ onBackToHome }) {
     }, [components, handleSelectComponent]);
 
     const handleCommitPlacingComponent = (placedComp) => {
+        if (placedComp.isStarter) {
+            recordSnapshot();
+            const clickX = placedComp.x != null ? placedComp.x : 480;
+            const clickY = placedComp.y != null ? placedComp.y : 260;
+            const starter = getStarterCircuit(placedComp.starterType || placedComp.type, clickX, clickY);
+            if (starter) {
+                setComponents(prev => [...prev, ...starter.components]);
+                setWires(prev => [...prev, ...starter.wires]);
+                setSelectedId(starter.selectedId);
+                setPlacingComponent(null);
+                setIsUnsaved(true);
+                soundManager?.play?.("snap");
+                setToastMessage(`⚡ ${starter.toast || "Imported Starter Circuit"}`);
+                setTimeout(() => setToastMessage(""), 2200);
+                return;
+            }
+        }
+
         recordSnapshot();
         setComponents(prev => [...prev, placedComp]);
         setSelectedId(placedComp.id);
+        if (isMcuType(placedComp.type)) {
+            setTargetMcuId(placedComp.id);
+        }
         setPlacingComponent(null);
         setIsUnsaved(true);
         setToastMessage(`Placed ${placedComp.designator || placedComp.name}`);
@@ -1694,9 +2002,95 @@ function Workspace({ onBackToHome }) {
         }
     };
 
+    // Check for incoming shared circuit via URL hash (#share=<id> or #share=snap:<base64>)
+    useEffect(() => {
+        const checkShareParam = async () => {
+            const hash = window.location.hash || "";
+            let shareKey = null;
+
+            if (hash.startsWith("#share=")) {
+                shareKey = hash.slice(7);
+            } else if (hash.startsWith("#/share=")) {
+                shareKey = hash.slice(8);
+            } else {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get("share")) {
+                    shareKey = params.get("share");
+                }
+            }
+
+            if (!shareKey) return;
+
+            try {
+                let sharedProj = null;
+                if (shareKey.startsWith("snap:")) {
+                    const rawBase64 = shareKey.slice(5);
+                    sharedProj = cloudProjectService.decodeProjectSharePayload(rawBase64);
+                } else {
+                    sharedProj = await cloudProjectService.getProjectById(shareKey);
+                }
+
+                if (sharedProj) {
+                    if (sharedProj.components && Array.isArray(sharedProj.components)) {
+                        setComponents(sharedProj.components);
+                    }
+                    if (sharedProj.wires && Array.isArray(sharedProj.wires)) {
+                        setWires(sharedProj.wires);
+                    }
+                    if (sharedProj.firmwareCode) {
+                        setUserCode(sharedProj.firmwareCode);
+                    }
+                    setProjectMeta({
+                        id: sharedProj.id || `shared-${Date.now().toString(36)}`,
+                        name: sharedProj.name || "Shared Circuit",
+                        chip: sharedProj.chip || "ATmega328P",
+                        accent: sharedProj.accent || "#FF8A00",
+                        ownerName: sharedProj.ownerName || sharedProj.ownerEmail || "Community Maker"
+                    });
+                    setIsSharedView(true);
+                    setSharedAuthorName(sharedProj.ownerName || sharedProj.ownerEmail || "Community Maker");
+                    setToastMessage(`🚀 Loaded Shared Circuit: ${sharedProj.name || "Circuit"}`);
+                    setTimeout(() => setToastMessage(null), 3000);
+                }
+            } catch (err) {
+                console.error("Failed to load shared circuit:", err);
+            }
+        };
+
+        checkShareParam();
+    }, []);
+
+    // Copy & Tinker (Remix / Fork) Circuit Handler
+    const handleForkProject = async () => {
+        try {
+            const currentProjData = {
+                ...projectMeta,
+                components,
+                wires,
+                firmwareCode: userCode,
+                viewport
+            };
+
+            const forked = await cloudProjectService.forkProject(currentProjData);
+            if (forked) {
+                setProjectMeta(forked);
+                setIsSharedView(false);
+                window.location.hash = "workspace";
+                soundManager.play("connect");
+                setToastMessage(`✨ Circuit Forked! You're now tinkering with your own remix.`);
+                setTimeout(() => setToastMessage(null), 3500);
+            }
+        } catch (err) {
+            console.error("Fork error:", err);
+            setToastMessage("Failed to remix project");
+            setTimeout(() => setToastMessage(null), 2000);
+        }
+    };
+
     return (
         <section 
             className={`workspace ${isFocusMode ? "focus-active" : ""}`}
+            onMouseMove={handleWorkspaceMouseMove}
             style={{
                 "--project-accent": projectMeta.accent || "#FF8A00",
                 "--project-accent-glow": `${projectMeta.accent || "#FF8A00"}40`,
@@ -1704,11 +2098,11 @@ function Workspace({ onBackToHome }) {
                 "--project-accent-border": `${projectMeta.accent || "#FF8A00"}45`
             }}
         >
-            {/* Futuristic Cyber Loader when mounting workspace or opening project */}
+            {/* Clean Minimal Workspace Loader */}
             {isWorkspaceLoading && (
                 <WorkspaceLoader
-                    projectName={projectMeta.name || "HARDWARE DIGITAL TWIN"}
-                    duration={1050}
+                    projectName={projectMeta.name || "Project"}
+                    duration={700}
                     onComplete={() => setIsWorkspaceLoading(false)}
                 />
             )}
@@ -1761,6 +2155,16 @@ function Workspace({ onBackToHome }) {
                 />
             )}
 
+            {/* Live Real-Time Multi-Cursor Collaboration Overlay */}
+            {viewMode === "simulation" && (
+                <CollaborationOverlay 
+                    components={components}
+                    scale={viewport.zoom}
+                    pan={viewport.pan}
+                    onOpenCollabModal={() => setIsCollabModalOpen(true)}
+                />
+            )}
+
             {/* Minimap (Smoothly animated in Focus Mode per user request) */}
             <AnimatePresence>
                 {isFocusMode && (
@@ -1782,9 +2186,9 @@ function Workspace({ onBackToHome }) {
                 )}
             </AnimatePresence>
 
-            {/* FOCUS ESC HINT PILL (Centered floating banner) */}
+            {/* FOCUS ESC HINT PILL (Centered floating banner - auto-hides after 2.5s) */}
             <AnimatePresence>
-                {isFocusMode && (
+                {isFocusMode && showFocusHint && (
                     <motion.div 
                         className="focus-esc-hint-pill"
                         initial={{ opacity: 0, x: "-50%", y: -30, scale: 0.95 }}
@@ -1808,6 +2212,7 @@ function Workspace({ onBackToHome }) {
 
             {/* Top Controls: Seamlessly fades out & in via CSS transitions */}
             <TopFloatingBar 
+                isHidden={Boolean(isTroubleshootOpen || isBomOpen || isIotDashboardOpen || isCollabModalOpen || isShareOpen || isSaveToAccountOpen)}
                 projectName={projectMeta.name}
                 projectAccent={projectMeta.accent || "#FF8A00"}
                 onRenameProject={handleRenameProject}
@@ -1865,6 +2270,19 @@ function Workspace({ onBackToHome }) {
                 isGuest={Boolean(currentUser?.isGuest)}
                 userEmail={currentUser?.email}
                 onOpenSaveToAccount={() => setIsSaveToAccountOpen(true)}
+                onOpenBom={() => setIsBomOpen(true)}
+                onOpenShare={() => setIsShareOpen(true)}
+                isSharedView={isSharedView}
+                onForkProject={handleForkProject}
+                activeClassSession={activeClassSession}
+                onSubmitClassWork={handleSubmitClassWork}
+                onOpenIotDashboard={() => setIsIotDashboardOpen(prev => !prev)}
+                isIotDashboardOpen={isIotDashboardOpen}
+                onOpenTroubleshoot={() => setIsTroubleshootOpen(true)}
+                onOpenLogicProbe={() => setIsLogicProbeOpen(prev => !prev)}
+                isLogicProbeOpen={isLogicProbeOpen}
+                onOpenCollab={() => setIsCollabModalOpen(true)}
+                collabActive={collabActive}
             />
 
             {/* Left Sidebar: Seamlessly fades out & in via CSS transitions */}
@@ -2002,6 +2420,49 @@ function Workspace({ onBackToHome }) {
                 )}
             </AnimatePresence>
 
+            {/* Firmware Uploaded Confirmation Popup */}
+            <AnimatePresence>
+                {uploadPopupData && (
+                    <motion.div
+                        className="firmware-upload-popup-wrap"
+                        initial={{ opacity: 0, y: -24, scale: 0.94 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -18, scale: 0.94 }}
+                        transition={{ type: "spring", stiffness: 420, damping: 28 }}
+                    >
+                        <div className="firmware-upload-popup-card">
+                            <div className="popup-glow-bar" />
+                            <div className="popup-chip-icon">
+                                <i className={uploadPopupData.boardType?.includes("esp") ? "ri-wifi-line" : uploadPopupData.boardType?.includes("pico") ? "ri-computer-line" : "ri-cpu-line"}></i>
+                            </div>
+                            <div className="popup-content-col">
+                                <div className="popup-header-row">
+                                    <span className="popup-badge">⚡ Firmware Uploaded</span>
+                                    <span className="popup-time font-mono">{uploadPopupData.timestamp}</span>
+                                </div>
+                                <h4 className="popup-board-title">
+                                    {uploadPopupData.boardName}
+                                    {uploadPopupData.designator ? <span className="popup-board-tag">[{uploadPopupData.designator}]</span> : null}
+                                </h4>
+                                <div className="popup-meta-row font-mono">
+                                    <span className="meta-item"><i className="ri-usb-line"></i> {uploadPopupData.port}</span>
+                                    <span className="meta-bullet">•</span>
+                                    <span className="meta-item status-live">● Execution Live</span>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                className="popup-close-btn"
+                                onClick={() => setUploadPopupData(null)}
+                                title="Dismiss notification"
+                            >
+                                <i className="ri-close-line"></i>
+                            </button>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
             {/* Smooth In-App Animated Save Project Modal (No native browser alerts) */}
             <AnimatePresence>
                 {showExitModal && (
@@ -2077,6 +2538,147 @@ function Workspace({ onBackToHome }) {
                 }}
                 onLoginSuccess={handleSaveToAccountSuccess}
             />
+
+            {/* Bill of Materials (BOM) & Hardware Sourcing Exporter */}
+            <BomModal 
+                isOpen={isBomOpen}
+                onClose={() => setIsBomOpen(false)}
+                components={components}
+                wires={wires}
+                projectName={projectMeta.name || "TwinLab Circuit"}
+            />
+
+            {/* Project Sharing & Remix (Copy & Tinker) Modal */}
+            <ShareModal
+                isOpen={isShareOpen}
+                onClose={() => setIsShareOpen(false)}
+                project={{
+                    ...projectMeta,
+                    components,
+                    wires,
+                    firmwareCode: userCode,
+                    viewport
+                }}
+                onForkProject={handleForkProject}
+                isSharedView={isSharedView}
+            />
+
+            {/* ESP32 & Pico Virtual IoT Wi-Fi, WebServer & Cloud Dashboard */}
+            <IotDashboard
+                isOpen={isIotDashboardOpen}
+                onClose={() => setIsIotDashboardOpen(false)}
+            />
+
+            {/* Mystery Lab: Broken Circuit Scenarios & Diagnostic Challenges */}
+            <TroubleshootModal
+                isOpen={isTroubleshootOpen}
+                onClose={() => setIsTroubleshootOpen(false)}
+                onLoadCircuit={handleLoadTroubleshootCircuit}
+                components={components}
+                wires={wires}
+                code={userCode}
+                pinStates={targetMcuId ? mcuRuntimeStates[targetMcuId]?.pins : Object.values(mcuRuntimeStates)[0]?.pins}
+                onOpenLogicProbe={() => setIsLogicProbeOpen(true)}
+            />
+
+            {/* Handheld Virtual Logic Probe */}
+            <LogicProbe
+                isOpen={isLogicProbeOpen}
+                onClose={() => setIsLogicProbeOpen(false)}
+                pinStates={targetMcuId ? mcuRuntimeStates[targetMcuId]?.pins : Object.values(mcuRuntimeStates)[0]?.pins}
+                pinModes={targetMcuId ? mcuRuntimeStates[targetMcuId]?.modes : Object.values(mcuRuntimeStates)[0]?.modes}
+                components={components}
+                wires={wires}
+                isSimulating={isSimulating}
+            />
+
+            {/* Real-Time Team Collaboration & Lab Room Modal */}
+            <CollaborationModal
+                isOpen={isCollabModalOpen}
+                onClose={() => setIsCollabModalOpen(false)}
+            />
+
+            {/* Active Mystery Mission HUD (Floating in Workspace for Rapid Diagnosis) */}
+            {activeChallenge && !(isTroubleshootOpen || isBomOpen || isIotDashboardOpen || isCollabModalOpen || isShareOpen) && (
+                <div className="active-mystery-challenge-hud">
+                    <div className="hud-badge-icon">
+                        <i className="ri-bug-2-line"></i>
+                    </div>
+                    <div className="hud-info">
+                        <span className="hud-tag">MYSTERY LAB CHALLENGE</span>
+                        <strong className="hud-title">{activeChallenge.title}</strong>
+                    </div>
+                    <div className="hud-actions">
+                        <button
+                            type="button"
+                            className="hud-action-btn briefing"
+                            onClick={() => setIsTroubleshootOpen(true)}
+                            title="Open Mission Briefing & Hints"
+                        >
+                            <i className="ri-file-list-3-line"></i>
+                            <span>Briefing</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="hud-action-btn verify"
+                            onClick={() => {
+                                if (activeChallenge.validator) {
+                                    const targetPins = targetMcuId ? mcuRuntimeStates[targetMcuId]?.pins : Object.values(mcuRuntimeStates)[0]?.pins;
+                                    const res = activeChallenge.validator(components, wires, userCode, targetPins);
+                                    if (res.solved) {
+                                        saveSolvedChallenge(activeChallenge.id);
+                                        soundManager.playSuccess();
+                                        setToastMessage(`🎉 CHALLENGE CONQUERED! ${res.message}`);
+                                    } else {
+                                        soundManager.playTone(330, 0.15);
+                                        setToastMessage(`⚠️ ${res.message}`);
+                                    }
+                                    setTimeout(() => setToastMessage(""), 5000);
+                                }
+                            }}
+                            title="Verify hardware wiring and code fix"
+                        >
+                            <i className="ri-shield-check-line"></i>
+                            <span>Verify Fix</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="hud-action-btn close"
+                            onClick={() => setActiveChallenge(null)}
+                            title="Exit Mystery Mission"
+                        >
+                            <i className="ri-close-line"></i>
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {/* Floating Shared Circuit Banner when viewing someone's shared circuit */}
+            {isSharedView && (
+                <div className="shared-circuit-floating-banner">
+                    <div className="shared-banner-left">
+                        <span className="shared-banner-pill">Shared Circuit</span>
+                        <span className="shared-banner-text">
+                            Viewing <strong>{projectMeta.name}</strong> {sharedAuthorName ? `by ${sharedAuthorName}` : ""}
+                        </span>
+                    </div>
+                    <button 
+                        className="shared-banner-btn"
+                        onClick={handleForkProject}
+                        title="Copy and Tinker: Fork this circuit into your personal workspace"
+                    >
+                        <i className="ri-file-copy-2-line" />
+                        <span>Copy & Tinker</span>
+                    </button>
+                    <button 
+                        className="shared-banner-dismiss"
+                        onClick={() => setIsSharedView(false)}
+                        title="Dismiss banner"
+                    >
+                        <i className="ri-close-line" />
+                    </button>
+                </div>
+            )}
         </section>
     );
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import "./HomepageLayout.css";
 
@@ -7,10 +7,31 @@ import Topbar from "../components/topbar/topbar";
 import Dashboard from "../pages/dashboard/dashboard";
 import ComponentsPage from "../pages/components/ComponentsPage";
 import LearnPage from "../pages/learn/LearnPage";
+import ClassroomsPage from "../pages/classrooms/ClassroomsPage";
 import SettingsPage from "../pages/settings/SettingsPage";
 
 function HomepageLayout({ onOpenWorkspace }) {
-    const [activeTab, setActiveTab] = useState("Dashboard");
+    const [activeTab, setActiveTab] = useState(() => {
+        const h = window.location.hash;
+        if (h.startsWith("#classroom") || h.startsWith("#/classroom")) return "Classrooms";
+        return "Dashboard";
+    });
+
+    useEffect(() => {
+        const handleHash = () => {
+            const h = window.location.hash;
+            if (h.startsWith("#classroom") || h.startsWith("#/classroom")) {
+                setActiveTab("Classrooms");
+            }
+        };
+        const handleEvent = () => setActiveTab("Classrooms");
+        window.addEventListener("hashchange", handleHash);
+        window.addEventListener("twinlab:open_classrooms", handleEvent);
+        return () => {
+            window.removeEventListener("hashchange", handleHash);
+            window.removeEventListener("twinlab:open_classrooms", handleEvent);
+        };
+    }, []);
 
     const pageVariants = {
         initial: { opacity: 0, y: 8 },
@@ -67,6 +88,19 @@ function HomepageLayout({ onOpenWorkspace }) {
                                 style={{ width: "100%", height: "100%" }}
                             >
                                 <LearnPage onOpenWorkspace={onOpenWorkspace} />
+                            </motion.div>
+                        )}
+
+                        {activeTab === "Classrooms" && (
+                            <motion.div
+                                key="page-classrooms"
+                                variants={pageVariants}
+                                initial="initial"
+                                animate="animate"
+                                exit="exit"
+                                style={{ width: "100%", height: "100%" }}
+                            >
+                                <ClassroomsPage onOpenWorkspace={onOpenWorkspace} />
                             </motion.div>
                         )}
 

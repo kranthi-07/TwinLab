@@ -44,6 +44,8 @@ const COMPONENT_META = {
     "ic-74hc86": { label: "74HC86 Quad XOR", icon: "ri-mind-map" },
     "ic-74hc132": { label: "74HC132 NAND Schmitt", icon: "ri-mind-map" },
     "ic-l293d": { label: "L293D Motor Driver", icon: "ri-cpu-line" },
+    "module-l298n": { label: "L298N Motor Driver", icon: "ri-cpu-line" },
+    "shield-l293d": { label: "L293D Motor Shield", icon: "ri-dashboard-3-line" },
     "multimeter": { label: "Multimeter", icon: "ri-dashboard-3-line" },
     "breadboard": { label: "Breadboard (Half)", icon: "ri-layout-grid-line" },
     "breadboard-half": { label: "Breadboard (Half)", icon: "ri-layout-grid-line" },
@@ -936,7 +938,7 @@ function ServoValueControl({ component, onUpdate }) {
     );
 }
 
-function MotorValueControl({ component, onUpdate }) {
+function MotorValueControl({ component, onUpdate, onJoystickDragChange }) {
     const is3D = component.is3D !== false && component.viewMode !== "2d";
     const speed = component.speed != null ? component.speed : 100;
     const rot3D = component.rot3D != null ? component.rot3D : 35;
@@ -983,6 +985,7 @@ function MotorValueControl({ component, onUpdate }) {
             e.currentTarget.setPointerCapture(e.pointerId);
         } catch (_) {}
         setIsDraggingJoystick(true);
+        onJoystickDragChange && onJoystickDragChange(true);
         updateRotationFromPointer(e.clientX, e.clientY);
     };
 
@@ -998,6 +1001,7 @@ function MotorValueControl({ component, onUpdate }) {
             e.currentTarget.releasePointerCapture(e.pointerId);
         } catch (_) {}
         setIsDraggingJoystick(false);
+        onJoystickDragChange && onJoystickDragChange(false);
     };
 
     // Calculate thumb position within joystick ring (radius ~ 13px)
@@ -1327,6 +1331,7 @@ function PotentiometerValueControl({ component, onUpdate }) {
 }
 
 function TopFloatingBar({
+    isHidden = false,
     projectName = "Project - 1",
     projectAccent = "#FF8A00",
     onRenameProject,
@@ -1372,7 +1377,20 @@ function TopFloatingBar({
     onCloseInspector,
     isGuest = false,
     onOpenSaveToAccount,
-    userEmail = null
+    userEmail = null,
+    onOpenBom,
+    onOpenShare,
+    isSharedView = false,
+    onForkProject,
+    activeClassSession = null,
+    onSubmitClassWork,
+    onOpenIotDashboard,
+    isIotDashboardOpen = false,
+    onOpenTroubleshoot,
+    onOpenLogicProbe,
+    isLogicProbeOpen = false,
+    onOpenCollab,
+    collabActive = false
 }) {
     const { isDark, toggleTheme } = useTheme();
     const [user, setUser] = useState(() => authService.getCurrentUser());
@@ -1383,8 +1401,11 @@ function TopFloatingBar({
         return () => unsubscribe();
     }, []);
     const [isZoomOpen, setIsZoomOpen] = useState(false);
+    const [isStudioHubOpen, setIsStudioHubOpen] = useState(false);
+    const studioHubRef = useRef(null);
     const [internalViewMode, setInternalViewMode] = useState("simulation");
     const effectiveViewMode = viewMode || internalViewMode;
+    const hasActiveStudioTool = Boolean(isLogicProbeOpen || isIotDashboardOpen || collabActive);
 
     // Close components palette if another drawer or sidebar opens
     useEffect(() => {
@@ -1438,9 +1459,18 @@ function TopFloatingBar({
 
     const barWrapperRef = useRef(null);
     const [editingCompName, setEditingCompName] = useState(null);
+    const [isBarExpanded, setIsBarExpanded] = useState(false);
+    const [isJoystickDragging, setIsJoystickDragging] = useState(false);
+
+    const isMotorComponent = selectedComponent?.type === "motor-dc" || 
+                             selectedComponent?.type === "motor-geared" || 
+                             selectedComponent?.type === "motor-bo";
+    const isTallComponent = isMotorComponent || selectedComponent?.type === "servo-sg90";
 
     useEffect(() => {
         setEditingCompName(null);
+        setIsBarExpanded(!isTallComponent);
+        setIsJoystickDragging(false);
     }, [selectedComponent?.id]);
 
     // Close overlays (Zoom popover, Components dropdown) when clicking outside on the screen
@@ -1449,6 +1479,7 @@ function TopFloatingBar({
             if (barWrapperRef.current && !barWrapperRef.current.contains(e.target)) {
                 setIsComponentsOpen(false);
                 setIsZoomOpen(false);
+                setIsStudioHubOpen(false);
             }
         };
         window.addEventListener("mousedown", handleOutsideClick);
@@ -1459,7 +1490,7 @@ function TopFloatingBar({
     const showInspector = Boolean(selectedComponent || isWireMode || selectedWire);
 
     return (
-        <header className="top-floating-bar-wrapper" ref={barWrapperRef}>
+        <header className={`top-floating-bar-wrapper ${isHidden ? "hidden-by-modal" : ""}`} ref={barWrapperRef}>
             {/* ============================================================
                 MAIN TOP BAR (DIVIDED INTO 3 DISTINCT FLOATING ISLANDS)
             ============================================================ */}
@@ -1823,6 +1854,36 @@ function TopFloatingBar({
                                             <span>Yellow Geared Motor</span>
                                         </button>
 
+                                        {/* L298N Dual Motor Driver Module */}
+                                        <button
+                                            className="palette-item"
+                                            onClick={() => {
+                                                onAddComponent({ type: "module-l298n", name: "L298N Motor Driver", jumper5v: true, jumperEna: true, jumperEnb: true });
+                                                setIsComponentsOpen(false);
+                                            }}
+                                            title="Add L298N Dual H-Bridge Motor Driver Module (Red Board)"
+                                        >
+                                            <div className="palette-item-miniature" style={{ background: "rgba(239, 68, 68, 0.2)", borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                                <i className="ri-cpu-line" style={{ color: "#ef4444", fontSize: 16 }}></i>
+                                            </div>
+                                            <span>L298N Motor Driver</span>
+                                        </button>
+
+                                        {/* L293D Arduino Motor Shield */}
+                                        <button
+                                            className="palette-item"
+                                            onClick={() => {
+                                                onAddComponent({ type: "shield-l293d", name: "L293D Motor Shield" });
+                                                setIsComponentsOpen(false);
+                                            }}
+                                            title="Add L293D Motor Driver Shield (Blue Arduino Uno Board)"
+                                        >
+                                            <div className="palette-item-miniature" style={{ background: "rgba(59, 130, 246, 0.2)", borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                                <i className="ri-dashboard-3-line" style={{ color: "#3b82f6", fontSize: 16 }}></i>
+                                            </div>
+                                            <span>L293D Motor Shield</span>
+                                        </button>
+
                                         {/* TMP36 Temperature Sensor */}
                                         <button
                                             className="palette-item"
@@ -1857,6 +1918,22 @@ function TopFloatingBar({
                             )}
                         </AnimatePresence>
                     </div>
+
+                    <div className="top-divider"></div>
+
+                    {/* Search Components Action Button (Ctrl+F) - Located in Top-Left */}
+                    <button 
+                        type="button"
+                        className="top-icon-btn search-btn" 
+                        onClick={() => {
+                            window.dispatchEvent(new CustomEvent("twinlab:close_inspector"));
+                            if (onCloseInspector) onCloseInspector();
+                            onOpenSearch && onOpenSearch();
+                        }}
+                        title="Search Components (Ctrl+F)"
+                    >
+                        <i className="ri-search-line"></i>
+                    </button>
 
                     {/* Selected Item Quick Action (Component: Rotate + Copy + Delete, Wire: Only Delete, All: Delete All) */}
                     <AnimatePresence>
@@ -1920,10 +1997,32 @@ function TopFloatingBar({
                 </div>
 
                 {/* ------------------------------------------------------------
-                    2. CENTER TOP BAR: Exactly 4 Buttons (Run, Stop, Focus, Zoom)
+                    2. CENTER TOP BAR: Simulation Controls, History & Zoom
                 ------------------------------------------------------------ */}
                 <div className="topbar-section center-section">
                     <div className="sim-controls-pill">
+                        {/* Undo & Redo History */}
+                        <button 
+                            type="button"
+                            className="sim-btn undo-redo-btn"
+                            onClick={onUndo}
+                            disabled={!canUndo}
+                            title="Undo (Ctrl+Z)"
+                        >
+                            <i className="ri-arrow-go-back-line"></i>
+                        </button>
+                        <button 
+                            type="button"
+                            className="sim-btn undo-redo-btn"
+                            onClick={onRedo}
+                            disabled={!canRedo}
+                            title="Redo (Ctrl+Y)"
+                        >
+                            <i className="ri-arrow-go-forward-line"></i>
+                        </button>
+
+                        <div className="sim-divider"></div>
+
                         {/* 1. Run / Play */}
                         <button 
                             className={`sim-btn play ${isSimulating ? "running" : ""}`} 
@@ -1961,8 +2060,7 @@ function TopFloatingBar({
                                 onClick={() => setIsZoomOpen(!isZoomOpen)}
                                 title={`Zoom: ${Math.round(zoom * 100)}% (Click for controls)`}
                             >
-                                <i className="ri-zoom-in-line"></i>
-                                <span className="zoom-quick-percent">{Math.round(zoom * 100)}%</span>
+                                <span className="zoom-quick-percent font-mono">{Math.round(zoom * 100)}%</span>
                             </button>
 
                             {/* Zoom Dropdown Controls */}
@@ -2021,87 +2119,279 @@ function TopFloatingBar({
                 </div>
 
                 {/* ------------------------------------------------------------
-                    3. TOP RIGHT BAR: Undo/Redo, Search, Modes, Code Bar
+                    3. TOP RIGHT BAR: Studio Hub, Share & Code
                 ------------------------------------------------------------ */}
                 <div className="topbar-section right-section">
-                    {/* Undo & Redo Buttons */}
-                    <div className="undo-redo-pill">
+                    {/* Studio Suite Hub Dropdown Capsule */}
+                    <div className="studio-hub-container" ref={studioHubRef}>
                         <button 
                             type="button"
-                            className="undo-redo-btn"
-                            onClick={onUndo}
-                            disabled={!canUndo}
-                            title="Undo (Ctrl+Z)"
+                            className={`studio-hub-trigger-btn ${isStudioHubOpen ? "active" : ""} ${hasActiveStudioTool ? "has-active" : ""}`}
+                            onClick={() => setIsStudioHubOpen(!isStudioHubOpen)}
+                            title="TwinLab Studio Hub: Instruments, IoT Cloud, Mystery Lab & Team Collab"
                         >
-                            <i className="ri-arrow-go-back-line"></i>
+                            <div className="studio-trigger-icon-wrap">
+                                <i className="ri-apps-2-line"></i>
+                                {hasActiveStudioTool && <span className="studio-live-dot" />}
+                            </div>
+                            <span className="studio-hub-label">Studio</span>
+                            {collabActive && (
+                                <span className="studio-collab-active-tag" title="Teammates connected">
+                                    <i className="ri-team-fill"></i>
+                                </span>
+                            )}
+                            <i className={`ri-arrow-down-s-line studio-chevron ${isStudioHubOpen ? "rotated" : ""}`}></i>
                         </button>
-                        <button 
-                            type="button"
-                            className="undo-redo-btn"
-                            onClick={onRedo}
-                            disabled={!canRedo}
-                            title="Redo (Ctrl+Y)"
-                        >
-                            <i className="ri-arrow-go-forward-line"></i>
-                        </button>
+
+                        <AnimatePresence>
+                            {isStudioHubOpen && (
+                                <motion.div 
+                                    className="studio-hub-dropdown-menu"
+                                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                                    exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                                >
+                                    <div className="studio-dropdown-header">
+                                        <div className="studio-header-title">
+                                            <i className="ri-tools-fill"></i>
+                                            <span>STUDIO SUITE</span>
+                                        </div>
+                                        <span className="studio-header-badge">LAB HUB</span>
+                                    </div>
+
+                                    {/* Category 1: Diagnostics & Hardware Forensics */}
+                                    <div className="studio-group">
+                                        <span className="studio-group-title">Diagnostics & Forensics</span>
+                                        <button 
+                                            type="button"
+                                            className={`studio-item-row ${isLogicProbeOpen ? "active" : ""}`}
+                                            onClick={() => {
+                                                setIsStudioHubOpen(false);
+                                                onOpenLogicProbe && onOpenLogicProbe();
+                                            }}
+                                        >
+                                            <div className="studio-row-icon green">
+                                                <i className="ri-pulse-line"></i>
+                                            </div>
+                                            <div className="studio-row-content">
+                                                <div className="studio-row-top">
+                                                    <span className="studio-row-title">Logic Probe</span>
+                                                    {isLogicProbeOpen && <span className="status-badge live">OPEN</span>}
+                                                </div>
+                                                <span className="studio-row-desc">Handheld digital logic & pulse detector</span>
+                                            </div>
+                                        </button>
+
+                                        <button 
+                                            type="button"
+                                            className="studio-item-row"
+                                            onClick={() => {
+                                                setIsStudioHubOpen(false);
+                                                onOpenTroubleshoot && onOpenTroubleshoot();
+                                            }}
+                                        >
+                                            <div className="studio-row-icon amber">
+                                                <i className="ri-bug-2-line"></i>
+                                            </div>
+                                            <div className="studio-row-content">
+                                                <div className="studio-row-top">
+                                                    <span className="studio-row-title">Mystery Lab</span>
+                                                    <span className="status-badge xp">+XP</span>
+                                                </div>
+                                                <span className="studio-row-desc">Circuit troubleshooting & bug challenges</span>
+                                            </div>
+                                        </button>
+                                    </div>
+
+                                    {/* Category 2: IoT & Virtual Cloud */}
+                                    <div className="studio-group">
+                                        <span className="studio-group-title">Connected Cloud</span>
+                                        <button 
+                                            type="button"
+                                            className={`studio-item-row ${isIotDashboardOpen ? "active" : ""}`}
+                                            onClick={() => {
+                                                setIsStudioHubOpen(false);
+                                                onOpenIotDashboard && onOpenIotDashboard();
+                                            }}
+                                        >
+                                            <div className="studio-row-icon cyan">
+                                                <i className="ri-cloud-line"></i>
+                                            </div>
+                                            <div className="studio-row-content">
+                                                <div className="studio-row-top">
+                                                    <span className="studio-row-title">IoT Cloud Studio</span>
+                                                    {isIotDashboardOpen && <span className="status-badge cyan">LIVE</span>}
+                                                </div>
+                                                <span className="studio-row-desc">ESP32 & Pico virtual Wi-Fi, WebServer & MQTT</span>
+                                            </div>
+                                        </button>
+                                    </div>
+
+                                    {/* Category 3: Teamwork & Bill of Materials */}
+                                    <div className="studio-group">
+                                        <span className="studio-group-title">Collaboration & Sourcing</span>
+                                        <button 
+                                            type="button"
+                                            className={`studio-item-row ${collabActive ? "active" : ""}`}
+                                            onClick={() => {
+                                                setIsStudioHubOpen(false);
+                                                onOpenCollab && onOpenCollab();
+                                            }}
+                                        >
+                                            <div className="studio-row-icon purple">
+                                                <i className="ri-team-line"></i>
+                                            </div>
+                                            <div className="studio-row-content">
+                                                <div className="studio-row-top">
+                                                    <span className="studio-row-title">Live Team Collab</span>
+                                                    {collabActive ? (
+                                                        <span className="status-badge green">CONNECTED</span>
+                                                    ) : (
+                                                        <span className="status-badge join">JOIN</span>
+                                                    )}
+                                                </div>
+                                                <span className="studio-row-desc">Multi-cursor presence & simultaneous co-editing</span>
+                                            </div>
+                                        </button>
+
+                                        <button 
+                                            type="button"
+                                            className="studio-item-row"
+                                            onClick={() => {
+                                                setIsStudioHubOpen(false);
+                                                onOpenBom && onOpenBom();
+                                            }}
+                                        >
+                                            <div className="studio-row-icon blue">
+                                                <i className="ri-file-list-3-line"></i>
+                                            </div>
+                                            <div className="studio-row-content">
+                                                <div className="studio-row-top">
+                                                    <span className="studio-row-title">Bill of Materials (BOM)</span>
+                                                </div>
+                                                <span className="studio-row-desc">Automated hardware sourcing, parts list & export</span>
+                                            </div>
+                                        </button>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     </div>
 
                     <div className="top-divider"></div>
 
-                    {/* Search Component Modal Trigger */}
+                    {/* Share Circuit Action (Icon Only - No Text) */}
                     <button 
-                        className="top-search-btn" 
-                        onClick={() => {
-                            window.dispatchEvent(new CustomEvent("twinlab:close_inspector"));
-                            if (onCloseInspector) onCloseInspector();
-                            onOpenSearch && onOpenSearch();
-                        }}
-                        title="Search Components (Ctrl+F)"
+                        type="button"
+                        className="top-icon-btn share-btn"
+                        onClick={onOpenShare}
+                        title="Share Circuit & Generate Copy & Tinker Link"
                     >
-                        <i className="ri-search-line"></i>
-                        <span>Search</span>
-                        <span className="search-kbd-chip">Ctrl F</span>
+                        <i className="ri-share-forward-line"></i>
                     </button>
 
-                    <div className="top-divider"></div>
-
-                    {/* Modes Pill: Theme Switcher & Schematic Mode */}
-                    <div className="modes-pill">
-                        {/* Quick Theme Toggle */}
+                    {/* Fork / Copy & Tinker Button (when in shared view) */}
+                    {isSharedView && (
                         <button 
-                            className="mode-btn theme-btn"
-                            onClick={toggleTheme}
-                            title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                            type="button"
+                            className="copy-tinker-top-btn"
+                            onClick={onForkProject}
+                            title="Copy and Tinker: Fork this circuit into your personal workspace"
                         >
-                            <i className={isDark ? "ri-sun-line" : "ri-moon-line"}></i>
+                            <i className="ri-file-copy-2-line"></i>
+                            <span>Copy and Tinker</span>
                         </button>
+                    )}
 
-                        <div className="mode-sub-divider"></div>
-
-                        {/* View Mode: Simulation vs Schematic */}
-                        <button 
-                            className={`mode-btn view-btn ${effectiveViewMode === "simulation" ? "active" : ""}`}
-                            onClick={handleToggleViewMode}
-                            title={effectiveViewMode === "simulation" ? "Switch to Schematic View" : "Switch to Circuit Simulation"}
-                        >
-                            <i className={effectiveViewMode === "simulation" ? "ri-cpu-line" : "ri-git-branch-line"}></i>
-                            <span className="mode-label">{effectiveViewMode === "simulation" ? "Circuit" : "Schematic"}</span>
-                        </button>
-                    </div>
+                    {/* Active Classroom Assignment Turn-In Pill */}
+                    {activeClassSession && (
+                        <div className="class-session-top-pill">
+                            <div className="class-session-meta">
+                                <i className="ri-graduation-cap-fill"></i>
+                                <span className="class-session-title">{activeClassSession.activityTitle}</span>
+                            </div>
+                            <button
+                                type="button"
+                                className="class-turn-in-btn"
+                                onClick={onSubmitClassWork}
+                                title="Submit circuit assignment to your educator"
+                            >
+                                <i className="ri-check-line"></i>
+                                <span>Turn In</span>
+                            </button>
+                        </div>
+                    )}
 
                     <div className="top-divider"></div>
 
                     {/* Code Bar */}
                     <button 
+                        type="button"
                         className={`code-pill-btn ${isCodeOpen ? "active" : ""}`} 
                         onClick={onToggleCodeEditor}
-                        title="Toggle Embedded C++ Firmware Editor"
+                        title="Toggle Embedded Firmware Editor (Blocks + C++)"
                     >
                         <i className="ri-code-s-slash-line"></i>
                         <span>Code</span>
                         <span className="code-badge">C++</span>
                     </button>
+
+                    {/* Virtual IoT & Network Studio Pill */}
+                    <button 
+                        type="button"
+                        className={`code-pill-btn iot-pill-btn ${isIotDashboardOpen ? "active" : ""}`} 
+                        onClick={onOpenIotDashboard}
+                        title="Toggle Virtual IoT & Network Studio (WiFi, WebServer, MQTT Cloud)"
+                    >
+                        <i className="ri-wifi-line"></i>
+                        <span>IoT Cloud</span>
+                        <span className="code-badge cyan">NET</span>
+                    </button>
+
+                    <div className="top-divider"></div>
+
+                    {/* Quick Theme Toggle (Icon Only) */}
+                    <button 
+                        type="button"
+                        className="top-icon-btn theme-btn"
+                        onClick={toggleTheme}
+                        title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                    >
+                        <i className={isDark ? "ri-sun-line" : "ri-moon-line"}></i>
+                    </button>
                 </div>
+            </div>
+
+            {/* ============================================================
+                DEDICATED TOP-RIGHT VIEW SWITCHER BAR (CIRCUIT VS SCHEMATIC)
+                Ultra-compact, independent floating bar that does not affect workspace
+            ============================================================ */}
+            <div className={`dedicated-top-right-view-bar ${isHidden ? "hidden-by-modal" : ""}`}>
+                <button 
+                    type="button"
+                    className={`view-segment-btn ${effectiveViewMode === "simulation" ? "active" : ""}`}
+                    onClick={() => {
+                        if (onChangeViewMode) onChangeViewMode("simulation");
+                        else setInternalViewMode("simulation");
+                    }}
+                    title="Interactive Circuit Simulation Canvas"
+                >
+                    <i className="ri-cpu-line"></i>
+                    <span>Circuit</span>
+                </button>
+                <button 
+                    type="button"
+                    className={`view-segment-btn ${effectiveViewMode === "schematic" ? "active" : ""}`}
+                    onClick={() => {
+                        if (onChangeViewMode) onChangeViewMode("schematic");
+                        else setInternalViewMode("schematic");
+                    }}
+                    title="Standardized Schematic CAD Diagram"
+                >
+                    <i className="ri-git-branch-line"></i>
+                    <span>Schematic</span>
+                </button>
             </div>
 
             {/* ============================================================
@@ -2114,15 +2404,22 @@ function TopFloatingBar({
                 {showInspector && (
                     <motion.div 
                         key={selectedComponent?.id ? `comp-${selectedComponent.id}` : (isWireMode ? "wire-mode" : "wire-sel")}
-                        className="context-property-bar compact-two-row-bar"
+                        className={`context-property-bar compact-two-row-bar ${isJoystickDragging ? "joystick-focused-mode" : ""} ${isTallComponent && !isBarExpanded ? "is-collapsed" : ""}`}
                         initial={{ opacity: 0, y: -6, scale: 0.97 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -6, scale: 0.97 }}
                         transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                     >
                         {selectedComponent ? (
-                            <div className="inspector-two-rows">
-                                {/* ROW 1: Component Type Badge, Editable Name Box, and Quick Actions */}
+                            <div 
+                                className={`inspector-two-rows ${isTallComponent && !isBarExpanded ? "is-clickable-expand" : ""}`}
+                                onClick={() => {
+                                    if (isTallComponent && !isBarExpanded) {
+                                        setIsBarExpanded(true);
+                                    }
+                                }}
+                            >
+                                {/* ROW 1: Component Type Badge, Editable Name Box, Quick Actions, and Dropdown Toggle */}
                                 <div className="inspector-row-top">
                                     <div className="inspector-type-badge">
                                         <i className={COMPONENT_META[selectedComponent.type]?.icon || "ri-cpu-line"}></i>
@@ -2202,88 +2499,112 @@ function TopFloatingBar({
                                                 <i className="ri-delete-bin-line"></i>
                                             </button>
                                         )}
+
+                                        {/* Dropdown chevron toggle for motors & tall components */}
+                                        {isTallComponent && (
+                                            <button
+                                                type="button"
+                                                className={`inspector-expand-toggle-btn ${isBarExpanded ? "expanded" : ""}`}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setIsBarExpanded(prev => !prev);
+                                                }}
+                                                title={isBarExpanded ? "Collapse component controls" : "Expand component controls (Click or Dropdown)"}
+                                            >
+                                                <i className={isBarExpanded ? "ri-arrow-up-s-line" : "ri-arrow-down-s-line"} />
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
 
-                                {/* ROW 2: Values & Properties with Manual Writing, Value Dropdowns & Unit Dropdowns */}
-                                <div className="inspector-row-bottom">
-                                    {/* Resistor */}
-                                    {selectedComponent.type === "resistor" && (
-                                        <ResistorValueControl 
-                                            component={selectedComponent} 
-                                            onUpdate={onUpdateComponent} 
-                                        />
-                                    )}
+                                {/* ROW 2: Values & Properties with Smooth Collapse/Expand for Motors & Tall components */}
+                                <AnimatePresence initial={false}>
+                                    {(!isTallComponent || isBarExpanded) && (
+                                        <motion.div 
+                                            className="inspector-row-bottom"
+                                            initial={isTallComponent ? { opacity: 0, height: 0, overflow: "hidden" } : false}
+                                            animate={{ opacity: 1, height: "auto", overflow: "visible" }}
+                                            exit={{ opacity: 0, height: 0, overflow: "hidden" }}
+                                            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                                        >
+                                            {/* Resistor */}
+                                            {selectedComponent.type === "resistor" && (
+                                                <ResistorValueControl 
+                                                    component={selectedComponent} 
+                                                    onUpdate={onUpdateComponent} 
+                                                />
+                                            )}
 
-                                    {/* Capacitor */}
-                                    {selectedComponent.type === "capacitor-ceramic" && (
-                                        <CapacitorValueControl 
-                                            component={selectedComponent} 
-                                            onUpdate={onUpdateComponent} 
-                                        />
-                                    )}
+                                            {/* Capacitor */}
+                                            {selectedComponent.type === "capacitor-ceramic" && (
+                                                <CapacitorValueControl 
+                                                    component={selectedComponent} 
+                                                    onUpdate={onUpdateComponent} 
+                                                />
+                                            )}
 
-                                    {/* Electrolytic Capacitor */}
-                                    {selectedComponent.type === "capacitor-electrolytic" && (
-                                        <ElectrolyticCapValueControl 
-                                            component={selectedComponent} 
-                                            onUpdate={onUpdateComponent} 
-                                        />
-                                    )}
+                                            {/* Electrolytic Capacitor */}
+                                            {selectedComponent.type === "capacitor-electrolytic" && (
+                                                <ElectrolyticCapValueControl 
+                                                    component={selectedComponent} 
+                                                    onUpdate={onUpdateComponent} 
+                                                />
+                                            )}
 
-                                    {/* Transistors & MOSFETs */}
-                                    {(selectedComponent.type === "transistor" || 
-                                      selectedComponent.type === "transistor-npn" || 
-                                      selectedComponent.type === "transistor-pnp" || 
-                                      selectedComponent.type === "mosfet-n" || 
-                                      selectedComponent.type === "mosfet-p" ||
-                                      selectedComponent.type?.includes("transistor") ||
-                                      selectedComponent.type?.includes("mosfet")) && (
-                                        <TransistorValueControl 
-                                            component={selectedComponent} 
-                                            onUpdate={onUpdateComponent} 
-                                        />
-                                    )}
+                                            {/* Transistors & MOSFETs */}
+                                            {(selectedComponent.type === "transistor" || 
+                                              selectedComponent.type === "transistor-npn" || 
+                                              selectedComponent.type === "transistor-pnp" || 
+                                              selectedComponent.type === "mosfet-n" || 
+                                              selectedComponent.type === "mosfet-p" ||
+                                              selectedComponent.type?.includes("transistor") ||
+                                              selectedComponent.type?.includes("mosfet")) && (
+                                                <TransistorValueControl 
+                                                    component={selectedComponent} 
+                                                    onUpdate={onUpdateComponent} 
+                                                />
+                                            )}
 
-                                    {/* 9V Battery */}
-                                    {selectedComponent.type === "battery-9v" && (
-                                        <BatteryValueControl 
-                                            component={selectedComponent} 
-                                            onUpdate={onUpdateComponent} 
-                                        />
-                                    )}
+                                            {/* 9V Battery */}
+                                            {selectedComponent.type === "battery-9v" && (
+                                                <BatteryValueControl 
+                                                    component={selectedComponent} 
+                                                    onUpdate={onUpdateComponent} 
+                                                />
+                                            )}
 
-                                    {/* AA & AAA Battery Pack */}
-                                    {(selectedComponent.type === "battery-aa" || selectedComponent.type === "battery-aaa") && (
-                                        <AaBatteryValueControl 
-                                            component={selectedComponent} 
-                                            onUpdate={onUpdateComponent} 
-                                        />
-                                    )}
+                                            {/* AA & AAA Battery Pack */}
+                                            {(selectedComponent.type === "battery-aa" || selectedComponent.type === "battery-aaa") && (
+                                                <AaBatteryValueControl 
+                                                    component={selectedComponent} 
+                                                    onUpdate={onUpdateComponent} 
+                                                />
+                                            )}
 
-                                    {/* Coin Cell (CR2032) */}
-                                    {selectedComponent.type === "battery-coin" && (
-                                        <div className="inspector-simple-badge-row">
-                                            <i className="ri-copper-coin-line"></i>
-                                            <span>3.0V Lithium Coin Cell (CR2032)</span>
-                                        </div>
-                                    )}
+                                            {/* Coin Cell (CR2032) */}
+                                            {selectedComponent.type === "battery-coin" && (
+                                                <div className="inspector-simple-badge-row">
+                                                    <i className="ri-copper-coin-line"></i>
+                                                    <span>3.0V Lithium Coin Cell (CR2032)</span>
+                                                </div>
+                                            )}
 
-                                    {/* LCD Screen (16x2 and 20x4) */}
-                                    {(selectedComponent.type === "lcd-1602" || selectedComponent.type === "lcd-2004" || selectedComponent.type?.startsWith("lcd")) && (
-                                        <LcdValueControl 
-                                            component={selectedComponent} 
-                                            onUpdate={onUpdateComponent} 
-                                        />
-                                    )}
+                                            {/* LCD Screen (16x2 and 20x4) */}
+                                            {(selectedComponent.type === "lcd-1602" || selectedComponent.type === "lcd-2004" || selectedComponent.type?.startsWith("lcd")) && (
+                                                <LcdValueControl 
+                                                    component={selectedComponent} 
+                                                    onUpdate={onUpdateComponent} 
+                                                />
+                                            )}
 
-                                    {/* DC Motor & Yellow Geared Motor */}
-                                    {(selectedComponent.type === "motor-dc" || selectedComponent.type === "motor-geared") && (
-                                        <MotorValueControl 
-                                            component={selectedComponent}
-                                            onUpdate={onUpdateComponent}
-                                        />
-                                    )}
+                                            {/* DC Motor & Yellow Geared Motor */}
+                                            {(selectedComponent.type === "motor-dc" || selectedComponent.type === "motor-geared") && (
+                                                <MotorValueControl 
+                                                    component={selectedComponent}
+                                                    onUpdate={onUpdateComponent}
+                                                    onJoystickDragChange={setIsJoystickDragging}
+                                                />
+                                            )}
 
                                     {/* Micro Servo SG90 */}
                                     {selectedComponent.type === "servo-sg90" && (
@@ -2333,7 +2654,27 @@ function TopFloatingBar({
                                         />
                                     )}
 
+                                    {/* L298N Dual Motor Driver Module */}
+                                    {selectedComponent.type === "module-l298n" && (
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                            <div className="inspector-label-inline" style={{ fontSize: 11, color: "#94a3b8" }}>5V Jumper:</div>
+                                            <button
+                                                className={`motor-mode-btn ${selectedComponent.jumper5v !== false ? "active" : ""}`}
+                                                onClick={() => onUpdateComponent({ jumper5v: selectedComponent.jumper5v === false })}
+                                                style={{ padding: "2px 8px", fontSize: 11 }}
+                                            >
+                                                {selectedComponent.jumper5v !== false ? "Enabled (+5V Out)" : "Disabled (External 5V)"}
+                                            </button>
+                                        </div>
+                                    )}
 
+                                    {/* L293D Arduino Motor Shield */}
+                                    {selectedComponent.type === "shield-l293d" && (
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                            <div className="inspector-label-inline" style={{ fontSize: 11, color: "#94a3b8" }}>Channels:</div>
+                                            <span style={{ fontSize: 11, color: "#38bdf8", fontFamily: "monospace" }}>M1, M2, M3, M4 (4 DC / 2 Stepper + 2 Servos)</span>
+                                        </div>
+                                    )}
 
                                     {/* Logic Gates (DIP-14) */}
                                     {selectedComponent.type?.startsWith("ic-") && (
@@ -2484,7 +2825,9 @@ function TopFloatingBar({
                                             </button>
                                         </div>
                                     )}
-                                </div>
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
                             </div>
                         ) : (
                             /* WIRE PROPERTIES: 2 Rows */

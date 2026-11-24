@@ -42,6 +42,38 @@
     opacity: 0.45;
 }
 
+/* Tinkercad Radiant Wire Hover / Selection Halo */
+.wire-hover-halo {
+    pointer-events: none;
+    filter: drop-shadow(0 0 6px currentColor);
+    animation: wireHaloPulse 2s ease-in-out infinite alternate;
+}
+
+@keyframes wireHaloPulse {
+    from {
+        opacity: 0.28;
+    }
+    to {
+        opacity: 0.52;
+    }
+}
+
+.wire-inspection-badge {
+    pointer-events: none;
+    animation: wireBadgePop 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes wireBadgePop {
+    from {
+        opacity: 0;
+        transform: translate(0, 4px) scale(0.92);
+    }
+    to {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+    }
+}
+
 /* Selected Wire */
 .wire-group.selected .wire-core {
     stroke: #FF8A00;

@@ -1,5 +1,6 @@
 import "./BottomConsole.css";
 import { useState, useRef, useEffect, useMemo } from "react";
+import { copyTextToClipboard } from "../../../utils/clipboard";
 
 function formatLogMessage(text) {
     if (!text || typeof text !== "string") return text;
@@ -27,14 +28,37 @@ function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isO
     const [filterCategory, setFilterCategory] = useState("all");
     const [searchFilter, setSearchFilter] = useState("");
     const [autoScroll, setAutoScroll] = useState(true);
+    const [isCopied, setIsCopied] = useState(false);
+    const [copyFeedback, setCopyFeedback] = useState("");
     const logContainerRef = useRef(null);
 
-    // Sync with external isOpen prop (e.g. from Code Editor "Serial Monitor" button)
-    useEffect(() => {
-        if (typeof isOpen === "boolean") {
-            setIsCollapsed(!isOpen);
+    const handleCopyLogs = async () => {
+        if (!displayLogs || displayLogs.length === 0) return;
+        const textToCopy = displayLogs
+            .map(l => {
+                const time = l.time ? `[${l.time}] ` : "";
+                const badge = l.type ? `[${l.type.toUpperCase()}] ` : "";
+                return `${time}${badge}${l.text || ""}`;
+            })
+            .join("\n");
+
+        const ok = await copyTextToClipboard(textToCopy);
+        if (ok) {
+            setIsCopied(true);
+            setCopyFeedback("Copied to clipboard!");
+            setTimeout(() => {
+                setIsCopied(false);
+                setCopyFeedback("");
+            }, 1800);
         }
-    }, [isOpen]);
+    };
+
+    // Sync with external isOpen prop
+    const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+    if (typeof isOpen === "boolean" && isOpen !== prevIsOpen) {
+        setPrevIsOpen(isOpen);
+        setIsCollapsed(!isOpen);
+    }
 
     // Auto-scroll when new logs arrive
     useEffect(() => {
@@ -66,7 +90,11 @@ function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isO
         <div className={`bottom-console ${isCollapsed ? "collapsed" : ""}`}>
             <div 
                 className="console-header" 
-                onClick={() => setIsCollapsed(!isCollapsed)}
+                onClick={() => {
+                    const next = !isCollapsed;
+                    setIsCollapsed(next);
+                    onToggleOpen?.(!next);
+                }}
                 title={isCollapsed ? "Expand Console & Serial Monitor" : "Collapse Console"}
             >
                 <div className="console-title">
@@ -119,6 +147,24 @@ function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isO
                             >
                                 Alerts
                             </button>
+                            <input
+                                type="text"
+                                className="console-filter-input"
+                                placeholder="Filter..."
+                                value={searchFilter}
+                                onChange={(e) => setSearchFilter(e.target.value)}
+                                style={{
+                                    height: "22px",
+                                    fontSize: "11px",
+                                    background: "rgba(0,0,0,0.3)",
+                                    border: "1px solid rgba(255,255,255,0.1)",
+                                    borderRadius: "4px",
+                                    padding: "0 6px",
+                                    color: "#e2e8f0",
+                                    width: "80px",
+                                    outline: "none"
+                                }}
+                            />
                         </div>
                     )}
 
@@ -133,6 +179,20 @@ function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isO
                             }}
                         >
                             <i className="ri-arrow-down-double-line"></i>
+                        </button>
+                    )}
+
+                    {!isCollapsed && (
+                        <button 
+                            type="button" 
+                            title={copyFeedback || "Copy Console & Serial Logs to Clipboard"}
+                            className={`console-icon-btn ${isCopied ? "active-tool copy-success" : ""}`}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                handleCopyLogs();
+                            }}
+                        >
+                            <i className={isCopied ? "ri-check-line" : "ri-file-copy-line"}></i>
                         </button>
                     )}
 

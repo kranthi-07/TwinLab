@@ -54,26 +54,17 @@
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     border-radius: var(--radius-md, 18px);
     position: relative;
     box-sizing: border-box;
     scroll-behavior: smooth;
 }
 
-/* Custom Scrollbar for Page */
+/* Hidden Scrollbar for Page */
 .page::-webkit-scrollbar {
-    width: 6px;
-}
-
-.page::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.page::-webkit-scrollbar-thumb {
-    background: var(--border, rgba(255, 255, 255, 0.1));
-    border-radius: 999px;
-}
-
-.page::-webkit-scrollbar-thumb:hover {
-    background: var(--primary, #ff8a00);
+    display: none;
+    width: 0;
+    height: 0;
 }

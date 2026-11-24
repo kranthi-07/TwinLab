@@ -5,6 +5,7 @@ import SmallComponent from "../components/SmallComponent";
 import Multimeter from "../components/Multimeter";
 import McuBoard, { ARDUINO_PINS, ARDUINO_MEGA_PINS, ARDUINO_NANO_PINS, ESP32_PINS, RPI_PICO_PINS } from "../components/McuBoard";
 import WireLayer from "../components/WireLayer";
+import { ComponentArt } from "../../common/ComponentArt";
 import { ECE_MOTIVATIONAL_QUOTES } from "../../../data/motivationalQuotes";
 import { getComponentTerminalPoints } from "../../../utils/componentGeometry";
 
@@ -341,7 +342,7 @@ function Canvas({
     const activeQuote = ECE_MOTIVATIONAL_QUOTES[quoteIndex] || ECE_MOTIVATIONAL_QUOTES[0];
 
     const cycleQuote = (e) => {
-        e.stopPropagation();
+        if (e) e.stopPropagation();
         setQuoteIndex((prev) => (prev + 1) % ECE_MOTIVATIONAL_QUOTES.length);
     };
 
@@ -448,6 +449,18 @@ function Canvas({
             e.stopPropagation();
 
             const { worldX, worldY } = screenToWorld(e.clientX, e.clientY);
+
+            if (placingComponent?.isStarter) {
+                onCommitPlacingComponent && onCommitPlacingComponent({
+                    ...placingComponent,
+                    x: Math.round(worldX / 16) * 16,
+                    y: Math.round(worldY / 16) * 16,
+                    rotation: 0
+                });
+                setPlacingPos(null);
+                return;
+            }
+
             const bbs = (componentsRef.current || []).filter(c => c.type?.startsWith("breadboard"));
             const otherComps = (componentsRef.current || []).filter(c => !c.type?.startsWith("breadboard"));
             const { x: targetX, y: targetY, targetBB } = getSmartComponentPlacementPos(
@@ -630,20 +643,20 @@ function Canvas({
     const rafIdRef = useRef(null);
     const pendingViewportRef = useRef(null);
 
+    const scheduleViewportCommit = useCallback(() => {
+        if (rafIdRef.current) return;
+        rafIdRef.current = requestAnimationFrame(() => {
+            rafIdRef.current = null;
+            if (pendingViewportRef.current) {
+                onUpdateViewportRef.current && onUpdateViewportRef.current(pendingViewportRef.current);
+                pendingViewportRef.current = null;
+            }
+        });
+    }, []);
+
     useEffect(() => {
         const canvasEl = canvasRef.current;
         if (!canvasEl) return;
-
-        const scheduleViewportCommit = () => {
-            if (rafIdRef.current) return;
-            rafIdRef.current = requestAnimationFrame(() => {
-                rafIdRef.current = null;
-                if (pendingViewportRef.current) {
-                    onUpdateViewportRef.current && onUpdateViewportRef.current(pendingViewportRef.current);
-                    pendingViewportRef.current = null;
-                }
-            });
-        };
 
         const handleWheel = (e) => {
             e.preventDefault();
@@ -1440,57 +1453,6 @@ function Canvas({
                     screenToWorld={screenToWorld}
                 />
 
-                {/* Drop Target Indicator on hover */}
-                {isDragOver && (
-                    <div className="drop-target-hint">
-                        <i className="ri-add-circle-line"></i>
-                        <span>Drop to Place Component</span>
-                    </div>
-                )}
-
-                {/* Wire Mode Guidance banner */}
-                {isWireMode && !activeWire && (
-                    <div className="wire-mode-guide">
-                        <i className="ri-route-line"></i>
-                        <span>Wire Tool: Click any point to start routing wire (Snaps to points)</span>
-                    </div>
-                )}
-
-                {activeWire && (
-                    <div className="wire-mode-guide active">
-                        <i className="ri-pin-distance-line"></i>
-                        <span>Click to add waypoint • Click terminal or hole to connect • Esc to cancel</span>
-                    </div>
-                )}
-
-                {/* Inspiring ECE Motivational Quote for Empty Workspace */}
-                {components.length === 0 && !isDragOver && (
-                    <div className="canvas-quote-card" onClick={(e) => e.stopPropagation()}>
-                        <div className="quote-top">
-                            <div className="quote-icon">
-                                <i className="ri-flashlight-line"></i>
-                            </div>
-                            <span className="quote-tag">{activeQuote.tag}</span>
-                            <button 
-                                type="button"
-                                className="quote-cycle-btn" 
-                                onClick={cycleQuote}
-                                title="Another inspiring quote"
-                            >
-                                <i className="ri-refresh-line"></i>
-                            </button>
-                        </div>
-
-                        <blockquote className="quote-text">
-                            "{activeQuote.quote}"
-                        </blockquote>
-
-                        <div className="quote-footer">
-                            <span className="quote-author">— {activeQuote.author}</span>
-                        </div>
-                    </div>
-                )}
-
                 {/* Render Placed Components: Breadboards always at z-index 5/8 (beneath small components) */}
                 {(() => {
                     const isCompSelected = (id) => {
@@ -1681,7 +1643,7 @@ function Canvas({
                                     (comp.type === "motor-dc" || comp.type === "motor-geared" || comp.type === "motor-bo") ? simulationResult?.motorStates?.[comp.id] :
                                     comp.type?.startsWith("lcd") ? simulationResult?.lcdStates?.[comp.id] :
                                     (comp.type === "sensor-pir" || comp.type === "sensor-ultrasonic") ? simulationResult?.sensorStates?.[comp.id] :
-                                    comp.type?.startsWith("ic-") ? simulationResult?.icStates?.[comp.id] :
+                                    (comp.type?.startsWith("ic-") || comp.type === "module-l298n" || comp.type === "shield-l293d") ? simulationResult?.icStates?.[comp.id] :
                                     comp.type === "servo-sg90" ? simulationResult?.servoStates?.[comp.id] :
                                     simulationResult?.ledStates?.[comp.id]
                                 }
@@ -1720,15 +1682,36 @@ function Canvas({
                             position: "absolute",
                             left: `${placingPos.x}px`,
                             top: `${placingPos.y}px`,
-                            transform: `rotate(${placingRotation}deg)`,
-                            transformOrigin: "0 0",
+                            transform: placingComponent.isStarter 
+                                ? "translate(-50%, -50%)" 
+                                : `rotate(${placingRotation}deg)`,
+                            transformOrigin: placingComponent.isStarter ? "center center" : "0 0",
                             pointerEvents: "none",
                             zIndex: 85,
-                            opacity: 0.9,
-                            filter: "drop-shadow(0 0 16px rgba(255, 138, 0, 0.8))"
+                            opacity: 0.95,
+                            filter: placingComponent.isStarter
+                                ? "drop-shadow(0 12px 32px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 16px rgba(245, 158, 11, 0.4))"
+                                : "drop-shadow(0 0 16px rgba(255, 138, 0, 0.8))"
                         }}
                     >
                         {(() => {
+                            if (placingComponent.isStarter) {
+                                return (
+                                    <div className="starter-ghost-box">
+                                        <div className="starter-ghost-inner">
+                                            <ComponentArt 
+                                                type={placingComponent.starterType || placingComponent.type} 
+                                                className="starter-ghost-art" 
+                                            />
+                                        </div>
+                                        <div className="starter-ghost-pill">
+                                            <span className="starter-ghost-name">⚡ {placingComponent.name}</span>
+                                            <span className="starter-ghost-hint">Click canvas to drop</span>
+                                        </div>
+                                    </div>
+                                );
+                            }
+
                             const isBoard = placingComponent.category === "boards" || 
                                             placingComponent.type?.startsWith("arduino") || 
                                             placingComponent.type?.startsWith("esp") || 
@@ -1836,12 +1819,64 @@ function Canvas({
                 )}
             </div>
 
+            {/* SCREEN-SPACE UI OVERLAYS (Always perfectly centered, unaffected by pan or zoom) */}
+
+            {/* Drop Target Indicator on hover */}
+            {isDragOver && (
+                <div className="drop-target-hint">
+                    <i className="ri-add-circle-line"></i>
+                    <span>Drop to Place Component</span>
+                </div>
+            )}
+
+            {/* Wire Mode Guidance banner */}
+            {isWireMode && !activeWire && (
+                <div className="wire-mode-guide">
+                    <i className="ri-route-line"></i>
+                    <span>Wire Tool: Click any point to start routing wire (Snaps to points)</span>
+                </div>
+            )}
+
+            {activeWire && (
+                <div className="wire-mode-guide active">
+                    <i className="ri-pin-distance-line"></i>
+                    <span>Click to add waypoint • Click terminal or hole to connect • Esc to cancel</span>
+                </div>
+            )}
+
+            {/* Simple & Minimal Blank Canvas Quote (Always in the exact visual center of canvas) */}
+            {components.length === 0 && !isDragOver && !placingComponent && (
+                <div 
+                    className="canvas-simple-quote" 
+                    onClick={cycleQuote}
+                    title="Click to view another quote"
+                >
+                    <p className="simple-quote-text">
+                        &ldquo;{activeQuote.quote}&rdquo;
+                    </p>
+                    <div className="simple-quote-meta">
+                        <span className="simple-quote-author">— {activeQuote.author}</span>
+                        <button 
+                            type="button" 
+                            className="simple-quote-refresh-btn" 
+                            onClick={cycleQuote}
+                            title="Next quote"
+                        >
+                            <i className="ri-refresh-line"></i>
+                        </button>
+                    </div>
+                    <span className="simple-quote-hint">Pick or drag components from the left bar to begin</span>
+                </div>
+            )}
+
             {/* Top HUD Guidance pill when moving/placing a component */}
             {placingComponent && (
                 <div className="placing-hud-pill">
-                    <i className="ri-drag-move-line"></i>
-                    <span>Moving <strong>{placingComponent.designator || placingComponent.name}</strong></span>
-                    <span className="hud-tip">• Click canvas to place • <strong>[R]</strong> Rotate ({placingRotation}°) • <strong>[Esc]</strong> Cancel</span>
+                    <i className={placingComponent.isStarter ? "ri-rocket-2-line" : "ri-drag-move-line"}></i>
+                    <span>{placingComponent.isStarter ? "Positioning Starter Kit:" : "Moving"} <strong>{placingComponent.name || placingComponent.designator}</strong></span>
+                    <span className="hud-tip">
+                        • Click canvas to place {placingComponent.isStarter ? "" : `• [R] Rotate (${placingRotation}°)`} • <strong>[Esc]</strong> Cancel
+                    </span>
                 </div>
             )}
         </section>

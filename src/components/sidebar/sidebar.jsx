@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import "./sidebar.css";
 
@@ -6,9 +6,9 @@ const MENU_ITEMS = [
     {
         id: "Dashboard",
         icon: "ri-home-5-line",
-        title: "Cockpit",
-        desc: "Overview & Real-time Twins",
-        badge: "LIVE",
+        title: "Home",
+        desc: "Dashboard & Circuits",
+        badge: "HOME",
         shortcut: "1",
         color: "#ff8a00"
     },
@@ -16,16 +16,16 @@ const MENU_ITEMS = [
         id: "Workspace",
         icon: "ri-cpu-line",
         title: "Workspace",
-        desc: "Full Simulation Canvas",
-        badge: "SPICE",
+        desc: "Circuit Builder & Simulator",
+        badge: "BUILD",
         shortcut: "2",
         color: "#00f0ff"
     },
     {
         id: "Components",
         icon: "ri-apps-2-line",
-        title: "Silicon",
-        desc: "50+ ICs, Sensors & Gates",
+        title: "Components",
+        desc: "50+ Sensors, ICs & Parts",
         badge: "50+",
         shortcut: "3",
         color: "#10b981"
@@ -33,19 +33,28 @@ const MENU_ITEMS = [
     {
         id: "Learn",
         icon: "ri-book-open-line",
-        title: "Guides",
-        desc: "Pinouts & Logic Tutorials",
-        badge: "DOCS",
+        title: "Learn",
+        desc: "Tutorials & Mystery Lab",
+        badge: "LEARN",
         shortcut: "4",
         color: "#a855f7"
     },
     {
+        id: "Classrooms",
+        icon: "ri-graduation-cap-line",
+        title: "Classrooms",
+        desc: "Classes & Teacher Labs",
+        badge: "EDU",
+        shortcut: "5",
+        color: "#ec4899"
+    },
+    {
         id: "Settings",
         icon: "ri-settings-3-line",
-        title: "System",
-        desc: "Themes & Engine Latency",
+        title: "Settings",
+        desc: "Themes & Preferences",
         badge: "CFG",
-        shortcut: "5",
+        shortcut: "6",
         color: "#94a3b8"
     }
 ];

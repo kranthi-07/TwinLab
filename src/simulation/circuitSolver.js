@@ -1370,7 +1370,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
     // 3e. Add Powered PIR Sensors with Active Motion as 3.3V Logic Output Sources
     components.forEach((c) => {
         if (c.type === "sensor-pir") {
-            let isPirActive = false;
+            let isPirActive;
             if (c.pirBallX != null && c.pirBallY != null) {
                 const rM = c.rangeM != null ? c.rangeM : 5;
                 const pirRangeR = 60 + rM * 35;
@@ -1728,7 +1728,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             const vccRoot = dsu.find(vccNode);
             const gndRoot = dsu.find(gndNode);
 
-            let gates = [];
+            let gates;
             if (icCode.includes("74HC08") || icType.includes("74hc08")) {
                 // Quad 2-Input AND Gate
                 gates = [
@@ -1857,6 +1857,438 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         });
     }
 
+    // 3b. Solve Motor Driver Modules (L298N Dual H-Bridge & L293D Motor Shield)
+    const motorDriverModules = components.filter(c => c.type === "module-l298n" || c.type === "shield-l293d");
+    motorDriverModules.forEach(c => {
+        const rotRad = ((c.rotation || 0) * Math.PI) / 180;
+        const cos = Math.cos(rotRad);
+        const sin = Math.sin(rotRad);
+
+        if (c.type === "module-l298n") {
+            const getPt = (lx, ly) => ({
+                x: Math.round(c.x + lx * cos - ly * sin),
+                y: Math.round(c.y + lx * sin + ly * cos)
+            });
+
+            const pOut1 = getPt(68, 8);
+            const pOut2 = getPt(96, 8);
+            const pOut3 = getPt(68, 152);
+            const pOut4 = getPt(96, 152);
+            const p12v = getPt(8, 50);
+            const pGnd = getPt(8, 78);
+            const p5v = getPt(8, 106);
+            const pEna = getPt(14, 150);
+            const pIn1 = getPt(24, 150);
+            const pIn2 = getPt(34, 150);
+            const pIn3 = getPt(44, 150);
+            const pIn4 = getPt(54, 150);
+            const pEnb = getPt(64, 150);
+
+            const nodeOut1 = getElectricalNode(pOut1.x, pOut1.y);
+            const nodeOut2 = getElectricalNode(pOut2.x, pOut2.y);
+            const nodeOut3 = getElectricalNode(pOut3.x, pOut3.y);
+            const nodeOut4 = getElectricalNode(pOut4.x, pOut4.y);
+            const node12v = getElectricalNode(p12v.x, p12v.y);
+            const nodeGnd = getElectricalNode(pGnd.x, pGnd.y);
+            const node5v = getElectricalNode(p5v.x, p5v.y);
+            const nodeEna = getElectricalNode(pEna.x, pEna.y);
+            const nodeIn1 = getElectricalNode(pIn1.x, pIn1.y);
+            const nodeIn2 = getElectricalNode(pIn2.x, pIn2.y);
+            const nodeIn3 = getElectricalNode(pIn3.x, pIn3.y);
+            const nodeIn4 = getElectricalNode(pIn4.x, pIn4.y);
+            const nodeEnb = getElectricalNode(pEnb.x, pEnb.y);
+
+            const allTerminals = [
+                { pt: pOut1, node: nodeOut1 },
+                { pt: pOut2, node: nodeOut2 },
+                { pt: pOut3, node: nodeOut3 },
+                { pt: pOut4, node: nodeOut4 },
+                { pt: p12v, node: node12v },
+                { pt: pGnd, node: nodeGnd },
+                { pt: p5v, node: node5v },
+                { pt: pEna, node: nodeEna },
+                { pt: pIn1, node: nodeIn1 },
+                { pt: pIn2, node: nodeIn2 },
+                { pt: pIn3, node: nodeIn3 },
+                { pt: pIn4, node: nodeIn4 },
+                { pt: pEnb, node: nodeEnb },
+                // Aliases for alternate layouts
+                { pt: getPt(68, 0), node: nodeOut1 },
+                { pt: getPt(96, 0), node: nodeOut2 },
+                { pt: getPt(68, 160), node: nodeOut3 },
+                { pt: getPt(96, 160), node: nodeOut4 },
+                { pt: getPt(0, 50), node: node12v },
+                { pt: getPt(0, 78), node: nodeGnd },
+                { pt: getPt(0, 106), node: node5v },
+                { pt: getPt(0, 48), node: nodeOut1 },
+                { pt: getPt(0, 80), node: nodeOut2 },
+                { pt: getPt(160, 48), node: nodeOut3 },
+                { pt: getPt(160, 80), node: nodeOut4 },
+                { pt: getPt(20, 160), node: node12v },
+                { pt: getPt(44, 160), node: nodeGnd },
+                { pt: getPt(68, 160), node: node5v },
+                { pt: getPt(96, 160), node: nodeEna },
+                { pt: getPt(110, 160), node: nodeIn1 },
+                { pt: getPt(124, 160), node: nodeIn2 },
+                { pt: getPt(138, 160), node: nodeIn3 },
+                { pt: getPt(152, 160), node: nodeIn4 },
+                { pt: getPt(166, 160), node: nodeEnb }
+            ];
+
+            wires.forEach(w => {
+                if (!w.points || w.points.length < 2) return;
+                [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                    let best = null;
+                    let minD = 20;
+                    allTerminals.forEach(t => {
+                        const d = Math.hypot(p.x - t.pt.x, p.y - t.pt.y);
+                        if (d <= minD) {
+                            minD = d;
+                            best = t;
+                        }
+                    });
+                    if (best) {
+                        dsu.union(getElectricalNode(p.x, p.y), best.node);
+                    }
+                });
+            });
+
+            const rGnd = dsu.find(nodeGnd);
+            const r12v = dsu.find(node12v);
+            const r5v = dsu.find(node5v);
+
+            let vMotor = 0;
+            let isPowered = false;
+            let powerSource = null;
+
+            if (r12v !== rGnd) {
+                const pwr = findActivePowerSourceForLoad(r12v, rGnd);
+                if (pwr && pwr.polarity === "forward" && pwr.voltage >= 4.0) {
+                    vMotor = pwr.voltage;
+                    isPowered = true;
+                    powerSource = pwr.powerSource;
+                }
+            }
+            if (!isPowered && r5v !== rGnd) {
+                const pwr5 = findActivePowerSourceForLoad(r5v, rGnd);
+                if (pwr5 && pwr5.polarity === "forward" && pwr5.voltage >= 4.0) {
+                    vMotor = pwr5.voltage;
+                    isPowered = true;
+                    powerSource = pwr5.powerSource;
+                }
+            }
+
+            if (!isPowered) {
+                icStates[c.id] = { isPowered: false, vMotor: 0, outA: 0, outB: 0, directionA: "stop", directionB: "stop" };
+                return;
+            }
+
+            const jumper5v = c.jumper5v !== false;
+            if (jumper5v && vMotor >= 6.5) {
+                const src5vId = `l298n_${c.id}_reg5v`;
+                const existingIdx = powerSources.findIndex(ps => ps.id === src5vId);
+                const regPs = {
+                    id: src5vId,
+                    sourceType: "module-l298n",
+                    sourceId: c.id,
+                    name: "L298N 5V Regulator Output",
+                    posNode: r5v,
+                    gndNode: rGnd,
+                    voltage: 5.0
+                };
+                if (existingIdx >= 0) powerSources[existingIdx] = regPs;
+                else powerSources.push(regPs);
+                if (!posNodes.some(pn => dsu.find(pn) === r5v)) posNodes.push(r5v);
+            }
+
+            const isPinHigh = (node) => {
+                const r = dsu.find(node);
+                if (r === r12v || r === r5v) return true;
+                if (r === rGnd) return false;
+                if (posNodes.some(pn => dsu.find(pn) === r)) return true;
+                const pSrc = findActivePowerSourceForLoad(r, rGnd);
+                return Boolean(pSrc && pSrc.polarity === "forward" && pSrc.voltage >= 2.0);
+            };
+
+            const vEff = Math.max(3.0, vMotor - 1.4);
+
+            const jumperEna = c.jumperEna !== false;
+            const enA = jumperEna || isPinHigh(nodeEna) || (dsu.find(nodeEna) === nodeEna && jumperEna);
+            const in1 = isPinHigh(nodeIn1);
+            const in2 = isPinHigh(nodeIn2);
+
+            const rOut1 = dsu.find(nodeOut1);
+            const rOut2 = dsu.find(nodeOut2);
+            const srcAId = `l298n_${c.id}_outA`;
+            const psAIdx = powerSources.findIndex(ps => ps.id === srcAId);
+
+            let dirA = "stop";
+            if (enA && in1 && !in2) {
+                dirA = "fwd";
+                const newPs = {
+                    id: srcAId,
+                    sourceType: "module-l298n",
+                    sourceId: c.id,
+                    name: `L298N Motor A (${vEff.toFixed(1)}V)`,
+                    posNode: rOut1,
+                    gndNode: rOut2,
+                    voltage: vEff
+                };
+                if (psAIdx >= 0) powerSources[psAIdx] = newPs;
+                else powerSources.push(newPs);
+                dsu.union(rOut2, rGnd);
+            } else if (enA && !in1 && in2) {
+                dirA = "rev";
+                const newPs = {
+                    id: srcAId,
+                    sourceType: "module-l298n",
+                    sourceId: c.id,
+                    name: `L298N Motor A (${vEff.toFixed(1)}V)`,
+                    posNode: rOut2,
+                    gndNode: rOut1,
+                    voltage: vEff
+                };
+                if (psAIdx >= 0) powerSources[psAIdx] = newPs;
+                else powerSources.push(newPs);
+                dsu.union(rOut1, rGnd);
+            } else {
+                if (psAIdx >= 0) powerSources.splice(psAIdx, 1);
+                if (enA && in1 && in2) {
+                    dsu.union(rOut1, rGnd);
+                    dsu.union(rOut2, rGnd);
+                    dirA = "brake";
+                }
+            }
+
+            const jumperEnb = c.jumperEnb !== false;
+            const enB = jumperEnb || isPinHigh(nodeEnb) || (dsu.find(nodeEnb) === nodeEnb && jumperEnb);
+            const in3 = isPinHigh(nodeIn3);
+            const in4 = isPinHigh(nodeIn4);
+
+            const rOut3 = dsu.find(nodeOut3);
+            const rOut4 = dsu.find(nodeOut4);
+            const srcBId = `l298n_${c.id}_outB`;
+            const psBIdx = powerSources.findIndex(ps => ps.id === srcBId);
+
+            let dirB = "stop";
+            if (enB && in3 && !in4) {
+                dirB = "fwd";
+                const newPs = {
+                    id: srcBId,
+                    sourceType: "module-l298n",
+                    sourceId: c.id,
+                    name: `L298N Motor B (${vEff.toFixed(1)}V)`,
+                    posNode: rOut3,
+                    gndNode: rOut4,
+                    voltage: vEff
+                };
+                if (psBIdx >= 0) powerSources[psBIdx] = newPs;
+                else powerSources.push(newPs);
+                dsu.union(rOut4, rGnd);
+            } else if (enB && !in3 && in4) {
+                dirB = "rev";
+                const newPs = {
+                    id: srcBId,
+                    sourceType: "module-l298n",
+                    sourceId: c.id,
+                    name: `L298N Motor B (${vEff.toFixed(1)}V)`,
+                    posNode: rOut4,
+                    gndNode: rOut3,
+                    voltage: vEff
+                };
+                if (psBIdx >= 0) powerSources[psBIdx] = newPs;
+                else powerSources.push(newPs);
+                dsu.union(rOut3, rGnd);
+            } else {
+                if (psBIdx >= 0) powerSources.splice(psBIdx, 1);
+                if (enB && in3 && in4) {
+                    dsu.union(rOut3, rGnd);
+                    dsu.union(rOut4, rGnd);
+                    dirB = "brake";
+                }
+            }
+
+            icStates[c.id] = {
+                isPowered: true,
+                vMotor,
+                vEff,
+                directionA: dirA,
+                directionB: dirB,
+                enA,
+                enB,
+                in1,
+                in2,
+                in3,
+                in4,
+                jumper5v
+            };
+        } else if (c.type === "shield-l293d") {
+            const getPt = (lx, ly) => ({
+                x: Math.round(c.x + lx * cos - ly * sin),
+                y: Math.round(c.y + lx * sin + ly * cos)
+            });
+
+            const pM1A = getPt(212, 48);
+            const pM1B = getPt(212, 68);
+            const pGnd12 = getPt(212, 88);
+            const pM2A = getPt(212, 108);
+            const pM2B = getPt(212, 128);
+
+            const pM3A = getPt(8, 48);
+            const pM3B = getPt(8, 68);
+            const pGnd34 = getPt(8, 88);
+            const pM4A = getPt(8, 108);
+            const pM4B = getPt(8, 128);
+
+            const pExtPwr = getPt(36, 8);
+            const pExtGnd = getPt(56, 8);
+
+            const pD3 = getPt(96, 156);
+            const pD5 = getPt(110, 156);
+            const pD6 = getPt(124, 156);
+            const pD11 = getPt(138, 156);
+            const p5v = getPt(48, 156);
+            const pGnd = getPt(64, 156);
+
+            const nodeM1A = getElectricalNode(pM1A.x, pM1A.y);
+            const nodeM1B = getElectricalNode(pM1B.x, pM1B.y);
+            const nodeM2A = getElectricalNode(pM2A.x, pM2A.y);
+            const nodeM2B = getElectricalNode(pM2B.x, pM2B.y);
+            const nodeM3A = getElectricalNode(pM3A.x, pM3A.y);
+            const nodeM3B = getElectricalNode(pM3B.x, pM3B.y);
+            const nodeM4A = getElectricalNode(pM4A.x, pM4A.y);
+            const nodeM4B = getElectricalNode(pM4B.x, pM4B.y);
+
+            const nodeExtPwr = getElectricalNode(pExtPwr.x, pExtPwr.y);
+            const nodeExtGnd = getElectricalNode(pExtGnd.x, pExtGnd.y);
+
+            const nodeD3 = getElectricalNode(pD3.x, pD3.y);
+            const nodeD5 = getElectricalNode(pD5.x, pD5.y);
+            const nodeD6 = getElectricalNode(pD6.x, pD6.y);
+            const nodeD11 = getElectricalNode(pD11.x, pD11.y);
+            const node5v = getElectricalNode(p5v.x, p5v.y);
+            const nodeGnd = getElectricalNode(pGnd.x, pGnd.y);
+
+            const allTerms = [
+                { pt: pM1A, node: nodeM1A }, { pt: pM1B, node: nodeM1B },
+                { pt: pM2A, node: nodeM2A }, { pt: pM2B, node: nodeM2B },
+                { pt: pM3A, node: nodeM3A }, { pt: pM3B, node: nodeM3B },
+                { pt: pM4A, node: nodeM4A }, { pt: pM4B, node: nodeM4B },
+                { pt: pExtPwr, node: nodeExtPwr }, { pt: pExtGnd, node: nodeExtGnd },
+                { pt: pD3, node: nodeD3 }, { pt: pD5, node: nodeD5 },
+                { pt: pD6, node: nodeD6 }, { pt: pD11, node: nodeD11 },
+                { pt: p5v, node: node5v }, { pt: pGnd, node: nodeGnd },
+                // Aliases for alternate layouts
+                { pt: getPt(208, 40), node: nodeM1A },
+                { pt: getPt(208, 56), node: nodeM1B },
+                { pt: getPt(0, 40), node: nodeM3A },
+                { pt: getPt(0, 56), node: nodeM3B },
+                { pt: getPt(32, 12), node: nodeExtPwr },
+                { pt: getPt(48, 12), node: nodeExtGnd }
+            ];
+
+            wires.forEach(w => {
+                if (!w.points || w.points.length < 2) return;
+                [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                    let best = null;
+                    let minD = 20;
+                    allTerms.forEach(t => {
+                        const d = Math.hypot(p.x - t.pt.x, p.y - t.pt.y);
+                        if (d <= minD) { minD = d; best = t; }
+                    });
+                    if (best) dsu.union(getElectricalNode(p.x, p.y), best.node);
+                });
+            });
+
+            dsu.union(nodeExtGnd, nodeGnd);
+            dsu.union(getElectricalNode(pGnd12.x, pGnd12.y), nodeGnd);
+            dsu.union(getElectricalNode(pGnd34.x, pGnd34.y), nodeGnd);
+
+            const rGnd = dsu.find(nodeGnd);
+            const rExtPwr = dsu.find(nodeExtPwr);
+            const r5v = dsu.find(node5v);
+
+            let vMotor = 0;
+            let isPowered = false;
+            if (rExtPwr !== rGnd) {
+                const pwr = findActivePowerSourceForLoad(rExtPwr, rGnd);
+                if (pwr && pwr.polarity === "forward" && pwr.voltage >= 4.0) {
+                    vMotor = pwr.voltage;
+                    isPowered = true;
+                }
+            }
+            if (!isPowered && r5v !== rGnd) {
+                const pwr5 = findActivePowerSourceForLoad(r5v, rGnd);
+                if (pwr5 && pwr5.polarity === "forward" && pwr5.voltage >= 4.0) {
+                    vMotor = pwr5.voltage;
+                    isPowered = true;
+                }
+            }
+
+            if (!isPowered) {
+                icStates[c.id] = { isPowered: false, vMotor: 0 };
+                return;
+            }
+
+            const isPinHigh = (node) => {
+                const r = dsu.find(node);
+                if (r === rExtPwr || r === r5v) return true;
+                if (r === rGnd) return false;
+                if (posNodes.some(pn => dsu.find(pn) === r)) return true;
+                const pSrc = findActivePowerSourceForLoad(r, rGnd);
+                return Boolean(pSrc && pSrc.polarity === "forward" && pSrc.voltage >= 2.0);
+            };
+
+            const vEff = Math.max(3.0, vMotor - 1.2);
+
+            const d11High = isPinHigh(nodeD11);
+            const srcM1 = `shield_${c.id}_m1`;
+            const rM1A = dsu.find(nodeM1A);
+            const rM1B = dsu.find(nodeM1B);
+            if (d11High) {
+                powerSources.push({ id: srcM1, sourceType: "shield-l293d", sourceId: c.id, name: `L293D M1 (${vEff.toFixed(1)}V)`, posNode: rM1A, gndNode: rM1B, voltage: vEff });
+                dsu.union(rM1B, rGnd);
+            }
+
+            const d3High = isPinHigh(nodeD3);
+            const srcM2 = `shield_${c.id}_m2`;
+            const rM2A = dsu.find(nodeM2A);
+            const rM2B = dsu.find(nodeM2B);
+            if (d3High) {
+                powerSources.push({ id: srcM2, sourceType: "shield-l293d", sourceId: c.id, name: `L293D M2 (${vEff.toFixed(1)}V)`, posNode: rM2A, gndNode: rM2B, voltage: vEff });
+                dsu.union(rM2B, rGnd);
+            }
+
+            const d6High = isPinHigh(nodeD6);
+            const srcM3 = `shield_${c.id}_m3`;
+            const rM3A = dsu.find(nodeM3A);
+            const rM3B = dsu.find(nodeM3B);
+            if (d6High) {
+                powerSources.push({ id: srcM3, sourceType: "shield-l293d", sourceId: c.id, name: `L293D M3 (${vEff.toFixed(1)}V)`, posNode: rM3A, gndNode: rM3B, voltage: vEff });
+                dsu.union(rM3B, rGnd);
+            }
+
+            const d5High = isPinHigh(nodeD5);
+            const srcM4 = `shield_${c.id}_m4`;
+            const rM4A = dsu.find(nodeM4A);
+            const rM4B = dsu.find(nodeM4B);
+            if (d5High) {
+                powerSources.push({ id: srcM4, sourceType: "shield-l293d", sourceId: c.id, name: `L293D M4 (${vEff.toFixed(1)}V)`, posNode: rM4A, gndNode: rM4B, voltage: vEff });
+                dsu.union(rM4B, rGnd);
+            }
+
+            icStates[c.id] = {
+                isPowered: true,
+                vMotor,
+                vEff,
+                m1: d11High,
+                m2: d3High,
+                m3: d6High,
+                m4: d5High
+            };
+        }
+    });
+
     // 4. Solve LEDs
     const leds = [];
     const ledStates = {};
@@ -1963,7 +2395,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                     let currentMa;
                     let isDim = false;
                     let isOverloaded = false;
-                    let brightness = 0;
+                    let brightness;
 
                     if (vSupply <= vForward + 0.1 && totalSeriesR < 40) {
                         currentMa = (vSupply >= 1.5) ? Math.max(0.8, (vSupply - 1.3) * 6.0) : 0.4;
@@ -2038,6 +2470,11 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                     status: "reverse_biased",
                     powerSourceId: powerConn.powerSource.id
                 };
+                simLogs.push({
+                    time: "0.01s",
+                    type: "warn",
+                    text: `⚠️ [REVERSE POLARITY] LED (${c.designator || "LED"}) is reverse-biased! Battery Negative (−) is connected to Anode (+) and Positive (+) to Cathode (−). Swap the wires to light up the LED.`
+                });
             }
         }
     });
@@ -2162,7 +2599,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                 const ratio = c.gearRatio || "1:48";
                 const baseRpm = ratio === "1:220" ? 45 : ratio === "1:120" ? 90 : 220;
 
-                let calculatedRpm = 0;
+                let calculatedRpm;
                 if (isGeared) {
                     calculatedRpm = Math.round((effectiveVoltage / 6.0) * baseRpm);
                 } else {
@@ -2229,7 +2666,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             if (vccNode !== gndNode) {
                 const powerConn = findActivePowerSourceForLoad(vccNode, gndNode);
                 if (powerConn && powerConn.polarity === "forward" && powerConn.voltage >= 3.0) {
-                    let isMotion = false;
+                    let isMotion;
                     if (c.pirBallX != null && c.pirBallY != null) {
                         const rM = c.rangeM != null ? c.rangeM : 5;
                         const pirRangeR = 60 + rM * 35;
@@ -3136,7 +3573,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             const hasForwardVoltage = isPos || (pSrc && pSrc.polarity === "forward" && pSrc.voltage >= 2.0);
             const isGnd = gndNodes.some(gn => dsu.find(gn) === pNode) || pNode === gndNode;
 
-            let level = 0;
+            let level;
             if (hasForwardVoltage) {
                 level = 1;
             } else if (isGnd) {
@@ -3185,7 +3622,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             const hasForwardVoltage = isPos || (pSrc && pSrc.polarity === "forward" && pSrc.voltage >= 1.8);
             const isGnd = gndNodes.some(gn => dsu.find(gn) === pNode) || pNode === gndNode;
 
-            let level = 0;
+            let level;
             if (hasForwardVoltage) {
                 level = 1;
             } else if (isGnd) {
@@ -3234,7 +3671,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             const hasForwardVoltage = isPos || (pSrc && pSrc.polarity === "forward" && pSrc.voltage >= 1.8);
             const isGnd = gndNodes.some(gn => dsu.find(gn) === pNode) || pNode === gndNode;
 
-            let level = 0;
+            let level;
             if (hasForwardVoltage) {
                 level = 1;
             } else if (isGnd) {
@@ -3254,6 +3691,60 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             isPowered: true,
             gp25High: gp25 ?? true,
             pins: raw.pins || { 25: 1 },
+            pinInputs,
+            modes: mcuStates?.[b.id]?.modes || {},
+            txrxActive: Boolean(raw.txrxActive || raw.serialActive)
+        };
+    });
+
+    // 7d. Solve ESP8266 NodeMCU Boards
+    esp8266Boards.forEach((b) => {
+        const pinInputs = {};
+        const gndNode = dsu.find(`POWER_SOURCE_GND_esp8266_${b.id}`);
+        const allEsp8266Pins = [
+            ...(ESP8266_NODEMCU_PINS.topRow || []),
+            ...(ESP8266_NODEMCU_PINS.botRow || [])
+        ];
+
+        allEsp8266Pins.forEach(pin => {
+            if (!pin.isGpio && !pin.isAnalog && !pin.isD4 && !pin.pinNum) return;
+            const pinNum = String(pin.pinNum || pin.name);
+            const mode = mcuStates?.[b.id]?.modes?.[pinNum];
+            if (mode === "OUTPUT") {
+                const drivenVal = mcuStates?.[b.id]?.pins?.[pinNum];
+                const val = drivenVal != null ? (drivenVal ? 1 : 0) : 0;
+                pinInputs[pinNum] = val;
+                if (pin.name && pin.name !== pinNum) pinInputs[pin.name] = val;
+                return;
+            }
+
+            const pNode = dsu.find(`ESP8266_PIN_${b.id}_${pinNum}`);
+            const isPos = posNodes.some(pn => dsu.find(pn) === pNode);
+            const pSrc = !isPos ? findActivePowerSourceForLoad(pNode, gndNode) : null;
+            const hasForwardVoltage = isPos || (pSrc && pSrc.polarity === "forward" && pSrc.voltage >= 1.8);
+            const isGnd = gndNodes.some(gn => dsu.find(gn) === pNode) || pNode === gndNode;
+
+            let level;
+            if (hasForwardVoltage) {
+                level = 1;
+            } else if (isGnd) {
+                level = 0;
+            } else if (mode === "INPUT_PULLUP") {
+                level = 1;
+            } else {
+                level = 0;
+            }
+            pinInputs[pinNum] = level;
+            if (pin.name && pin.name !== pinNum) pinInputs[pin.name] = level;
+        });
+
+        const raw = mcuStates?.[b.id] || {};
+        const isD4High = raw.pins?.["2"] === 1 || raw.pins?.["D4"] === 1 || raw.pins?.["16"] === 1 || raw.pins?.["D0"] === 1 || raw.d4High || raw.d2High;
+        resolvedMcuStates[b.id] = {
+            isPowered: true,
+            d4High: Boolean(isD4High),
+            d2High: Boolean(isD4High),
+            pins: raw.pins || {},
             pinInputs,
             modes: mcuStates?.[b.id]?.modes || {},
             txrxActive: Boolean(raw.txrxActive || raw.serialActive)
@@ -3355,6 +3846,22 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         }
     });
 
+    esp8266Boards.forEach(b => {
+        conductingNodes.add(dsu.find(`POWER_SOURCE_GND_esp8266_${b.id}`));
+        conductingNodes.add(dsu.find(`POWER_SOURCE_POS_esp8266_3V3_${b.id}`));
+        conductingNodes.add(dsu.find(`POWER_SOURCE_POS_esp8266_5V_${b.id}`));
+        if (resolvedMcuStates[b.id]?.d4High) {
+            conductingNodes.add(dsu.find(`POWER_SOURCE_POS_esp8266_D4_${b.id}`));
+        }
+        if (resolvedMcuStates[b.id]?.pins) {
+            for (const pinNum in resolvedMcuStates[b.id].pins) {
+                if (resolvedMcuStates[b.id].pins[pinNum] === 1) {
+                    conductingNodes.add(dsu.find(`POWER_SOURCE_POS_esp8266_${b.id}_${pinNum}`));
+                }
+            }
+        }
+    });
+
     // C. Active LEDs
     Object.entries(ledStates).forEach(([ledId, state]) => {
         if (state.isOn || state.isOverloaded || (state.currentMa > 0)) {
@@ -3431,6 +3938,19 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                 const rotRad = ((comp.rotation || 0) * Math.PI) / 180;
                 const cos = Math.cos(rotRad);
                 const sin = Math.sin(rotRad);
+                if (comp.type === "module-l298n") {
+                    conductingNodes.add(dsu.find(getElectricalNode(comp.x + 8 * cos - 78 * sin, comp.y + 8 * sin + 78 * cos)));
+                    conductingNodes.add(dsu.find(getElectricalNode(comp.x + 8 * cos - 50 * sin, comp.y + 8 * sin + 50 * cos)));
+                    conductingNodes.add(dsu.find(getElectricalNode(comp.x + 44 * cos - 160 * sin, comp.y + 44 * sin + 160 * cos)));
+                    conductingNodes.add(dsu.find(getElectricalNode(comp.x + 20 * cos - 160 * sin, comp.y + 20 * sin + 160 * cos)));
+                    return;
+                }
+                if (comp.type === "shield-l293d") {
+                    conductingNodes.add(dsu.find(getElectricalNode(comp.x + 48 * cos - 12 * sin, comp.y + 48 * sin + 12 * cos)));
+                    conductingNodes.add(dsu.find(getElectricalNode(comp.x + 32 * cos - 12 * sin, comp.y + 32 * sin + 12 * cos)));
+                    return;
+                }
+
                 const is16 = comp.type === "ic-l293d" || (comp.modelNumber || "").includes("L293") || (comp.name || "").includes("L293");
 
                 // Logic VCC pin is at Pin 14 (lx=0, ly=0) for DIP-14 or Pin 16 (lx=0, ly=0) for DIP-16
@@ -3615,6 +4135,20 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         });
     });
 
+    // 4b. ESP8266 NodeMCU Boards
+    esp8266Boards.forEach(b => {
+        const rot = ((b.rotation || 0) * Math.PI) / 180;
+        const cos = Math.cos(rot);
+        const sin = Math.sin(rot);
+        [...ESP8266_NODEMCU_PINS.topRow, ...ESP8266_NODEMCU_PINS.botRow].forEach(pin => {
+            const pt = { x: b.x + pin.x * cos - pin.y * sin, y: b.y + pin.x * sin + pin.y * cos };
+            if (pin.isGnd) gndPoints.push(pt);
+            else if (pin.is5V || pin.is3V3 || pin.name === "VIN" || pin.name === "3V3" || pin.name === "VU") posPoints.push(pt);
+            else if (pin.isD4 && resolvedMcuStates[b.id]?.d4High) posPoints.push(pt);
+            else if (pin.isGpio && resolvedMcuStates[b.id]?.pins?.[String(pin.pinNum)] === 1) posPoints.push(pt);
+        });
+    });
+
     // 5. Active DIP Logic ICs & Motor Drivers (Outputs & GND points for electron direction)
     Object.entries(icStates).forEach(([icId, state]) => {
         if (state.isPowered) {
@@ -3623,6 +4157,30 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                 const rotRad = ((comp.rotation || 0) * Math.PI) / 180;
                 const cos = Math.cos(rotRad);
                 const sin = Math.sin(rotRad);
+                if (comp.type === "module-l298n") {
+                    gndPoints.push({ x: Math.round(comp.x + 8 * cos - 78 * sin), y: Math.round(comp.y + 8 * sin + 78 * cos) });
+                    gndPoints.push({ x: Math.round(comp.x + 44 * cos - 160 * sin), y: Math.round(comp.y + 44 * sin + 160 * cos) });
+                    if (state.directionA === "fwd") {
+                        posPoints.push({ x: Math.round(comp.x + 68 * cos - 8 * sin), y: Math.round(comp.y + 68 * sin + 8 * cos) });
+                        posPoints.push({ x: Math.round(comp.x + 0 * cos - 48 * sin), y: Math.round(comp.y + 0 * sin + 48 * cos) });
+                    } else if (state.directionA === "rev") {
+                        posPoints.push({ x: Math.round(comp.x + 96 * cos - 8 * sin), y: Math.round(comp.y + 96 * sin + 8 * cos) });
+                        posPoints.push({ x: Math.round(comp.x + 0 * cos - 80 * sin), y: Math.round(comp.y + 0 * sin + 80 * cos) });
+                    }
+                    if (state.directionB === "fwd") {
+                        posPoints.push({ x: Math.round(comp.x + 68 * cos - 152 * sin), y: Math.round(comp.y + 68 * sin + 152 * cos) });
+                        posPoints.push({ x: Math.round(comp.x + 160 * cos - 48 * sin), y: Math.round(comp.y + 160 * sin + 48 * cos) });
+                    } else if (state.directionB === "rev") {
+                        posPoints.push({ x: Math.round(comp.x + 96 * cos - 152 * sin), y: Math.round(comp.y + 96 * sin + 152 * cos) });
+                        posPoints.push({ x: Math.round(comp.x + 160 * cos - 80 * sin), y: Math.round(comp.y + 160 * sin + 80 * cos) });
+                    }
+                    return;
+                }
+                if (comp.type === "shield-l293d") {
+                    gndPoints.push({ x: Math.round(comp.x + 48 * cos - 12 * sin), y: Math.round(comp.y + 48 * sin + 12 * cos) });
+                    return;
+                }
+
                 const is16 = comp.type === "ic-l293d" || (comp.modelNumber || "").includes("L293") || (comp.name || "").includes("L293");
                 const pinOffsetsMap = is16 ? pinOffsets16 : pinOffsets14;
 

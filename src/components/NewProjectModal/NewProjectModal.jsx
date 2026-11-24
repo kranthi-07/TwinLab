@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import "./NewProjectModal.css";
 
 const HARDWARE_TEMPLATES = [
@@ -49,26 +50,53 @@ function NewProjectModal({
     initialTemplate = "esp32" 
 }) {
     const [selectedTemplate, setSelectedTemplate] = useState(initialTemplate);
-    const [selectedColor, setSelectedColor] = useState("#FF8A00");
+    const [selectedColor, setSelectedColor] = useState(() => {
+        if (initialTemplate === "arduino") return "#3B82F6";
+        if (initialTemplate === "pi") return "#A855F7";
+        if (initialTemplate === "blank") return "#10B981";
+        return "#FF8A00";
+    });
     const [projectName, setProjectName] = useState("");
 
-    useEffect(() => {
-        if (initialTemplate) {
-            setSelectedTemplate(initialTemplate);
-            const tmplObj = HARDWARE_TEMPLATES.find(t => t.id === initialTemplate);
-            if (initialTemplate === "arduino") setSelectedColor("#3B82F6");
-            else if (initialTemplate === "pi") setSelectedColor("#A855F7");
-            else if (initialTemplate === "blank") setSelectedColor("#10B981");
-            else setSelectedColor("#FF8A00");
-        }
-    }, [initialTemplate]);
+    // Sync when initialTemplate prop changes
+    const [prevInitialTemplate, setPrevInitialTemplate] = useState(initialTemplate);
+    if (initialTemplate !== prevInitialTemplate) {
+        setPrevInitialTemplate(initialTemplate);
+        setSelectedTemplate(initialTemplate);
+        if (initialTemplate === "arduino") setSelectedColor("#3B82F6");
+        else if (initialTemplate === "pi") setSelectedColor("#A855F7");
+        else if (initialTemplate === "blank") setSelectedColor("#10B981");
+        else setSelectedColor("#FF8A00");
+    }
 
-    // Reset or set initial values when modal opens
-    useEffect(() => {
+    // Reset when modal opens and lock body scroll / toggle modal-open class
+    const [prevOpen, setPrevOpen] = useState(open);
+    if (open !== prevOpen) {
+        setPrevOpen(open);
         if (open) {
             setProjectName("");
         }
-    }, [open]);
+    }
+
+    useEffect(() => {
+        if (!open) return;
+        document.body.classList.add("modal-open");
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+
+        const handleKeyDown = (e) => {
+            if (e.key === "Escape") {
+                if (onClose) onClose();
+            }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            document.body.classList.remove("modal-open");
+            document.body.style.overflow = prevOverflow;
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [open, onClose]);
 
     const handleCreate = (e) => {
         if (e) {
@@ -88,7 +116,7 @@ function NewProjectModal({
 
     const activeColorObj = ACCENT_COLORS.find(c => c.color === selectedColor) || ACCENT_COLORS[0];
 
-    return (
+    return createPortal(
         <AnimatePresence>
             <motion.div
                 className="modal-overlay"
@@ -97,7 +125,7 @@ function NewProjectModal({
                 exit={{ opacity: 0 }}
                 onClick={onClose}
             >
-                <motion.div
+                <motion.form
                     className="new-project-modal"
                     style={{
                         "--accent": selectedColor,
@@ -105,16 +133,17 @@ function NewProjectModal({
                         "--accent-border": `${selectedColor}45`,
                         "--accent-glow": `${selectedColor}35`
                     }}
-                    initial={{ opacity: 0, scale: 0.93, y: 20 }}
+                    initial={{ opacity: 0, scale: 0.93, y: 16 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.93, y: 20 }}
-                    transition={{ type: "spring", stiffness: 320, damping: 26 }}
+                    exit={{ opacity: 0, scale: 0.93, y: 16 }}
+                    transition={{ type: "spring", stiffness: 340, damping: 28 }}
                     onClick={(e) => e.stopPropagation()}
+                    onSubmit={handleCreate}
                 >
                     {/* Ambient Glow matching selected accent */}
                     <div className="modal-ambient-glow"></div>
 
-                    {/* Header */}
+                    {/* Header - Always Fixed at Top */}
                     <div className="modal-top">
                         <div className="modal-title-group">
                             <div className="modal-badge-icon">
@@ -136,7 +165,7 @@ function NewProjectModal({
                         </button>
                     </div>
 
-                    {/* Modal Body */}
+                    {/* Modal Body - Scrollable if space is constrained */}
                     <div className="modal-body">
                         {/* 1. Project Name */}
                         <div className="modal-field">
@@ -152,9 +181,6 @@ function NewProjectModal({
                                     placeholder={`e.g. ${suggestedName}`}
                                     value={projectName}
                                     onChange={(e) => setProjectName(e.target.value)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === "Enter") handleCreate(e);
-                                    }}
                                     autoFocus
                                 />
                             </div>
@@ -164,7 +190,7 @@ function NewProjectModal({
                         <div className="modal-field">
                             <label className="field-label">
                                 <span>Hardware Base</span>
-                                <span className="field-hint">Select your target microcontroller</span>
+                                <span className="field-hint">Select a microcontroller (Double-click to create instantly)</span>
                             </label>
                             <div className="hardware-cards-grid">
                                 {HARDWARE_TEMPLATES.map((tmpl) => {
@@ -174,6 +200,17 @@ function NewProjectModal({
                                             key={tmpl.id}
                                             className={`hw-card ${isSelected ? "selected" : ""}`}
                                             onClick={() => setSelectedTemplate(tmpl.id)}
+                                            onDoubleClick={() => {
+                                                setSelectedTemplate(tmpl.id);
+                                                if (onCreateProject) {
+                                                    onCreateProject({
+                                                        name: projectName.trim() || suggestedName,
+                                                        template: tmpl.id,
+                                                        color: selectedColor
+                                                    });
+                                                }
+                                            }}
+                                            title="Click to select, double-click to start"
                                         >
                                             <div className="hw-card-top">
                                                 <div className="hw-icon-box">
@@ -203,7 +240,7 @@ function NewProjectModal({
                             <div className="accent-label-row">
                                 <label className="field-label">
                                     <span>Workspace Accent Color</span>
-                                    <span className="field-hint">Minimal, premium accents across workspace tools & indicators</span>
+                                    <span className="field-hint">Tools &amp; indicators glow</span>
                                 </label>
                                 <span className="active-color-name" style={{ color: selectedColor }}>
                                     {activeColorObj.name}
@@ -233,7 +270,7 @@ function NewProjectModal({
                         </div>
                     </div>
 
-                    {/* Modal Footer */}
+                    {/* Modal Footer - Always Fixed & Prominent at the Bottom */}
                     <div className="modal-footer">
                         <button
                             type="button"
@@ -244,18 +281,19 @@ function NewProjectModal({
                         </button>
 
                         <button
-                            type="button"
+                            type="submit"
                             className="btn-modal-create"
                             style={{ background: selectedColor }}
-                            onClick={handleCreate}
+                            title="Click to create project and open workspace"
                         >
                             <i className="ri-add-line"></i>
                             <span>Create {projectName.trim() || suggestedName}</span>
                         </button>
                     </div>
-                </motion.div>
+                </motion.form>
             </motion.div>
-        </AnimatePresence>
+        </AnimatePresence>,
+        document.body
     );
 }
 

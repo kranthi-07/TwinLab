@@ -1,0 +1,488 @@
+/* ============================================================
+   PROJECT SHARING & REMIX / FORK (COPY & TINKER) MODAL
+   TwinLab X Standard Cloud Collaboration System
+============================================================ */
+
+.share-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 7, 18, 0.82);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100000;
+    padding: 24px;
+    animation: shareOverlayFadeIn 0.2s ease-out;
+}
+
+@keyframes shareOverlayFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.share-modal-card {
+    width: 680px;
+    max-width: 96vw;
+    max-height: 90vh;
+    background: #0f172a;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 18px;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(255, 138, 0, 0.15);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+[data-theme="light"] .share-modal-card {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.14);
+    box-shadow: 0 25px 60px rgba(15, 23, 42, 0.22);
+}
+
+/* Header */
+.share-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px;
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.8) 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="light"] .share-modal-header {
+    background: #f8fafc;
+    border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+.share-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.share-header-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(255, 138, 0, 0.15);
+    border: 1px solid rgba(255, 138, 0, 0.4);
+    color: #ff8a00;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.share-header-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.share-header-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #f8fafc;
+    letter-spacing: -0.01em;
+}
+
+[data-theme="light"] .share-header-title {
+    color: #0f172a;
+}
+
+.share-header-sub {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.share-close-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: #94a3b8;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.share-close-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+}
+
+[data-theme="light"] .share-close-btn:hover {
+    background: rgba(15, 23, 42, 0.06);
+    color: #0f172a;
+}
+
+/* Body */
+.share-modal-body {
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+}
+
+/* Quick project badge strip */
+.share-project-preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: rgba(30, 41, 59, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
+}
+
+[data-theme="light"] .share-project-preview-bar {
+    background: #f1f5f9;
+    border-color: rgba(15, 23, 42, 0.08);
+}
+
+.share-preview-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.share-preview-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+[data-theme="light"] .share-preview-name {
+    color: #0f172a;
+}
+
+.share-preview-tags {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.share-tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: #cbd5e1;
+}
+
+[data-theme="light"] .share-tag-chip {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+/* Link Box Card */
+.share-section-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.share-section-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: #cbd5e1;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+[data-theme="light"] .share-section-label {
+    color: #475569;
+}
+
+.share-input-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px 4px 14px;
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+}
+
+[data-theme="light"] .share-input-group {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.15);
+}
+
+.share-link-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: #38bdf8;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-theme="light"] .share-link-input {
+    color: #0284c7;
+}
+
+.share-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: #ff8a00;
+    border: none;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+}
+
+.share-copy-btn:hover {
+    background: #ff9d26;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(255, 138, 0, 0.35);
+}
+
+.share-copy-btn.copied {
+    background: #10b981;
+}
+
+.share-hint-text {
+    font-size: 11.5px;
+    color: #64748b;
+    line-height: 1.45;
+}
+
+/* Tinkercad-style "Copy and Tinker" (Remix / Fork) Callout Box */
+.share-fork-callout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, rgba(255, 138, 0, 0.1) 0%, rgba(56, 189, 248, 0.08) 100%);
+    border: 1px solid rgba(255, 138, 0, 0.25);
+    border-radius: 14px;
+    gap: 16px;
+}
+
+[data-theme="light"] .share-fork-callout {
+    background: #fff7ed;
+    border-color: #fed7aa;
+}
+
+.share-fork-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.share-fork-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+[data-theme="light"] .share-fork-title {
+    color: #0f172a;
+}
+
+.share-fork-desc {
+    font-size: 11.5px;
+    color: #94a3b8;
+    line-height: 1.4;
+}
+
+[data-theme="light"] .share-fork-desc {
+    color: #64748b;
+}
+
+.share-fork-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ff8a00 0%, #ea580c 100%);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 4px 16px rgba(234, 88, 12, 0.4);
+}
+
+.share-fork-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(234, 88, 12, 0.6);
+    filter: brightness(1.1);
+}
+
+/* Embed & Extra Actions Tabs */
+.share-secondary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.share-sub-action-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.share-sub-action-btn:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+[data-theme="light"] .share-sub-action-btn {
+    background: #f1f5f9;
+    border-color: rgba(15, 23, 42, 0.1);
+    color: #334155;
+}
+
+[data-theme="light"] .share-sub-action-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+/* Floating Shared Circuit Banner (Displayed when viewing a shared project) */
+.shared-circuit-floating-banner {
+    position: fixed;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 16px 8px 18px;
+    background: rgba(15, 23, 42, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 138, 0, 0.4);
+    border-radius: 999px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 138, 0, 0.2);
+    animation: sharedBannerSlideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme="light"] .shared-circuit-floating-banner {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: #fdba74;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15);
+}
+
+@keyframes sharedBannerSlideDown {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -15px);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+.shared-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.shared-banner-pill {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 138, 0, 0.2);
+    border: 1px solid rgba(255, 138, 0, 0.5);
+    color: #ff8a00;
+}
+
+.shared-banner-text {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #f8fafc;
+}
+
+[data-theme="light"] .shared-banner-text {
+    color: #0f172a;
+}
+
+.shared-banner-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ff8a00 0%, #ea580c 100%);
+    border: none;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-shadow: 0 2px 10px rgba(255, 138, 0, 0.3);
+}
+
+.shared-banner-btn:hover {
+    transform: scale(1.04);
+    filter: brightness(1.1);
+}
+
+.shared-banner-dismiss {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+}
+
+.shared-banner-dismiss:hover {
+    color: #f8fafc;
+}

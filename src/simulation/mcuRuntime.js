@@ -1,6 +1,7 @@
 // Embedded MCU Firmware Execution Engine & C++ Transpiler
 // Supports Arduino Uno R3 (ATmega328P) & ESP32 DevKit V1 (ESP-WROOM-32)
 import { soundManager } from "../utils/audioManager.js";
+import { virtualIotEngine } from "./virtualIotEngine.js";
 import { 
     ARDUINO_PINS, 
     ARDUINO_MEGA_PINS, 
@@ -274,6 +275,317 @@ void loop() {
   Serial.println(counter);
 }`,
 
+    esp8266_wifi: `// ESP8266 NodeMCU Wi-Fi Connection & Station Link
+#include <ESP8266WiFi.h>
+
+const char* ssid = "TwinLab_Virtual_AP";
+const char* password = "iot_password";
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println("\n[Wi-Fi] Initializing ESP8266 802.11b/g/n Radio...");
+
+  // Start Wi-Fi station connection
+  WiFi.begin(ssid, password);
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(400);
+    Serial.print(".");
+  }
+
+  Serial.println("\n-------------------------------------------");
+  Serial.println("  ESP8266 WI-FI LINK ESTABLISHED!  ");
+  Serial.println("-------------------------------------------");
+  Serial.print("SSID Connected   : "); Serial.println(ssid);
+  Serial.print("Assigned IP      : "); Serial.println(WiFi.localIP());
+  Serial.print("MAC Address      : "); Serial.println(WiFi.macAddress());
+  Serial.print("Signal Strength  : "); Serial.println("-54 dBm (Excellent)");
+  Serial.println("Ready for HTTP WebServer & MQTT Telemetry.");
+}
+
+void loop() {
+  // Built-in Blue LED pulses during Wi-Fi transmission
+  digitalWrite(2, LOW);   // Active-LOW on ESP8266: LED ON
+  delay(200);
+  digitalWrite(2, HIGH);  // LED OFF
+  delay(1800);
+}`,
+
+    esp8266_webserver: `// ESP8266 NodeMCU Wi-Fi Web Server & Interactive Dashboard
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+
+const char* ssid = "TwinLab_Virtual_AP";
+const char* password = "iot_password";
+
+ESP8266WebServer server(80);
+
+int ledStatus = 0; // 0 = OFF, 1 = ON
+
+void sendHtmlPage() {
+  String html = "<!DOCTYPE html><html>";
+  html += "<head><meta name='viewport' content='width=device-width, initial-scale=1'>";
+  html += "<title>NodeMCU ESP8266 Web Server</title>";
+  html += "<style>";
+  html += "body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0b1329; color: #f8fafc; text-align: center; padding: 25px 15px; margin: 0; }";
+  html += ".card { max-width: 440px; margin: 0 auto; background: rgba(17, 24, 39, 0.95); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 16px; padding: 28px 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }";
+  html += "h1 { color: #38bdf8; font-size: 20px; margin: 0 0 10px 0; }";
+  html += "p { color: #94a3b8; font-size: 14px; margin: 6px 0; }";
+  html += ".status-box { display: inline-block; padding: 8px 18px; border-radius: 999px; font-weight: 700; font-size: 13px; margin: 15px 0 25px; letter-spacing: 0.5px; }";
+  html += ".status-on { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }";
+  html += ".status-off { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }";
+  html += ".btn-group { display: flex; gap: 14px; justify-content: center; }";
+  html += ".btn { display: inline-block; padding: 12px 28px; font-size: 14px; font-weight: 600; text-decoration: none; border-radius: 10px; cursor: pointer; transition: all 0.2s; }";
+  html += ".btn-on { background: #10b981; color: white; box-shadow: 0 0 15px rgba(16, 185, 129, 0.4); }";
+  html += ".btn-off { background: #ef4444; color: white; box-shadow: 0 0 15px rgba(239, 68, 68, 0.4); }";
+  html += "</style></head>";
+  html += "<body><div class='card'>";
+  html += "<h1>ESP8266 Web Server</h1>";
+  html += "<p>Connected to: <b>TwinLab_Virtual_AP</b></p>";
+  html += "<div class='status-box " + String(ledStatus == 1 ? "status-on" : "status-off") + "'>BUILTIN LED: " + String(ledStatus == 1 ? "ON (ACTIVE)" : "OFF (IDLE)") + "</div><br>";
+  html += "<div class='btn-group'>";
+  html += "<a href='/led/on' class='btn btn-on'>TURN LED ON</a>";
+  html += "<a href='/led/off' class='btn btn-off'>TURN LED OFF</a>";
+  html += "</div>";
+  html += "<p style='margin-top: 24px; font-size: 12px; color: #64748b;'>TwinLab Virtual Embedded WebServer (Port 80)</p>";
+  html += "</div></body></html>";
+  server.send(200, "text/html", html);
+}
+
+void handleRoot() {
+  sendHtmlPage();
+}
+
+void handleLedOn() {
+  ledStatus = 1;
+  digitalWrite(2, HIGH);  // Built-in Module LED (D4) ON
+  digitalWrite(16, HIGH); // Built-in User Board LED (D0) ON
+  Serial.println("[WebServer] GET /led/on -> Built-in LED ON");
+  sendHtmlPage();
+}
+
+void handleLedOff() {
+  ledStatus = 0;
+  digitalWrite(2, LOW);  // Built-in Module LED (D4) OFF
+  digitalWrite(16, LOW); // Built-in User Board LED (D0) OFF
+  Serial.println("[WebServer] GET /led/off -> Built-in LED OFF");
+  sendHtmlPage();
+}
+
+void setup() {
+  pinMode(2, OUTPUT);
+  pinMode(16, OUTPUT);
+  digitalWrite(2, LOW);  // Turn off LED initially
+  digitalWrite(16, LOW);
+
+  Serial.begin(115200);
+  Serial.println("\\n[Wi-Fi] Initializing ESP8266 Station...");
+
+  WiFi.begin(ssid, password);
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+    Serial.print(".");
+  }
+
+  Serial.println("\\n[Wi-Fi] Link Established!");
+  Serial.print("Assigned IP: "); Serial.println(WiFi.localIP());
+
+  // Setup Web Server Routes
+  server.on("/", handleRoot);
+  server.on("/led/on", handleLedOn);
+  server.on("/led/off", handleLedOff);
+  server.begin();
+  Serial.println("[HTTP Server] Listening on http://" + WiFi.localIP().toString() + "/");
+}
+
+void loop() {
+  server.handleClient();
+  delay(10);
+}`,
+
+    wifi_robot_car: `// ESP8266 NodeMCU + L298N Wi-Fi Controlled Smart Robot Car
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+
+const char* ssid = "TwinLab_Virtual_AP";
+const char* password = "iot_password";
+
+ESP8266WebServer server(80);
+
+// Motor A (Left) Pins: NodeMCU D1 (GPIO 5), D2 (GPIO 4)
+const int IN1 = 5;
+const int IN2 = 4;
+
+// Motor B (Right) Pins: NodeMCU D5 (GPIO 14), D6 (GPIO 12)
+const int IN3 = 14;
+const int IN4 = 12;
+
+String currentAction = "STOPPED";
+
+void moveForward() {
+  currentAction = "FORWARD";
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+  Serial.println("[ROBOT CAR] Action: FORWARD ▲");
+}
+
+void moveBackward() {
+  currentAction = "BACKWARD";
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+  Serial.println("[ROBOT CAR] Action: BACKWARD ▼");
+}
+
+void turnLeft() {
+  currentAction = "TURNING LEFT";
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+  Serial.println("[ROBOT CAR] Action: TURN LEFT ◄");
+}
+
+void turnRight() {
+  currentAction = "TURNING RIGHT";
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+  Serial.println("[ROBOT CAR] Action: TURN RIGHT ►");
+}
+
+void stopRobot() {
+  currentAction = "STOPPED";
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+  Serial.println("[ROBOT CAR] Action: STOP ■");
+}
+
+void sendRemoteControlUI() {
+  String html = "<!DOCTYPE html><html><head>";
+  html += "<meta name='viewport' content='width=device-width, initial-scale=1, user-scalable=no'>";
+  html += "<title>Wi-Fi Robot Car Controller</title>";
+  html += "<style>";
+  html += "body { font-family: -apple-system, sans-serif; background: #0b1120; color: #f8fafc; text-align: center; margin: 0; padding: 20px 10px; }";
+  html += ".panel { max-width: 400px; margin: 0 auto; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px; padding: 24px; box-shadow: 0 12px 36px rgba(0,0,0,0.6); }";
+  html += "h1 { color: #38bdf8; font-size: 22px; margin: 0 0 6px 0; }";
+  html += ".status { display: inline-block; padding: 6px 16px; border-radius: 999px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; font-weight: 700; font-size: 13px; margin: 12px 0 20px; border: 1px solid rgba(56, 189, 248, 0.3); }";
+  html += ".dpad { display: grid; grid-template-columns: repeat(3, 76px); grid-template-rows: repeat(3, 76px); gap: 10px; justify-content: center; margin: 15px auto; }";
+  html += ".btn { display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; text-decoration: none; border-radius: 14px; background: #1e293b; color: white; border: 1px solid #334155; transition: all 0.15s; }";
+  html += ".btn:hover { background: #38bdf8; color: #0f172a; transform: scale(0.96); box-shadow: 0 0 18px rgba(56, 189, 248, 0.6); }";
+  html += ".btn-stop { background: #ef4444; border-color: #dc2626; font-size: 18px; }";
+  html += ".btn-stop:hover { background: #f87171; color: white; box-shadow: 0 0 18px rgba(239, 68, 68, 0.7); }";
+  html += "</style></head><body><div class='panel'>";
+  html += "<h1>🚗 Wi-Fi Robot Car</h1>";
+  html += "<p style='color:#94a3b8; font-size:13px; margin:0;'>NodeMCU + L298N Remote Dashboard</p>";
+  html += "<div class='status'>STATUS: " + currentAction + "</div>";
+  html += "<div class='dpad'>";
+  html += "<div></div>";
+  html += "<a href='/forward' class='btn'>▲</a>";
+  html += "<div></div>";
+  html += "<a href='/left' class='btn'>◄</a>";
+  html += "<a href='/stop' class='btn btn-stop'>STOP</a>";
+  html += "<a href='/right' class='btn'>►</a>";
+  html += "<div></div>";
+  html += "<a href='/backward' class='btn'>▼</a>";
+  html += "<div></div>";
+  html += "</div>";
+  html += "<p style='color:#64748b; font-size:12px; margin-top:20px;'>TwinLab Virtual Wi-Fi Stack • Port 80</p>";
+  html += "</div></body></html>";
+  server.send(200, "text/html", html);
+}
+
+void setup() {
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+  stopRobot();
+
+  Serial.begin(115200);
+  Serial.println("\\n[Wi-Fi Robot Car] Initializing NodeMCU Driver...");
+
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+    Serial.print(".");
+  }
+
+  Serial.println("\\n[Wi-Fi] Connected to AP!");
+  Serial.print("Remote Control URL: http://");
+  Serial.println(WiFi.localIP());
+
+  server.on("/", sendRemoteControlUI);
+  server.on("/forward", []() { moveForward(); sendRemoteControlUI(); });
+  server.on("/backward", []() { moveBackward(); sendRemoteControlUI(); });
+  server.on("/left", []() { turnLeft(); sendRemoteControlUI(); });
+  server.on("/right", []() { turnRight(); sendRemoteControlUI(); });
+  server.on("/stop", []() { stopRobot(); sendRemoteControlUI(); });
+
+  server.begin();
+  Serial.println("[HTTP Server] Remote controller listening on port 80!");
+}
+
+void loop() {
+  server.handleClient();
+  delay(10);
+}`,
+
+    iot_wifi_mqtt: `// ESP32 Virtual IoT & MQTT Telemetry Cloud
+#include <WiFi.h>
+#include <PubSubClient.h>
+
+const char* ssid = "TwinLab_Virtual_AP";
+const char* password = "iot_password";
+const char* mqtt_server = "broker.twinlab.io";
+
+WiFiClient espClient;
+PubSubClient client(espClient);
+
+long lastMsg = 0;
+int sensorVal = 24;
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println("[IoT] Initializing Virtual Network Stack...");
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("");
+  Serial.print("[WiFi] Connected! IP Address: ");
+  Serial.println(WiFi.localIP());
+  
+  client.setServer(mqtt_server, 1883);
+}
+
+void loop() {
+  if (!client.connected()) {
+    client.connect("TwinLab_ESP32_Node");
+    Serial.println("[MQTT] Connected to Broker: broker.twinlab.io:1883");
+  }
+  
+  long now = millis();
+  if (now - lastMsg > 2000) {
+    lastMsg = now;
+    sensorVal = 20 + random(0, 15);
+    char msg[16];
+    sprintf(msg, "%d C", sensorVal);
+    client.publish("device/telemetry", msg);
+    Serial.print("[Telemetry Publish] topic 'device/telemetry' -> ");
+    Serial.println(msg);
+  }
+  delay(100);
+}`,
+
     pico_c_blink: `// Raspberry Pi Pico C++ (Arduino) Blink
 // Built-in LED on GP25
 
@@ -397,6 +709,7 @@ export class McuExecutionSession {
         this.serialBuffer = "";
         this.pinStates = {};
         this.pinModes = {};
+        try { virtualIotEngine.disconnectWifi(); } catch (_) {}
         if (this.callbacks.onPinStateChange) {
             this.callbacks.onPinStateChange(this.boardId, this.pinStates, false, false, false, {});
         }
@@ -451,7 +764,7 @@ export class McuExecutionSession {
         const sin = Math.sin(rotRad);
 
         // Find pin physical location on this MCU board
-        let pinDef = null;
+        let pinDef;
         if (this.boardType === "esp32" || this.boardType === "esp32-devkit" || this.boardType === "esp32-s3") {
             const allPins = [...(ESP32_PINS.leftCol || []), ...(ESP32_PINS.rightCol || [])];
             pinDef = allPins.find(pt => String(pt.pinNum) === p || pt.name === p || pt.name === `D${p}`);
@@ -531,9 +844,11 @@ export class McuExecutionSession {
         }
 
         // Trace board GND net
-        let gndDef = null;
+        let gndDef;
         if (this.boardType === "esp32" || this.boardType === "esp32-devkit" || this.boardType === "esp32-s3") {
             gndDef = (ESP32_PINS.leftCol || []).find(pt => pt.isGnd);
+        } else if (this.boardType === "esp8266-nodemcu" || this.boardType === "esp8266") {
+            gndDef = (ESP8266_NODEMCU_PINS.botRow || []).find(pt => pt.isGnd) || (ESP8266_NODEMCU_PINS.topRow || []).find(pt => pt.isGnd);
         } else if (this.boardType === "arduino-mega") {
             gndDef = (ARDUINO_MEGA_PINS.power || []).find(pt => pt.isGnd);
         } else if (this.boardType?.includes("pico")) {
@@ -571,9 +886,11 @@ export class McuExecutionSession {
         }
 
         // Trace VCC (3.3V / 5V) net
-        let vccDef = null;
+        let vccDef;
         if (this.boardType === "esp32" || this.boardType === "esp32-devkit" || this.boardType === "esp32-s3") {
             vccDef = (ESP32_PINS.rightCol || []).find(pt => pt.is3V3) || (ESP32_PINS.leftCol || []).find(pt => pt.is5V);
+        } else if (this.boardType === "esp8266-nodemcu" || this.boardType === "esp8266") {
+            vccDef = (ESP8266_NODEMCU_PINS.botRow || []).find(pt => pt.is3V3) || (ESP8266_NODEMCU_PINS.botRow || []).find(pt => pt.is5V);
         } else if (this.boardType?.includes("pico")) {
             vccDef = (RPI_PICO_PINS.rightCol || []).find(pt => pt.is3V3);
         } else {
@@ -959,7 +1276,7 @@ export class McuExecutionSession {
                 const comps = this.callbacks.getComponents ? this.callbacks.getComponents() : [];
                 const ultrasonic = comps.find(c => c.type === "sensor-ultrasonic");
                 if (!ultrasonic) return 0;
-                let dist = null;
+                let dist;
                 if (typeof window !== "undefined" && window.__twinlab_sensor_live?.[ultrasonic.id]?.measuredDistanceCm != null) {
                     dist = window.__twinlab_sensor_live[ultrasonic.id].measuredDistanceCm;
                 } else if (typeof window !== "undefined" && window.__twinlab_ultrasonic_distance != null) {
@@ -1108,7 +1425,7 @@ export class McuExecutionSession {
                 }
 
                 print(val, precision) {
-                    let str = "";
+                    let str;
                     if (typeof val === "number" && typeof precision === "number") {
                         str = val.toFixed(precision);
                     } else {
@@ -1137,7 +1454,7 @@ export class McuExecutionSession {
                 }
 
                 write(charOrCode) {
-                    let ch = "";
+                    let ch;
                     if (typeof charOrCode === "number") {
                         ch = String.fromCharCode(charOrCode);
                     } else {
@@ -1340,6 +1657,15 @@ export class McuExecutionSession {
             },
             __runningRef: this.runningRef,
             millis: () => Date.now() - this.simStartTime,
+            random: (min, max) => max === undefined ? Math.floor(Math.random() * (min || 1)) : Math.floor(min + Math.random() * (max - min)),
+            randomSeed: (_seed) => {},
+            map: (x, in_min, in_max, out_min, out_max) => (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min,
+            constrain: (amt, low, high) => amt < low ? low : amt > high ? high : amt,
+            sq: (x) => x * x,
+            sqrt: Math.sqrt,
+            abs: Math.abs,
+            min: Math.min,
+            max: Math.max,
             A0: "A0", A1: "A1", A2: "A2", A3: "A3", A4: "A4", A5: "A5",
             A6: "A6", A7: "A7", A8: "A8", A9: "A9", A10: "A10",
             A11: "A11", A12: "A12", A13: "A13", A14: "A14", A15: "A15",
@@ -1477,16 +1803,20 @@ export class McuExecutionSession {
             return new Uint8Array(nbytes || 0);
         };
 
-        const pyRandom = {
-            randint: (a, b) => Math.floor(Math.random() * (Number(b) - Number(a) + 1)) + Number(a),
-            choice: (arr) => arr[Math.floor(Math.random() * arr.length)],
-            random: () => Math.random(),
-            randrange: (start, stop, step = 1) => {
-                const range = [];
-                for (let i = start; i < stop; i += step) range.push(i);
-                return range[Math.floor(Math.random() * range.length)];
+        const arduinoRandom = (min, max) => max === undefined ? Math.floor(Math.random() * (min || 1)) : Math.floor(min + Math.random() * (max - min));
+        const pyRandom = Object.assign(
+            (min, max) => arduinoRandom(min, max),
+            {
+                randint: (a, b) => Math.floor(Math.random() * (Number(b) - Number(a) + 1)) + Number(a),
+                choice: (arr) => arr[Math.floor(Math.random() * arr.length)],
+                random: () => Math.random(),
+                randrange: (start, stop, step = 1) => {
+                    const range = [];
+                    for (let i = start; i < stop; i += step) range.push(i);
+                    return range[Math.floor(Math.random() * range.length)];
+                }
             }
-        };
+        );
 
         const pyLen = (obj) => {
             if (obj == null) return 0;
@@ -1569,6 +1899,300 @@ export class McuExecutionSession {
             await context.__serialPrintln(text);
         };
 
+        // Virtual IoT, Wi-Fi & WebServer Simulation
+        const self = this;
+        context.WL_CONNECTED = 3;
+        context.WL_DISCONNECTED = 6;
+        context.WL_IDLE_STATUS = 0;
+        context.WL_NO_SSID_AVAIL = 1;
+        context.WL_SCAN_COMPLETED = 2;
+        context.WL_CONNECT_FAILED = 4;
+        context.WL_CONNECTION_LOST = 5;
+
+        context.WiFi = {
+            begin: (ssid, pass) => {
+                const res = virtualIotEngine.connectWifi(ssid, pass, "STA");
+                if (self.callbacks.onSerialLog) {
+                    const elapsed = ((Date.now() - self.simStartTime) / 1000).toFixed(2);
+                    self.callbacks.onSerialLog({
+                        time: `${elapsed}s`,
+                        type: "serial",
+                        text: `[Wi-Fi] Connecting to "${res.ssid}"... Connected! IP: ${res.ip}`
+                    });
+                }
+                return 3; // WL_CONNECTED
+            },
+            softAP: (ssid, pass) => {
+                const res = virtualIotEngine.connectWifi(ssid, pass, "AP");
+                if (self.callbacks.onSerialLog) {
+                    const elapsed = ((Date.now() - self.simStartTime) / 1000).toFixed(2);
+                    self.callbacks.onSerialLog({
+                        time: `${elapsed}s`,
+                        type: "serial",
+                        text: `[Wi-Fi SoftAP] Access Point started: "${res.ssid}" (IP: ${res.ip})`
+                    });
+                }
+                return true;
+            },
+            status: () => virtualIotEngine.wifiState.isConnected ? 3 : 6,
+            localIP: () => ({
+                toString: () => virtualIotEngine.wifiState.ip,
+                [Symbol.toPrimitive]: () => virtualIotEngine.wifiState.ip
+            }),
+            macAddress: () => virtualIotEngine.wifiState.mac,
+            RSSI: () => virtualIotEngine.wifiState.rssi,
+            disconnect: () => virtualIotEngine.disconnectWifi()
+        };
+
+        class __WebServer {
+            constructor(port = 80) {
+                this.port = Number(port) || 80;
+                this._currentReq = null;
+            }
+            on(path, handler) {
+                virtualIotEngine.registerRoute(path, async (req) => {
+                    this._currentReq = req;
+                    if (typeof handler === "function") {
+                        await handler(req, this);
+                    }
+                    this._currentReq = null;
+                });
+            }
+            send(status, contentType, body) {
+                if (this._currentReq && typeof this._currentReq.send === "function") {
+                    this._currentReq.send(status, contentType, body);
+                }
+                return virtualIotEngine.sendResponse(status, contentType, body);
+            }
+            begin() {
+                virtualIotEngine.startWebServer(this.port);
+                if (self.callbacks.onSerialLog) {
+                    const elapsed = ((Date.now() - self.simStartTime) / 1000).toFixed(2);
+                    self.callbacks.onSerialLog({
+                        time: `${elapsed}s`,
+                        type: "serial",
+                        text: `[HTTP Server] Listening on http://${virtualIotEngine.wifiState.ip}:${this.port}`
+                    });
+                }
+            }
+            handleClient() {
+                // Cooperative loop tick
+            }
+        }
+        context.__WebServer = __WebServer;
+        context.WebServer = __WebServer;
+        context.ESP8266WebServer = __WebServer;
+
+        class __PubSubClient {
+            constructor() {
+                this.broker = "broker.twinlab.io";
+                this.port = 1883;
+                this.callback = null;
+            }
+            setServer(broker, port = 1883) {
+                this.broker = broker;
+                this.port = port;
+                virtualIotEngine.mqtt.broker = broker;
+                virtualIotEngine.mqtt.port = port;
+                return this;
+            }
+            setCallback(fn) {
+                this.callback = fn;
+                return this;
+            }
+            connect(clientId) {
+                const ok = virtualIotEngine.connectMqtt(clientId);
+                if (ok && self.callbacks.onSerialLog) {
+                    const elapsed = ((Date.now() - self.simStartTime) / 1000).toFixed(2);
+                    self.callbacks.onSerialLog({
+                        time: `${elapsed}s`,
+                        type: "serial",
+                        text: `[MQTT] Connected to ${this.broker}:${this.port} as '${clientId}'`
+                    });
+                }
+                return ok;
+            }
+            connected() {
+                return virtualIotEngine.mqtt.isConnected;
+            }
+            publish(topic, payload) {
+                const str = String(payload != null ? payload : "");
+                return virtualIotEngine.publishMqtt(topic, str);
+            }
+            subscribe(topic, cb) {
+                return virtualIotEngine.subscribeMqtt(topic, cb || this.callback);
+            }
+            loop() {
+                return true;
+            }
+        }
+        context.__PubSubClient = __PubSubClient;
+        context.PubSubClient = __PubSubClient;
+
+        // MicroPython network module
+        context.network = {
+            STA_IF: 0,
+            AP_IF: 1,
+            WLAN: function(mode = 0) {
+                return {
+                    active: (state) => Boolean(state),
+                    connect: (ssid, pass) => {
+                        return virtualIotEngine.connectWifi(ssid, pass, mode === 1 ? "AP" : "STA");
+                    },
+                    isconnected: () => virtualIotEngine.wifiState.isConnected,
+                    ifconfig: () => [virtualIotEngine.wifiState.ip, "255.255.255.0", "192.168.1.1", "8.8.8.8"],
+                    disconnect: () => virtualIotEngine.disconnectWifi()
+                };
+            }
+        };
+
+        // Standard C & Arduino Standard Library Functions (sprintf, itoa, math, strings, interrupts)
+        const sprintfImpl = (destOrFmt, ...args) => {
+            let fmt = "";
+            let valArgs = [];
+            let target = null;
+            if (typeof destOrFmt === "string") {
+                fmt = destOrFmt;
+                valArgs = args;
+            } else {
+                target = destOrFmt;
+                fmt = String(args[0] ?? "");
+                valArgs = args.slice(1);
+            }
+            let argIdx = 0;
+            const formatted = fmt.replace(/%(-)?(0)?(\d+)?(?:\.(\d+))?([%diousxXfFeEgGcp])/g, (match, leftAlign, zeroPad, widthStr, precStr, spec) => {
+                if (spec === "%") return "%";
+                if (argIdx >= valArgs.length) return match;
+                const val = valArgs[argIdx++];
+                let res = "";
+                switch (spec) {
+                    case "d":
+                    case "i":
+                        res = String(parseInt(val, 10) || 0);
+                        break;
+                    case "u":
+                        res = String(Math.abs(parseInt(val, 10) || 0));
+                        break;
+                    case "o":
+                        res = (parseInt(val, 10) || 0).toString(8);
+                        break;
+                    case "x":
+                        res = (parseInt(val, 10) || 0).toString(16).toLowerCase();
+                        break;
+                    case "X":
+                        res = (parseInt(val, 10) || 0).toString(16).toUpperCase();
+                        break;
+                    case "f":
+                    case "F": {
+                        const prec = precStr != null ? parseInt(precStr, 10) : 6;
+                        res = Number(val || 0).toFixed(prec);
+                        break;
+                    }
+                    case "s":
+                        res = String(val ?? "");
+                        break;
+                    case "c":
+                        res = typeof val === "number" ? String.fromCharCode(val) : String(val).charAt(0);
+                        break;
+                    case "p":
+                        res = "0x" + Number(val || 0).toString(16);
+                        break;
+                    default:
+                        res = String(val);
+                }
+                const width = widthStr ? parseInt(widthStr, 10) : 0;
+                if (res.length < width) {
+                    const padChar = zeroPad && !leftAlign ? "0" : " ";
+                    const padding = padChar.repeat(width - res.length);
+                    res = leftAlign ? res + padding : padding + res;
+                }
+                return res;
+            });
+            if (target != null && typeof target === "object") {
+                target.toString = () => formatted;
+                target.valueOf = () => formatted;
+            }
+            return formatted;
+        };
+
+        context.sprintf = sprintfImpl;
+        context.snprintf = (dest, size, fmt, ...args) => sprintfImpl(dest, fmt, ...args);
+        context.printf = (fmt, ...args) => {
+            const str = sprintfImpl(fmt, ...args);
+            if (self.callbacks.onSerialLog) {
+                const elapsed = ((Date.now() - self.simStartTime) / 1000).toFixed(2);
+                self.callbacks.onSerialLog({ time: `${elapsed}s`, type: "serial", text: str });
+            }
+            return str.length;
+        };
+
+        // String conversions
+        context.dtostrf = (val, width, prec) => (Number(val) || 0).toFixed(prec || 2);
+        context.itoa = (val, buf, radix = 10) => (Number(val) || 0).toString(radix);
+        context.ltoa = (val, buf, radix = 10) => (Number(val) || 0).toString(radix);
+        context.utoa = (val, buf, radix = 10) => Math.abs(Number(val) || 0).toString(radix);
+        context.atoi = (str) => parseInt(str, 10) || 0;
+        context.atof = (str) => parseFloat(str) || 0.0;
+        context.atol = (str) => parseInt(str, 10) || 0;
+
+        // String & memory functions
+        context.strlen = (str) => String(str || "").length;
+        context.strcpy = (dest, src) => String(src || "");
+        context.strncpy = (dest, src, n) => String(src || "").substring(0, n);
+        context.strcat = (dest, src) => String(dest || "") + String(src || "");
+        context.strcmp = (s1, s2) => String(s1).localeCompare(String(s2));
+        context.strncmp = (s1, s2, n) => String(s1).substring(0, n).localeCompare(String(s2).substring(0, n));
+        context.strstr = (h, n) => String(h).includes(n) ? String(n) : null;
+        context.strchr = (s, c) => String(s).includes(typeof c === "number" ? String.fromCharCode(c) : c);
+        context.memset = (dest, val, len) => dest;
+        context.memcpy = (dest, src, len) => src;
+        context.memcmp = () => 0;
+
+        // Bitwise and math macros
+        context.bitRead = (value, bit) => ((value >> bit) & 1);
+        context.bitSet = (value, bit) => (value | (1 << bit));
+        context.bitClear = (value, bit) => (value & ~(1 << bit));
+        context.bitWrite = (value, bit, bitvalue) => (bitvalue ? (value | (1 << bit)) : (value & ~(1 << bit)));
+        context.bit = (b) => (1 << b);
+        context.lowByte = (w) => ((w) & 0xFF);
+        context.highByte = (w) => (((w) >> 8) & 0xFF);
+        context.radians = (deg) => ((deg) * Math.PI / 180.0);
+        context.degrees = (rad) => ((rad) * 180.0 / Math.PI);
+        context.pow = Math.pow;
+        context.round = Math.round;
+        context.floor = Math.floor;
+        context.ceil = Math.ceil;
+        context.sin = Math.sin;
+        context.cos = Math.cos;
+        context.tan = Math.tan;
+
+        // Timing & Interrupts
+        context.micros = () => (Date.now() - self.simStartTime) * 1000;
+        context.interrupts = () => {};
+        context.noInterrupts = () => {};
+        context.sei = () => {};
+        context.cli = () => {};
+        context.attachInterrupt = () => {};
+        context.detachInterrupt = () => {};
+
+        // Character utilities
+        context.isAlpha = (c) => /^[a-zA-Z]$/.test(typeof c === "number" ? String.fromCharCode(c) : String(c));
+        context.isAlphaNumeric = (c) => /^[a-zA-Z0-9]$/.test(typeof c === "number" ? String.fromCharCode(c) : String(c));
+        context.isAscii = (c) => (typeof c === "number" ? c : String(c).charCodeAt(0)) <= 127;
+        context.isWhitespace = (c) => /\s/.test(typeof c === "number" ? String.fromCharCode(c) : String(c));
+        context.isDigit = (c) => /^[0-9]$/.test(typeof c === "number" ? String.fromCharCode(c) : String(c));
+        context.isHexadecimalDigit = (c) => /^[0-9a-fA-F]$/.test(typeof c === "number" ? String.fromCharCode(c) : String(c));
+        context.toUpperCase = (c) => String(c).toUpperCase();
+        context.toLowerCase = (c) => String(c).toLowerCase();
+
+        // Hardware IO stubs
+        context.tone = () => {};
+        context.noTone = () => {};
+        context.shiftIn = () => 0;
+        context.shiftOut = () => {};
+        context.pulseIn = context.__pulseIn;
+        context.pulseInLong = context.__pulseIn;
+
         return context;
     }
 
@@ -1577,6 +2201,7 @@ export class McuExecutionSession {
         this.isRunning = true;
         this.runningRef.current = true;
         this.simStartTime = Date.now();
+        let pinpointSketchError = null;
 
         try {
             const builtinPin = this.getBuiltinLedPin();
@@ -1676,14 +2301,28 @@ export class McuExecutionSession {
                 return { success: true, message: "MicroPython script running!" };
             }
 
-            // Normalize line endings
+            // Normalize line endings and typography
             code = code.replace(/\r\n/g, "\n");
+            // Normalize smart quotes and unicode spaces from web copy-pastes
+            code = code
+                .replace(/[\u201C\u201D\u201E\u201F\u00AB\u00BB]/g, '"')
+                .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+                .replace(/[\u00A0\u2000-\u200B\u202F\u205F\u3000]/g, " ");
 
-            // Strip include directives and comments for clean transpilation
-            const sanitizedCode = code
-                .replace(/#include\s*<[^>]+>/g, "")
-                .replace(/\/\*[\s\S]*?\*\//g, "")
-                .replace(/\/\/.*$/gm, "")
+            // Strip include directives and comments safely for clean transpilation (supports both <lib.h> and "lib.h")
+            // Crucial: preserve // inside string literals (e.g. "http://192.168.1.105") and raw literals!
+            const stripCommentsSafe = (src) => {
+                return src.replace(/(R"([A-Za-z0-9_]*)\([\s\S]*?\)\2")|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|(\/\*[\s\S]*?\*\/|\/\/[^\r\n]*)/g, (match, raw, tag, s1, s2, comm) => {
+                    if (comm) {
+                        return comm.startsWith("/*") ? "\n".repeat(comm.split("\n").length - 1) : "";
+                    }
+                    return match;
+                });
+            };
+
+            const sanitizedCode = stripCommentsSafe(code)
+                .replace(/#include\s*["<][^">]+[">]/g, "")
+                .replace(/#(?:pragma|ifdef|ifndef|endif|else|elif)\b[^\n]*/g, "")
                 .trim();
 
             // If empty sketch or blank template with no instructions, stay in quiet standby
@@ -1700,45 +2339,77 @@ export class McuExecutionSession {
                 defines[defMatch[1]] = defMatch[2].trim();
             }
 
-            // Helper function to extract function bodies matching balanced braces { ... }
-            const extractFunctionBody = (source, fnName) => {
-                const regex = new RegExp(`(?:void|int|bool)\\s+${fnName}\\s*\\([^)]*\\)\\s*\\{`, "i");
-                const match = regex.exec(source);
-                if (!match) return { body: "", full: "" };
+            // Helper function to extract all C++ functions (setup, loop, callbacks, route handlers, etc.)
+            const extractAllFunctions = (source, rawSource) => {
+                const fnRegex = /\b(?:void|int|float|double|long|bool|boolean|String|auto)\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*\{/g;
+                const functions = [];
+                let match;
+                while ((match = fnRegex.exec(source)) !== null) {
+                    const fnName = match[1];
+                    const rawParams = match[2];
+                    const startIndex = match.index + match[0].length;
+                    let braceCount = 1;
+                    let i = startIndex;
+                    while (i < source.length && braceCount > 0) {
+                        if (source[i] === '{') braceCount++;
+                        else if (source[i] === '}') braceCount--;
+                        i++;
+                    }
+                    const body = source.substring(startIndex, i - 1);
+                    const full = source.substring(match.index, i);
 
-                const startIndex = match.index + match[0].length;
-                let braceCount = 1;
-                let i = startIndex;
+                    // Compute approximate start line number in original code
+                    const sourceSlice = rawSource ? rawSource.substring(0, rawSource.indexOf(fnName, match.index)) : "";
+                    const startLine = sourceSlice ? sourceSlice.split("\n").length : 1;
 
-                while (i < source.length && braceCount > 0) {
-                    if (source[i] === '{') braceCount++;
-                    else if (source[i] === '}') braceCount--;
-                    i++;
+                    functions.push({ name: fnName, params: rawParams, body, full, startLine });
+                    fnRegex.lastIndex = i;
                 }
-
-                const body = source.substring(startIndex, i - 1);
-                const full = source.substring(match.index, i);
-                return { body, full };
+                return functions;
             };
 
-            const setupInfo = extractFunctionBody(sanitizedCode, "setup");
-            const loopInfo = extractFunctionBody(sanitizedCode, "loop");
-            const setupBody = setupInfo.body;
-            const loopBody = loopInfo.body;
+            const cleanParams = (paramsStr) => {
+                if (!paramsStr || !paramsStr.trim()) return "";
+                return paramsStr
+                    .split(",")
+                    .map(p => {
+                        const trimmed = p.trim();
+                        if (!trimmed) return "";
+                        const paramMatch = trimmed.match(/(?:[A-Za-z0-9_]+(?:\s*\*)?\s+)+([A-Za-z0-9_]+)(?:\s*=\s*([^,]+))?$/);
+                        if (paramMatch) {
+                            return paramMatch[2] ? `${paramMatch[1]} = ${paramMatch[2]}` : paramMatch[1];
+                        }
+                        return trimmed;
+                    })
+                    .filter(Boolean)
+                    .join(", ");
+            };
 
-            // Strip setup() and loop() to parse ONLY global variables outside functions
+            const allFunctions = extractAllFunctions(sanitizedCode, code);
+
+            // Strip all function bodies so outsideCode only contains global variables and includes
             let outsideCode = sanitizedCode;
-            if (setupInfo.full) outsideCode = outsideCode.replace(setupInfo.full, "");
-            if (loopInfo.full) outsideCode = outsideCode.replace(loopInfo.full, "");
+            allFunctions.forEach(f => {
+                outsideCode = outsideCode.replace(f.full, "");
+            });
+            // Also strip #define lines from outsideCode
+            outsideCode = outsideCode.replace(/#define\s+[^\n]+/g, "");
 
             // Extract variable declarations outside setup/loop
-            // E.g. int counter = 0; float val = 1.0; const int trigPin = 9;
+            // E.g. int counter = 0; float val = 1.0; const int trigPin = 9; const char* ssid = "...";
             const globalVarLines = [];
-            const varRegex = /(?:(?:const\s+)?(?:int|float|double|long|unsigned\s+int|byte|bool|boolean|char|String|auto)\s+([A-Za-z0-9_]+)(?:\s*=\s*([^;]+))?;)/g;
+            const varRegex = /(?:(?:const\s+)?(?:int|float|double|long|unsigned\s+int|byte|bool|boolean|char(?:\s*\*|\s*\[\s*\d*\s*\])?|String|auto)\s+([A-Za-z0-9_]+)(?:\s*(?:PROGMEM\s*)?=\s*([^;]+))?;)/g;
             let vMatch;
             while ((vMatch = varRegex.exec(outsideCode)) !== null) {
                 const varName = vMatch[1];
-                const initVal = vMatch[2] ? vMatch[2].trim() : "0";
+                let initVal = vMatch[2] ? vMatch[2].trim() : "0";
+                // Handle raw string literals e.g. R"rawliteral(...)rawliteral"
+                const rawMatch = initVal.match(/R"([A-Za-z0-9_]*)\(([\s\S]*?)\)\1"/);
+                if (rawMatch) {
+                    initVal = JSON.stringify(rawMatch[2]);
+                } else if (initVal.startsWith("{") && initVal.endsWith("}")) {
+                    initVal = "[" + initVal.slice(1, -1) + "]";
+                }
                 globalVarLines.push(`let ${varName} = ${initVal};`);
             }
 
@@ -1758,14 +2429,61 @@ export class McuExecutionSession {
                 globalVarLines.push(`let ${varName} = new __LiquidCrystal(${args});`);
             }
 
+            // Extract global WebServer instances: WebServer server(80);
+            const serverRegex = /\b(?:WebServer|ESP8266WebServer|WiFiServer)\s+([A-Za-z0-9_]+)(?:\s*\(\s*(\d+)?\s*\))?\s*;/g;
+            let srvWbMatch;
+            while ((srvWbMatch = serverRegex.exec(outsideCode)) !== null) {
+                const port = srvWbMatch[2] || "80";
+                globalVarLines.push(`let ${srvWbMatch[1]} = new __WebServer(${port});`);
+            }
+
+            // Extract global PubSubClient / MQTT instances: PubSubClient client(espClient);
+            const mqttRegex = /\b(?:PubSubClient|MQTTClient)\s+([A-Za-z0-9_]+)(?:\s*\([^)]*\))?\s*;/g;
+            let mqttMatch;
+            while ((mqttMatch = mqttRegex.exec(outsideCode)) !== null) {
+                globalVarLines.push(`let ${mqttMatch[1]} = new __PubSubClient();`);
+            }
+
+            // Extract WiFiClient instances: WiFiClient espClient;
+            const wifiClientRegex = /\bWiFiClient\s+([A-Za-z0-9_]+)\s*;/g;
+            let wcMatch;
+            while ((wcMatch = wifiClientRegex.exec(outsideCode)) !== null) {
+                globalVarLines.push(`let ${wcMatch[1]} = {};`);
+            }
+
             // Helper to clean statements inside function bodies
             const cleanBody = (bodyStr) => {
                 let s = bodyStr;
 
+                // Handle C++ raw string literals e.g. R"rawliteral(...)rawliteral"
+                s = s.replace(/R"([A-Za-z0-9_]*)\(([\s\S]*?)\)\1"/g, (match, tag, content) => {
+                    return JSON.stringify(content);
+                });
+
+                // Handle C++ lambdas e.g. []() { ... } or [&]() { ... }
+                s = s.replace(/\[\s*[&=]?\s*\]\s*\(([^)]*)\)\s*\{/g, "async ($1) => {");
+
+                // Handle array declarations inside functions e.g. char msg[50]; or int arr[4] = {1, 2, 3, 4};
+                s = s.replace(/\b(?:const\s+)?(?:int|float|double|long|unsigned\s+int|byte|bool|boolean|char(?:\s*\*)?|String|auto)\s+([A-Za-z0-9_]+)\s*\[\s*(\d*)\s*\](?:\s*=\s*([^;]+))?\s*;/g, (match, varName, size, initVal) => {
+                    if (initVal) {
+                        let cleanInit = initVal.trim();
+                        if (cleanInit.startsWith("{") && cleanInit.endsWith("}")) {
+                            cleanInit = "[" + cleanInit.slice(1, -1) + "]";
+                        }
+                        return `let ${varName} = ${cleanInit};`;
+                    }
+                    return `let ${varName} = [];`;
+                });
+
                 // Replace C++ types inside functions
-                s = s.replace(/\b(?:const\s+)?(?:int|float|double|long|unsigned\s+int|byte|bool|boolean|char|String|auto)\s+/g, "let ");
+                s = s.replace(/\b(?:const\s+)?(?:int|float|double|long|unsigned\s+int|byte|bool|boolean|char(?:\s*\*)?|String|auto)\s+/g, "let ");
+                // Strip C-style casts e.g. (char)payload[0], (int)x, (float)v
+                s = s.replace(/\((?:char|int|float|double|long|byte|bool|boolean|uint8_t|uint16_t|uint32_t)\)\s*/g, "");
                 s = s.replace(/\bServo\s+([A-Za-z0-9_]+)\s*;/g, "let $1 = new __Servo();");
                 s = s.replace(/\b(?:LiquidCrystal_I2C|LiquidCrystal)\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*;/g, "let $1 = new __LiquidCrystal($2);");
+                s = s.replace(/\b(?:WebServer|ESP8266WebServer|WiFiServer)\s+([A-Za-z0-9_]+)(?:\s*\(\s*(\d+)?\s*\))?\s*;/g, "let $1 = new __WebServer($2 || 80);");
+                s = s.replace(/\b(?:PubSubClient|MQTTClient)\s+([A-Za-z0-9_]+)(?:\s*\([^)]*\))?\s*;/g, "let $1 = new __PubSubClient();");
+                s = s.replace(/\bWiFiClient\s+([A-Za-z0-9_]+)\s*;/g, "let $1 = {};");
 
                 // Replace constants
                 s = s.replace(/\bLED_BUILTIN\b/g, String(builtinPin));
@@ -1783,49 +2501,269 @@ export class McuExecutionSession {
                     s = s.replace(new RegExp(`\\b${k}\\b`, "g"), v);
                 }
 
+                // Helper to replace function calls with balanced parentheses (supports nested function calls & strings)
+                const replaceBalancedCall = (sourceStr, callRegex, replacementFn) => {
+                    let result = "";
+                    let lastIndex = 0;
+                    let match;
+                    callRegex.lastIndex = 0;
+                    while ((match = callRegex.exec(sourceStr)) !== null) {
+                        result += sourceStr.substring(lastIndex, match.index);
+                        const startIndex = match.index + match[0].length;
+                        let depth = 1;
+                        let i = startIndex;
+                        let inString = false;
+                        let quoteChar = "";
+
+                        while (i < sourceStr.length && depth > 0) {
+                            const char = sourceStr[i];
+                            const prevChar = sourceStr[i - 1];
+
+                            if (!inString) {
+                                if (char === '"' || char === "'") {
+                                    inString = true;
+                                    quoteChar = char;
+                                } else if (char === '(') {
+                                    depth++;
+                                } else if (char === ')') {
+                                    depth--;
+                                }
+                            } else {
+                                if (char === quoteChar && prevChar !== '\\') {
+                                    inString = false;
+                                }
+                            }
+                            i++;
+                        }
+
+                        const args = sourceStr.substring(startIndex, i - 1);
+                        result += replacementFn(args, match);
+                        lastIndex = i;
+                        callRegex.lastIndex = i;
+                    }
+                    result += sourceStr.substring(lastIndex);
+                    return result;
+                };
+
                 // Replace delay(ms) with await __delay(ms)
-                s = s.replace(/\bdelay\s*\(\s*([^)]+)\s*\)/g, "await __delay($1)");
-                s = s.replace(/\bdelayMicroseconds\s*\(\s*([^)]+)\s*\)/g, "await __delayMicroseconds($1)");
+                s = replaceBalancedCall(s, /\bdelay\s*\(/g, (args) => `await __delay(${args})`);
+                s = replaceBalancedCall(s, /\bdelayMicroseconds\s*\(/g, (args) => `await __delayMicroseconds(${args})`);
 
                 // Replace pulseIn(...) with await __pulseIn(...)
-                s = s.replace(/\bpulseIn\s*\(\s*([^,]+)\s*,\s*([^,)]+)(?:\s*,\s*([^)]+))?\s*\)/g, (match, p1, p2, p3) => {
-                    return p3 && p3.trim() ? `await __pulseIn(${p1}, ${p2}, ${p3})` : `await __pulseIn(${p1}, ${p2})`;
-                });
+                s = replaceBalancedCall(s, /\bpulseIn\s*\(/g, (args) => `await __pulseIn(${args})`);
 
                 // Replace Serial.println(...) with await __serialPrintln(...)
-                s = s.replace(/Serial\.println\s*\(\s*([^)]*)\s*\)/g, "await __serialPrintln($1)");
+                s = replaceBalancedCall(s, /\bSerial\.println\s*\(/g, (args) => `await __serialPrintln(${args})`);
 
                 // Replace Serial.print(...) with await __serialPrint(...)
-                s = s.replace(/Serial\.print\s*\(\s*([^)]*)\s*\)/g, "await __serialPrint($1)");
+                s = replaceBalancedCall(s, /\bSerial\.print\s*\(/g, (args) => `await __serialPrint(${args})`);
 
                 // Replace digitalWrite(...) with __digitalWrite(...)
-                s = s.replace(/digitalWrite\s*\(\s*([^,]+)\s*,\s*([^)]+)\s*\)/g, "__digitalWrite($1, $2)");
+                s = replaceBalancedCall(s, /\bdigitalWrite\s*\(/g, (args) => `__digitalWrite(${args})`);
 
                 // Replace digitalRead(...) with __digitalRead(...)
-                s = s.replace(/digitalRead\s*\(\s*([^)]+)\s*\)/g, "__digitalRead($1)");
+                s = replaceBalancedCall(s, /\bdigitalRead\s*\(/g, (args) => `__digitalRead(${args})`);
 
                 // Replace analogWrite(...) with __analogWrite(...)
-                s = s.replace(/analogWrite\s*\(\s*([^,]+)\s*,\s*([^)]+)\s*\)/g, "__analogWrite($1, $2)");
+                s = replaceBalancedCall(s, /\banalogWrite\s*\(/g, (args) => `__analogWrite(${args})`);
 
                 // Replace analogRead(...) with __analogRead(...)
-                s = s.replace(/analogRead\s*\(\s*([^)]+)\s*\)/g, "__analogRead($1)");
+                s = replaceBalancedCall(s, /\banalogRead\s*\(/g, (args) => `__analogRead(${args})`);
 
                 // Replace pinMode(...) with __pinMode(...)
-                s = s.replace(/pinMode\s*\(\s*([^,]+)\s*,\s*([^)]+)\s*\)/g, "__pinMode($1, $2)");
+                s = replaceBalancedCall(s, /\bpinMode\s*\(/g, (args) => `__pinMode(${args})`);
 
                 // Replace Serial.begin(...) with __serialBegin(...)
-                s = s.replace(/Serial\.begin\s*\(\s*([^)]+)\s*\)/g, "__serialBegin($1)");
+                s = replaceBalancedCall(s, /\bSerial\.begin\s*\(/g, (args) => `__serialBegin(${args})`);
+
+                // Transform sprintf(buf, ...) -> buf = sprintf(buf, ...)
+                s = s.replace(/\bsprintf\s*\(\s*([A-Za-z0-9_]+)\s*,\s*/g, "$1 = sprintf($1, ");
+                // Transform snprintf(buf, size, ...) -> buf = snprintf(buf, size, ...)
+                s = s.replace(/\bsnprintf\s*\(\s*([A-Za-z0-9_]+)\s*,\s*[^,]+,\s*/g, "$1 = snprintf($1, ");
+                // Transform dtostrf(val, width, prec, buf) -> buf = dtostrf(...)
+                s = s.replace(/\bdtostrf\s*\(\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([A-Za-z0-9_]+)\s*\)/g, "$4 = dtostrf($1, $2, $3, $4)");
+                // Transform itoa(val, buf, radix) -> buf = itoa(...)
+                s = s.replace(/\bitoa\s*\(\s*([^,]+)\s*,\s*([A-Za-z0-9_]+)\s*(?:,\s*([^)]+))?\s*\)/g, (m, v, b, r) => `${b} = itoa(${v}, ${b}, ${r || 10})`);
+                // Transform yield() -> await __delay(1)
+                s = s.replace(/\byield\s*\(\s*\)/g, "await __delay(1)");
+
+                // Escape any unescaped raw newlines inside string literals so JS doesn't throw SyntaxError
+                s = s.replace(/"([^"\\]*(?:\\.[^"\\]*)*)"/g, (match, content) => {
+                    return '"' + content.replace(/\r?\n/g, "\\n") + '"';
+                });
 
                 return s;
             };
 
-            const transformedSetup = cleanBody(setupBody);
-            const transformedLoop = cleanBody(loopBody);
+            // Build custom functions (e.g. callback, handleRoot, handleLedOn, etc.)
+            const customFunctionObjects = allFunctions
+                .filter(f => f.name !== "setup" && f.name !== "loop")
+                .map(f => {
+                    const jsParams = cleanParams(f.params);
+                    const jsBody = cleanBody(f.body);
+                    return {
+                        name: f.name,
+                        rawBody: f.body,
+                        startLine: f.startLine,
+                        jsParams,
+                        jsBody,
+                        fullDeclaration: `async function ${f.name}(${jsParams}) {\n${jsBody}\n}`
+                    };
+                });
+
+            const customFunctionLines = customFunctionObjects.map(f => f.fullDeclaration);
+
+            const setupFn = allFunctions.find(f => f.name === "setup");
+            const loopFn = allFunctions.find(f => f.name === "loop");
+            const transformedSetup = cleanBody(setupFn ? setupFn.body : "");
+            const transformedLoop = cleanBody(loopFn ? loopFn.body : "");
+
+            // Helper to pinpoint exact line number of compilation / syntax errors
+            pinpointSketchError = () => {
+                const origLines = code.split(/\r?\n/);
+
+                // 1. Check global variables
+                for (const gLine of globalVarLines) {
+                    try {
+                        new Function(gLine);
+                    } catch (e) {
+                        const varName = gLine.replace(/^let\s+/, "").split(/[=\[\s;]/)[0].trim();
+                        const foundIdx = origLines.findIndex(l => l.includes(varName));
+                        return {
+                            line: foundIdx !== -1 ? foundIdx + 1 : 1,
+                            snippet: foundIdx !== -1 ? origLines[foundIdx].trim() : gLine,
+                            message: e.message
+                        };
+                    }
+                }
+
+                // 2. Check each custom function individually
+                for (const f of customFunctionObjects) {
+                    try {
+                        new Function(f.fullDeclaration);
+                    } catch (fnErr) {
+                        const bodyLines = f.rawBody.split(/\r?\n/);
+                        for (let i = 0; i < bodyLines.length; i++) {
+                            const trimmed = cleanBody(bodyLines[i]).trim();
+                            if (!trimmed || trimmed === "{" || trimmed === "}" || trimmed.startsWith("//")) continue;
+                            let testStmt = trimmed;
+                            if (/^(?:if|while|for|else|switch)\b/.test(trimmed) || trimmed.endsWith("{")) {
+                                testStmt = trimmed + "\n}";
+                            }
+                            try {
+                                new Function(`async function _stmt() {\n${testStmt}\n}`);
+                            } catch (stmtErr) {
+                                if (!stmtErr.message.includes("Unexpected end of input")) {
+                                    return {
+                                        line: f.startLine + i,
+                                        snippet: bodyLines[i].trim(),
+                                        message: stmtErr.message
+                                    };
+                                }
+                            }
+                        }
+                        return {
+                            line: f.startLine || 1,
+                            snippet: origLines[(f.startLine || 1) - 1]?.trim() || f.name,
+                            message: fnErr.message
+                        };
+                    }
+                }
+
+                // 3. Check setup function
+                try {
+                    new Function(`async function setup() {\n${transformedSetup}\n}`);
+                } catch (setupErr) {
+                    const setupStart = origLines.findIndex(l => /\bvoid\s+setup\s*\(/.test(l));
+                    const setupLineOffset = setupStart !== -1 ? setupStart + 1 : 1;
+                    const bodyLines = (setupFn ? setupFn.body : "").split(/\r?\n/);
+                    for (let i = 0; i < bodyLines.length; i++) {
+                        const cleaned = cleanBody(bodyLines[i]).trim();
+                        if (!cleaned || cleaned === "{" || cleaned === "}" || cleaned.startsWith("//")) continue;
+                        let testStmt = cleaned;
+                        if (/^(?:if|while|for|else|switch)\b/.test(cleaned) || cleaned.endsWith("{")) {
+                            testStmt = cleaned + "\n}";
+                        }
+                        try {
+                            new Function(`async function _stmt() {\n${testStmt}\n}`);
+                        } catch (lineErr) {
+                            if (!lineErr.message.includes("Unexpected end of input")) {
+                                return {
+                                    line: setupLineOffset + i + 1,
+                                    snippet: bodyLines[i].trim(),
+                                    message: lineErr.message
+                                };
+                            }
+                        }
+                    }
+                    return {
+                        line: setupLineOffset,
+                        snippet: origLines[setupLineOffset - 1]?.trim() || "void setup()",
+                        message: setupErr.message
+                    };
+                }
+
+                // 4. Check loop function
+                try {
+                    new Function(`async function loop() {\n${transformedLoop}\n}`);
+                } catch (loopErr) {
+                    const loopStart = origLines.findIndex(l => /\bvoid\s+loop\s*\(/.test(l));
+                    const loopLineOffset = loopStart !== -1 ? loopStart + 1 : 1;
+                    const bodyLines = (loopFn ? loopFn.body : "").split(/\r?\n/);
+                    for (let i = 0; i < bodyLines.length; i++) {
+                        const cleaned = cleanBody(bodyLines[i]).trim();
+                        if (!cleaned || cleaned === "{" || cleaned === "}" || cleaned.startsWith("//")) continue;
+                        let testStmt = cleaned;
+                        if (/^(?:if|while|for|else|switch)\b/.test(cleaned) || cleaned.endsWith("{")) {
+                            testStmt = cleaned + "\n}";
+                        }
+                        try {
+                            new Function(`async function _stmt() {\n${testStmt}\n}`);
+                        } catch (lineErr) {
+                            if (!lineErr.message.includes("Unexpected end of input")) {
+                                return {
+                                    line: loopLineOffset + i + 1,
+                                    snippet: bodyLines[i].trim(),
+                                    message: lineErr.message
+                                };
+                            }
+                        }
+                    }
+                    return {
+                        line: loopLineOffset,
+                        snippet: origLines[loopLineOffset - 1]?.trim() || "void loop()",
+                        message: loopErr.message
+                    };
+                }
+
+                // 5. Fallback line scan across all source lines
+                for (let i = 0; i < origLines.length; i++) {
+                    const trimmed = origLines[i].trim();
+                    if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("/*")) continue;
+                    // Check for invalid tokens or unterminated quotes
+                    const quotes = (trimmed.match(/"/g) || []).length;
+                    if (quotes % 2 !== 0 && !trimmed.includes('\\"')) {
+                        return {
+                            line: i + 1,
+                            snippet: trimmed,
+                            message: "Unterminated string token"
+                        };
+                    }
+                    if (trimmed.startsWith("#") && !trimmed.startsWith("#define") && !trimmed.startsWith("#include")) {
+                        return {
+                            line: i + 1,
+                            snippet: trimmed,
+                            message: `Invalid preprocessor token '${trimmed}'`
+                        };
+                    }
+                }
+
+                return null;
+            };
 
             // Construct sandbox execution function
-            const runtimeRunner = new Function(
-                "__context",
-                `
+            let runtimeRunner;
+            const functionString = `
                 return (async function() {
                     const {
                         __delay,
@@ -1834,6 +2772,14 @@ export class McuExecutionSession {
                         __analogWrite,
                         __Servo,
                         __LiquidCrystal,
+                        __WebServer,
+                        __PubSubClient,
+                        WiFi,
+                        WL_CONNECTED,
+                        WL_DISCONNECTED,
+                        WL_IDLE_STATUS,
+                        WebServer,
+                        PubSubClient,
                         __digitalWrite,
                         __digitalRead,
                         __analogRead,
@@ -1843,11 +2789,78 @@ export class McuExecutionSession {
                         __serialPrintln,
                         __runningRef,
                         millis,
+                        micros,
+                        random,
+                        randomSeed,
+                        map,
+                        constrain,
+                        sq,
+                        sqrt,
+                        abs,
+                        min,
+                        max,
+                        pow,
+                        round,
+                        floor,
+                        ceil,
+                        sin,
+                        cos,
+                        tan,
+                        sprintf,
+                        snprintf,
+                        printf,
+                        dtostrf,
+                        itoa,
+                        ltoa,
+                        utoa,
+                        atoi,
+                        atof,
+                        atol,
+                        strlen,
+                        strcpy,
+                        strncpy,
+                        strcat,
+                        strcmp,
+                        strncmp,
+                        strstr,
+                        strchr,
+                        memset,
+                        memcpy,
+                        memcmp,
+                        bitRead,
+                        bitSet,
+                        bitClear,
+                        bitWrite,
+                        bit,
+                        lowByte,
+                        highByte,
+                        radians,
+                        degrees,
+                        interrupts,
+                        noInterrupts,
+                        sei,
+                        cli,
+                        attachInterrupt,
+                        detachInterrupt,
+                        isAlpha,
+                        isAlphaNumeric,
+                        isAscii,
+                        isWhitespace,
+                        isDigit,
+                        isHexadecimalDigit,
+                        toUpperCase,
+                        toLowerCase,
+                        tone,
+                        noTone,
+                        shiftIn,
+                        shiftOut,
                         A0, A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15,
                         GP0, GP1, GP2, GP3, GP4, GP5, GP6, GP7, GP8, GP9, GP10, GP11, GP12, GP13, GP14, GP15, GP16, GP17, GP18, GP19, GP20, GP21, GP22, GP23, GP24, GP25, GP26, GP27, GP28
                     } = __context;
 
                     ${globalVarLines.join("\n")}
+
+                    ${customFunctionLines.join("\n\n")}
 
                     async function setup() {
                         ${transformedSetup}
@@ -1866,8 +2879,13 @@ export class McuExecutionSession {
                         await __delay(10); // cooperative yield to keep 60fps UI
                     }
                 })();
-                `
-            );
+                `;
+            try {
+                runtimeRunner = new Function("__context", functionString);
+            } catch (syntaxErr) {
+                console.error("SYNTAX ERROR IN GENERATED CODE:\n", functionString);
+                throw syntaxErr;
+            }
 
             const context = this.createExecutionContext(builtinPin);
 
@@ -1889,19 +2907,31 @@ export class McuExecutionSession {
 
         } catch (compileErr) {
             console.error("Compilation error in sketch:", compileErr);
+            const errInfo = pinpointSketchError ? pinpointSketchError() : null;
+            const errHeader = errInfo 
+                ? `Compilation error at line ${errInfo.line}: ${errInfo.message}`
+                : `Compilation error: ${compileErr.message}`;
+
             if (this.callbacks.onCompileError) {
-                this.callbacks.onCompileError(compileErr.message);
+                this.callbacks.onCompileError(errInfo ? `Line ${errInfo.line}: ${errInfo.message}` : compileErr.message);
             }
             if (this.callbacks.onSerialLog) {
                 this.callbacks.onSerialLog({
-                    time: "ERR",
+                    time: errInfo ? `L${errInfo.line}` : "ERR",
                     type: "warn",
-                    text: `Compilation error: ${compileErr.message}`
+                    text: errHeader
                 });
+                if (errInfo && errInfo.snippet) {
+                    this.callbacks.onSerialLog({
+                        time: `L${errInfo.line}`,
+                        type: "warn",
+                        text: `  --> Line ${errInfo.line}: ${errInfo.snippet}`
+                    });
+                }
             }
             // Fall back to default blink so hardware doesn't freeze
             this.startDefaultBlink();
-            return { success: false, error: compileErr.message };
+            return { success: false, error: errHeader };
         }
     }
 }

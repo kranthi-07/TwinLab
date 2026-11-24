@@ -6,6 +6,223 @@ import { ComponentArt } from "../../common/ComponentArt";
 function ComponentCatalogThumbnail({ component }) {
     const type = component.type || component.id;
     const color = component.color || "#ef4444";
+
+    // 1. STARTER: LED + RESISTOR & 9V POWER AND LED (Realistic Workspace View)
+    if (type === "starter-led-resistor" || type === "starter-battery-led") {
+        return (
+            <svg viewBox="0 0 100 68" className="catalog-svg-art">
+                {/* Dark Dot-Matrix Workspace Canvas Backdrop */}
+                <rect x="0" y="0" width="100" height="68" rx="6" fill="#0b101b" />
+                {[...Array(6)].map((_, r) =>
+                    [...Array(9)].map((_, c) => (
+                        <circle key={`dot-${r}-${c}`} cx={6 + c * 11} cy={6 + r * 11} r="0.5" fill="#334155" opacity="0.4" />
+                    ))
+                )}
+
+                {/* Solderless Half-Size Breadboard in Workspace */}
+                <rect x="28" y="7" width="68" height="45" rx="3" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.8" />
+                {/* Red (+) & Blue (-) Top Power Rails */}
+                <line x1="32" y1="10" x2="92" y2="10" stroke="#ef4444" strokeWidth="0.8" />
+                <line x1="32" y1="13" x2="92" y2="13" stroke="#3b82f6" strokeWidth="0.8" />
+                {/* Center Trench Divider */}
+                <line x1="30" y1="29.5" x2="94" y2="29.5" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2 1" />
+                {/* Blue (-) & Red (+) Bottom Power Rails */}
+                <line x1="32" y1="46" x2="92" y2="46" stroke="#3b82f6" strokeWidth="0.8" />
+                <line x1="32" y1="49" x2="92" y2="49" stroke="#ef4444" strokeWidth="0.8" />
+                {/* Sample Grid Tie Points */}
+                {[...Array(9)].map((_, c) => (
+                    <g key={`bb-pts-${c}`} fill="#475569" opacity="0.75">
+                        <rect x={34 + c * 6.5} y="17" width="1.2" height="1.2" rx="0.2" />
+                        <rect x={34 + c * 6.5} y="21" width="1.2" height="1.2" rx="0.2" />
+                        <rect x={34 + c * 6.5} y="25" width="1.2" height="1.2" rx="0.2" />
+                        <rect x={34 + c * 6.5} y="33" width="1.2" height="1.2" rx="0.2" />
+                        <rect x={34 + c * 6.5} y="37" width="1.2" height="1.2" rx="0.2" />
+                        <rect x={34 + c * 6.5} y="41" width="1.2" height="1.2" rx="0.2" />
+                    </g>
+                ))}
+
+                {/* 5mm Red Diffused LED Mounted on Breadboard */}
+                <g transform="translate(68, 2)">
+                    <path d="M 2 7 C 2 1.5, 10 1.5, 10 7 Z" fill="#ef4444" stroke="#dc2626" strokeWidth="0.5" />
+                    <circle cx="5" cy="4" r="1.1" fill="#ffffff" opacity="0.8" />
+                    <rect x="1.5" y="6.8" width="9" height="1.5" rx="0.3" fill="#991b1b" />
+                    <line x1="4" y1="8.3" x2="4" y2="17" stroke="#94a3b8" strokeWidth="0.8" />
+                    <line x1="8" y1="8.3" x2="8" y2="17" stroke="#94a3b8" strokeWidth="0.8" />
+                </g>
+
+                {/* Axial Resistor with Color Bands */}
+                <line x1="44" y1="21" x2="48" y2="21" stroke="#94a3b8" strokeWidth="0.8" />
+                <line x1="60" y1="21" x2="64" y2="21" stroke="#94a3b8" strokeWidth="0.8" />
+                <rect x="48" y="19" width="12" height="4.2" rx="1.4" fill="#d97706" stroke="#b45309" strokeWidth="0.4" />
+                <rect x="50.2" y="19" width="1.2" height="4.2" fill="#dc2626" />
+                <rect x="52.6" y="19" width="1.2" height="4.2" fill="#dc2626" />
+                <rect x="55" y="19" width="1.2" height="4.2" fill="#78350f" />
+                <rect x="57.4" y="19" width="1" height="4.2" fill="#fbbf24" />
+
+                {/* 9V Battery (Identical to Workspace Battery) */}
+                <g transform="translate(4, 20)">
+                    {/* Terminal Snap Posts */}
+                    <rect x="3.5" y="-3.5" width="4" height="3.5" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.4" />
+                    <rect x="13.5" y="-3.5" width="4" height="3.5" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.4" />
+                    {/* Copper/Orange Band with Circular Polarity Badges */}
+                    <rect x="0" y="0" width="21" height="7.5" rx="1.5" fill="#c2410c" />
+                    <circle cx="5.5" cy="3.8" r="1.8" fill="#7c2d12" />
+                    <text x="5.5" y="4.9" fill="#ffffff" fontSize="2.8" fontWeight="bold" textAnchor="middle">−</text>
+                    <circle cx="15.5" cy="3.8" r="1.8" fill="#7c2d12" />
+                    <text x="15.5" y="4.9" fill="#ffffff" fontSize="2.8" fontWeight="bold" textAnchor="middle">+</text>
+                    {/* Black Enclosure */}
+                    <rect x="0" y="7.5" width="21" height="32" rx="1.5" fill="#09090b" stroke="#18181b" strokeWidth="0.5" />
+                    {/* Digital LCD Screen */}
+                    <rect x="3" y="11" width="15" height="10" rx="1.2" fill="#042f2e" stroke="#115e59" strokeWidth="0.5" />
+                    <text x="10.5" y="18" fill="#34d399" fontSize="5.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">9V</text>
+                    <text x="10.5" y="27" fill="#71717a" fontSize="2.2" fontFamily="sans-serif" textAnchor="middle">DC VOLTAGE</text>
+                </g>
+
+                {/* Curved Jumper Wires Connecting Battery, Breadboard & LED */}
+                {/* Red Lead (+) */}
+                <path d="M 19.5 17 C 22 10, 32 10, 38 10" fill="none" stroke="#ef4444" strokeWidth="1.5" strokeLinecap="round" />
+                {/* Green Jumper Wire from Rail to Resistor */}
+                <path d="M 40 10 C 41 15, 41 18, 44 21" fill="none" stroke="#10b981" strokeWidth="1.3" strokeLinecap="round" />
+                {/* Green Jumper Wire from Resistor to LED Anode */}
+                <path d="M 64 21 C 67 17, 69 17, 72 19" fill="none" stroke="#10b981" strokeWidth="1.3" strokeLinecap="round" />
+                {/* Ground Wire from LED Cathode to Battery Negative Snap */}
+                <path d="M 76 19 C 85 36, 32 50, 9.5 17" fill="none" stroke="#09090b" strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M 76 19 C 85 36, 32 50, 9.5 17" fill="none" stroke="#334155" strokeWidth="1.2" strokeLinecap="round" />
+            </svg>
+        );
+    }
+
+    // 2. STARTER: VARIABLE POT + LED (Dimmer on Breadboard)
+    if (type === "starter-pot-led") {
+        return (
+            <svg viewBox="0 0 100 68" className="catalog-svg-art">
+                <rect x="0" y="0" width="100" height="68" rx="6" fill="#0b101b" />
+                {[...Array(6)].map((_, r) =>
+                    [...Array(9)].map((_, c) => (
+                        <circle key={`dot-p-${r}-${c}`} cx={6 + c * 11} cy={6 + r * 11} r="0.5" fill="#334155" opacity="0.4" />
+                    ))
+                )}
+
+                {/* Solderless Breadboard */}
+                <rect x="28" y="7" width="68" height="45" rx="3" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.8" />
+                <line x1="32" y1="10" x2="92" y2="10" stroke="#ef4444" strokeWidth="0.8" />
+                <line x1="32" y1="13" x2="92" y2="13" stroke="#3b82f6" strokeWidth="0.8" />
+                <line x1="30" y1="29.5" x2="94" y2="29.5" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2 1" />
+                <line x1="32" y1="46" x2="92" y2="46" stroke="#3b82f6" strokeWidth="0.8" />
+                <line x1="32" y1="49" x2="92" y2="49" stroke="#ef4444" strokeWidth="0.8" />
+
+                {/* Potentiometer Mounted on Breadboard */}
+                <g transform="translate(46, 17)">
+                    <rect x="0" y="0" width="14" height="14" rx="2" fill="#1e293b" stroke="#334155" strokeWidth="0.6" />
+                    <circle cx="7" cy="7" r="5.2" fill="#0284c7" stroke="#0369a1" strokeWidth="0.5" />
+                    <line x1="7" y1="7" x2="4" y2="4" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
+                    <line x1="2" y1="14" x2="2" y2="17" stroke="#94a3b8" strokeWidth="0.8" />
+                    <line x1="7" y1="14" x2="7" y2="17" stroke="#94a3b8" strokeWidth="0.8" />
+                    <line x1="12" y1="14" x2="12" y2="17" stroke="#94a3b8" strokeWidth="0.8" />
+                </g>
+
+                {/* Resistor */}
+                <line x1="64" y1="24" x2="67" y2="24" stroke="#94a3b8" strokeWidth="0.8" />
+                <line x1="76" y1="24" x2="79" y2="24" stroke="#94a3b8" strokeWidth="0.8" />
+                <rect x="67" y="22" width="9" height="4" rx="1.2" fill="#d97706" />
+
+                {/* 5mm Green LED */}
+                <g transform="translate(78, 2)">
+                    <path d="M 2 7 C 2 1.5, 10 1.5, 10 7 Z" fill="#10b981" stroke="#059669" strokeWidth="0.5" />
+                    <circle cx="5" cy="4" r="1.1" fill="#ffffff" opacity="0.8" />
+                    <rect x="1.5" y="6.8" width="9" height="1.5" rx="0.3" fill="#047857" />
+                    <line x1="4" y1="8.3" x2="4" y2="17" stroke="#94a3b8" strokeWidth="0.8" />
+                    <line x1="8" y1="8.3" x2="8" y2="17" stroke="#94a3b8" strokeWidth="0.8" />
+                </g>
+
+                {/* 9V Battery */}
+                <g transform="translate(4, 20)">
+                    <rect x="3.5" y="-3.5" width="4" height="3.5" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.4" />
+                    <rect x="13.5" y="-3.5" width="4" height="3.5" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.4" />
+                    <rect x="0" y="0" width="21" height="7.5" rx="1.5" fill="#c2410c" />
+                    <circle cx="5.5" cy="3.8" r="1.8" fill="#7c2d12" />
+                    <text x="5.5" y="4.9" fill="#ffffff" fontSize="2.8" fontWeight="bold" textAnchor="middle">−</text>
+                    <circle cx="15.5" cy="3.8" r="1.8" fill="#7c2d12" />
+                    <text x="15.5" y="4.9" fill="#ffffff" fontSize="2.8" fontWeight="bold" textAnchor="middle">+</text>
+                    <rect x="0" y="7.5" width="21" height="32" rx="1.5" fill="#09090b" stroke="#18181b" strokeWidth="0.5" />
+                    <rect x="3" y="11" width="15" height="10" rx="1.2" fill="#042f2e" stroke="#115e59" strokeWidth="0.5" />
+                    <text x="10.5" y="18" fill="#34d399" fontSize="5.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">9V</text>
+                    <text x="10.5" y="27" fill="#71717a" fontSize="2.2" fontFamily="sans-serif" textAnchor="middle">DC VOLTAGE</text>
+                </g>
+
+                {/* Connecting Curved Wires */}
+                <path d="M 19.5 17 C 24 10, 36 10, 48 31" fill="none" stroke="#ef4444" strokeWidth="1.4" strokeLinecap="round" />
+                <path d="M 53 31 C 58 26, 61 24, 64 24" fill="none" stroke="#f59e0b" strokeWidth="1.3" strokeLinecap="round" />
+                <path d="M 79 24 C 80 20, 81 19, 82 19" fill="none" stroke="#10b981" strokeWidth="1.3" strokeLinecap="round" />
+                <path d="M 86 19 C 94 36, 32 50, 9.5 17" fill="none" stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M 86 19 C 94 36, 32 50, 9.5 17" fill="none" stroke="#334155" strokeWidth="1.2" strokeLinecap="round" />
+            </svg>
+        );
+    }
+
+    // 3. STARTER: BUTTON + BUZZER (Tactile Push Button + Piezo on Breadboard)
+    if (type === "starter-button-buzzer") {
+        return (
+            <svg viewBox="0 0 100 68" className="catalog-svg-art">
+                <rect x="0" y="0" width="100" height="68" rx="6" fill="#0b101b" />
+                {[...Array(6)].map((_, r) =>
+                    [...Array(9)].map((_, c) => (
+                        <circle key={`dot-b-${r}-${c}`} cx={6 + c * 11} cy={6 + r * 11} r="0.5" fill="#334155" opacity="0.4" />
+                    ))
+                )}
+
+                {/* Solderless Breadboard */}
+                <rect x="28" y="7" width="68" height="45" rx="3" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.8" />
+                <line x1="32" y1="10" x2="92" y2="10" stroke="#ef4444" strokeWidth="0.8" />
+                <line x1="32" y1="13" x2="92" y2="13" stroke="#3b82f6" strokeWidth="0.8" />
+                <line x1="30" y1="29.5" x2="94" y2="29.5" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2 1" />
+                <line x1="32" y1="46" x2="92" y2="46" stroke="#3b82f6" strokeWidth="0.8" />
+                <line x1="32" y1="49" x2="92" y2="49" stroke="#ef4444" strokeWidth="0.8" />
+
+                {/* Tactile Push Button Mounted Across Trench */}
+                <g transform="translate(42, 23)">
+                    <rect x="0" y="0" width="13" height="13" rx="1.5" fill="#1e293b" stroke="#334155" strokeWidth="0.6" />
+                    <circle cx="1.5" cy="2" r="0.8" fill="#94a3b8" />
+                    <circle cx="11.5" cy="2" r="0.8" fill="#94a3b8" />
+                    <circle cx="1.5" cy="11" r="0.8" fill="#94a3b8" />
+                    <circle cx="11.5" cy="11" r="0.8" fill="#94a3b8" />
+                    <circle cx="6.5" cy="6.5" r="4.2" fill="#2563eb" stroke="#1d4ed8" strokeWidth="0.6" />
+                    <circle cx="5.5" cy="5.5" r="1.3" fill="#60a5fa" opacity="0.75" />
+                </g>
+
+                {/* Piezo Buzzer Mounted on Breadboard */}
+                <g transform="translate(74, 25)">
+                    <circle cx="0" cy="0" r="9.5" fill="#0f172a" stroke="#334155" strokeWidth="0.8" />
+                    <circle cx="0" cy="0" r="5.5" fill="#18181b" stroke="#27272a" strokeWidth="0.5" />
+                    <circle cx="0" cy="0" r="2" fill="#09090b" />
+                    <path d="M 10 -4 A 6 6 0 0 1 10 4" fill="none" stroke="#38bdf8" strokeWidth="1" strokeLinecap="round" />
+                    <path d="M 12 -6 A 9 9 0 0 1 12 6" fill="none" stroke="#38bdf8" strokeWidth="0.8" opacity="0.7" strokeLinecap="round" />
+                </g>
+
+                {/* 9V Battery */}
+                <g transform="translate(4, 20)">
+                    <rect x="3.5" y="-3.5" width="4" height="3.5" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.4" />
+                    <rect x="13.5" y="-3.5" width="4" height="3.5" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.4" />
+                    <rect x="0" y="0" width="21" height="7.5" rx="1.5" fill="#c2410c" />
+                    <circle cx="5.5" cy="3.8" r="1.8" fill="#7c2d12" />
+                    <text x="5.5" y="4.9" fill="#ffffff" fontSize="2.8" fontWeight="bold" textAnchor="middle">−</text>
+                    <circle cx="15.5" cy="3.8" r="1.8" fill="#7c2d12" />
+                    <text x="15.5" y="4.9" fill="#ffffff" fontSize="2.8" fontWeight="bold" textAnchor="middle">+</text>
+                    <rect x="0" y="7.5" width="21" height="32" rx="1.5" fill="#09090b" stroke="#18181b" strokeWidth="0.5" />
+                    <rect x="3" y="11" width="15" height="10" rx="1.2" fill="#042f2e" stroke="#115e59" strokeWidth="0.5" />
+                    <text x="10.5" y="18" fill="#34d399" fontSize="5.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">9V</text>
+                    <text x="10.5" y="27" fill="#71717a" fontSize="2.2" fontFamily="sans-serif" textAnchor="middle">DC VOLTAGE</text>
+                </g>
+
+                {/* Curved Jumper Wires */}
+                <path d="M 19.5 17 C 25 10, 36 14, 43 25" fill="none" stroke="#ef4444" strokeWidth="1.4" strokeLinecap="round" />
+                <path d="M 55 25 C 60 21, 65 21, 71 23" fill="none" stroke="#eab308" strokeWidth="1.3" strokeLinecap="round" />
+                <path d="M 77 27 C 84 40, 32 50, 9.5 17" fill="none" stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M 77 27 C 84 40, 32 50, 9.5 17" fill="none" stroke="#334155" strokeWidth="1.2" strokeLinecap="round" />
+            </svg>
+        );
+    }
+
     return <ComponentArt type={type} color={color} className="catalog-svg-art" />;
 }
 
@@ -515,22 +732,34 @@ function LeftSidebar({ onAddComponent, onCloseInspector }) {
             color: "#3B82F6"
         },
         {
+            id: "starters",
+            title: "Starters",
+            icon: "ri-rocket-2-line",
+            color: "#F59E0B"
+        },
+        {
+            id: "small-components",
+            title: "Small Components",
+            icon: "ri-sparkling-line",
+            color: "#06B6D4"
+        },
+        {
             id: "boards",
             title: "Boards",
             icon: "ri-cpu-line",
             color: "#FF8A00"
         },
         {
-            id: "logic",
-            title: "Logic & ICs",
-            icon: "ri-mind-map",
-            color: "#EC4899"
-        },
-        {
             id: "devices",
             title: "Sensors & Motors",
             icon: "ri-radar-line",
             color: "#10B981"
+        },
+        {
+            id: "logic",
+            title: "Logic & ICs",
+            icon: "ri-mind-map",
+            color: "#EC4899"
         }
     ];
 
@@ -555,27 +784,92 @@ function LeftSidebar({ onAddComponent, onCloseInspector }) {
         } catch {}
     };
 
-    // Filter out wire tool (wire is drawn interactively between points)
-    const EXCLUDED_TYPES = new Set(["wire", "wire-tool"]);
+    // Filter out wire tool (drawn interactively) and multimeter (per user request)
+    const EXCLUDED_TYPES = new Set(["wire", "wire-tool", "multimeter", "digital-multimeter"]);
+
+    const isStarterComp = (comp) => Boolean(
+        comp.isStarter ||
+        comp.category === "starters" ||
+        comp.id?.startsWith("starter-") ||
+        comp.type?.startsWith("starter-") ||
+        comp.tag === "Starter"
+    );
+
+    const SMALL_COMPONENT_KEYS = [
+        "resistor",
+        "capacitor",
+        "led",
+        "button",
+        "push",
+        "switch",
+        "slide-switch",
+        "potentiometer",
+        "battery",
+        "transistor",
+        "mosfet",
+        "buzzer",
+        "photoresistor",
+        "sensor-tmp36"
+    ];
+
+    const isSmallComp = (comp) => {
+        if (isStarterComp(comp)) return false;
+        const typeStr = (comp.type || "").toLowerCase();
+        const idStr = (comp.id || "").toLowerCase();
+        return (
+            SMALL_COMPONENT_KEYS.some((key) => typeStr.includes(key) || idStr.includes(key)) ||
+            comp.tag === "Passive" ||
+            comp.tag === "Discrete"
+        );
+    };
 
     const filteredComponents = COMPONENTS_CATALOG.filter((comp) => {
         if (EXCLUDED_TYPES.has(comp.type) || EXCLUDED_TYPES.has(comp.id)) {
             return false;
         }
 
+        const isStarter = isStarterComp(comp);
+
+        // Strict requirement: "dont include starters in any category from now"
+        // Starters must ONLY appear in the "starters" category tab!
+        if (isStarter && activeTab !== "starters") {
+            return false;
+        }
+
         let matchesTab = true;
         if (activeTab === "all") {
+            // Starters already excluded above, all regular components match
             matchesTab = true;
+        } else if (activeTab === "starters") {
+            matchesTab = isStarter;
+        } else if (activeTab === "small-components") {
+            matchesTab = isSmallComp(comp);
         } else if (activeTab === "basic") {
-            matchesTab = ["resistor", "capacitor", "led", "button", "push", "switch", "potentiometer", "battery"].some(t => comp.type?.includes(t)) || comp.category === "basic";
+            matchesTab = !isStarter && !comp.type?.startsWith("ic-") &&
+                ["breadboard-half", "arduino-uno", "resistor", "led-red", "push-button", "battery-9v", "potentiometer", "servo-sg90", "sensor-ultrasonic"].includes(comp.id || comp.type);
         } else if (activeTab === "boards") {
-            matchesTab = comp.category === "boards" || Boolean(comp.isStarter || comp.category === "starters");
+            matchesTab = !isStarter && !isSmallComp(comp) && (
+                comp.category === "boards" ||
+                ["MCU", "Core", "ARM", "IoT", "PIC", "BLE", "AVR", "RISC", "Cortex-M7"].includes(comp.tag)
+            );
         } else if (activeTab === "logic") {
-            matchesTab = comp.tag === "Logic" || comp.tag === "Driver" || comp.type?.startsWith("ic-") || comp.type?.includes("transistor") || comp.type?.includes("mosfet") || comp.category === "logic";
+            matchesTab = !isStarter && !isSmallComp(comp) && (
+                comp.tag === "Logic" ||
+                comp.tag === "Driver" ||
+                comp.type?.startsWith("ic-") ||
+                comp.category === "logic"
+            );
         } else if (activeTab === "devices") {
-            matchesTab = comp.tag === "Sensor" || comp.tag === "Motor" || comp.tag === "Output" || 
-                         comp.type?.includes("sensor") || comp.type?.startsWith("lcd") || comp.type?.includes("motor") || 
-                         comp.type?.includes("servo") || comp.type === "buzzer" || comp.type === "multimeter" || comp.type === "photoresistor";
+            // Sensors, Motors, Servos, Displays that are not small components and not starters
+            matchesTab = !isStarter && !isSmallComp(comp) && (
+                comp.tag === "Sensor" ||
+                comp.tag === "Motor" ||
+                comp.tag === "Output" ||
+                comp.type?.includes("sensor") ||
+                comp.type?.startsWith("lcd") ||
+                comp.type?.includes("motor") ||
+                comp.type?.includes("servo")
+            );
         } else {
             matchesTab = comp.category === activeTab;
         }
