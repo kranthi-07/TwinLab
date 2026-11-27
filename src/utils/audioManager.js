@@ -86,26 +86,29 @@ class SoundManager {
             const osc = ctx.createOscillator();
             osc.type = isBldc ? "sawtooth" : isGeared ? "sawtooth" : "triangle";
             // Start low (slow spin-up) and ramp up smoothly to target frequency
-            osc.frequency.setValueAtTime(isBldc ? 95 : isGeared ? 65 : 75, now);
-            osc.frequency.exponentialRampToValueAtTime(Math.max(20, targetFreq), now + 0.65);
+            const startFreq = isBldc ? 65 : isGeared ? 50 : 60;
+            osc.frequency.setValueAtTime(startFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, targetFreq), now + 1.25);
 
             // 2. Sub-harmonic prop/body hum for aerodynamic weight
             const subOsc = ctx.createOscillator();
             subOsc.type = isBldc ? "triangle" : "sine";
-            subOsc.frequency.setValueAtTime(isBldc ? 55 : isGeared ? 35 : 45, now);
-            subOsc.frequency.exponentialRampToValueAtTime(Math.max(10, targetFreq * 0.5), now + 0.65);
+            subOsc.frequency.setValueAtTime(startFreq * 0.5, now);
+            subOsc.frequency.exponentialRampToValueAtTime(Math.max(10, targetFreq * 0.5), now + 1.25);
 
-            // 3. Lowpass acoustic filter (softens harmonics into realistic drone prop buzz / metallic purr)
+            // 3. Lowpass acoustic filter (sweeps open as rotor accelerates)
+            const targetCutoff = isBldc ? 1650 : isGeared ? 620 : 950;
             const filter = ctx.createBiquadFilter();
             filter.type = "lowpass";
-            filter.frequency.setValueAtTime(isBldc ? 1350 : isGeared ? 550 : 850, now);
-            filter.Q.setValueAtTime(isBldc ? 2.2 : isGeared ? 2.5 : 1.8, now);
+            filter.frequency.setValueAtTime(isBldc ? 260 : isGeared ? 180 : 220, now);
+            filter.frequency.exponentialRampToValueAtTime(targetCutoff, now + 1.25);
+            filter.Q.setValueAtTime(isBldc ? 2.4 : isGeared ? 2.5 : 1.8, now);
 
             // 4. Smooth Gain Envelope (gradual spin-up volume, pleasant levels)
-            const targetGain = isBldc ? 0.022 : isGeared ? 0.032 : 0.038;
+            const targetGain = isBldc ? 0.024 : isGeared ? 0.032 : 0.038;
             const gain = ctx.createGain();
-            gain.gain.setValueAtTime(0.001, now);
-            gain.gain.linearRampToValueAtTime(targetGain, now + 0.45);
+            gain.gain.setValueAtTime(0.0005, now);
+            gain.gain.linearRampToValueAtTime(targetGain, now + 0.85);
 
             // Connect graph
             osc.connect(filter);
@@ -138,10 +141,17 @@ class SoundManager {
                     : Math.min(520, Math.max(90, ((rpm || 12500) / 12500) * 310));
 
             motor.osc.frequency.cancelScheduledValues(now);
-            motor.osc.frequency.exponentialRampToValueAtTime(Math.max(20, targetFreq), now + 0.35);
+            motor.osc.frequency.setValueAtTime(Math.max(20, motor.osc.frequency.value), now);
+            motor.osc.frequency.exponentialRampToValueAtTime(Math.max(20, targetFreq), now + 0.25);
 
             motor.subOsc.frequency.cancelScheduledValues(now);
-            motor.subOsc.frequency.exponentialRampToValueAtTime(Math.max(10, targetFreq * 0.5), now + 0.35);
+            motor.subOsc.frequency.setValueAtTime(Math.max(10, motor.subOsc.frequency.value), now);
+            motor.subOsc.frequency.exponentialRampToValueAtTime(Math.max(10, targetFreq * 0.5), now + 0.25);
+
+            const targetCutoff = motor.isBldc ? Math.min(2100, 480 + (targetFreq * 1.8)) : motor.isGeared ? 620 : 950;
+            motor.filter.frequency.cancelScheduledValues(now);
+            motor.filter.frequency.setValueAtTime(Math.max(80, motor.filter.frequency.value), now);
+            motor.filter.frequency.exponentialRampToValueAtTime(targetCutoff, now + 0.25);
         } catch {
             /* silent */
         }
@@ -157,12 +167,22 @@ class SoundManager {
         try {
             if (this.ctx) {
                 const now = this.ctx.currentTime;
-                // Spin-down coasting pitch glide
+                // Spin-down coasting pitch & filter glide
                 motor.osc.frequency.cancelScheduledValues(now);
-                motor.osc.frequency.exponentialRampToValueAtTime(30, now + 0.7);
+                motor.osc.frequency.setValueAtTime(Math.max(20, motor.osc.frequency.value), now);
+                motor.osc.frequency.exponentialRampToValueAtTime(24, now + 1.45);
+
+                motor.subOsc.frequency.cancelScheduledValues(now);
+                motor.subOsc.frequency.setValueAtTime(Math.max(10, motor.subOsc.frequency.value), now);
+                motor.subOsc.frequency.exponentialRampToValueAtTime(12, now + 1.45);
+
+                motor.filter.frequency.cancelScheduledValues(now);
+                motor.filter.frequency.setValueAtTime(Math.max(80, motor.filter.frequency.value), now);
+                motor.filter.frequency.exponentialRampToValueAtTime(130, now + 1.45);
 
                 motor.gain.gain.cancelScheduledValues(now);
-                motor.gain.gain.linearRampToValueAtTime(0.0001, now + 0.75);
+                motor.gain.gain.setValueAtTime(Math.max(0.0001, motor.gain.gain.value), now);
+                motor.gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
 
                 setTimeout(() => {
                     try {
@@ -175,7 +195,7 @@ class SoundManager {
                     } catch {
                         /* silent */
                     }
-                }, 800);
+                }, 1600);
             }
         } catch {
             /* silent */

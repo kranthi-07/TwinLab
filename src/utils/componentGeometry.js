@@ -125,19 +125,30 @@ export function getComponentTerminalPoints(c) {
         pts.push(toWorld(0, 0, "pirVcc"), toWorld(16, 0, "pirOut"), toWorld(32, 0, "pirGnd"));
     }
     // 20. 16x2 / 20x4 Character LCD
-    else if (c.type === "lcd-1602" || c.type === "lcd-2004" || c.type === "lcd") {
+    else if (c.type === "lcd-1602" || c.type === "lcd-2004" || c.type === "lcd-2004-16pin" || c.type === "lcd") {
         for (let i = 0; i < 16; i++) {
             pts.push(toWorld(24 + i * 16, 0, `lcd_pin_${i + 1}`));
         }
         pts.push(toWorld(16, -10, "lcd_1"), toWorld(32, -10, "lcd_2"), toWorld(48, -10, "lcd_3"), toWorld(64, -10, "lcd_4"));
     }
-    // 20b. 0.96" OLED Display (SSD1306 128x64 I2C)
+    // 20b. 0.96" OLED Display (SSD1306 128x64 I2C / SPI)
     else if (c.type === "oled-ssd1306" || c.type === "oled-128x64" || c.type === "oled") {
         pts.push(
             toWorld(64, 8, "oled_gnd"),
             toWorld(80, 8, "oled_vcc"),
             toWorld(96, 8, "oled_scl"),
             toWorld(112, 8, "oled_sda")
+        );
+    }
+    else if (c.type === "oled-spi") {
+        pts.push(
+            toWorld(40, 8, "oled_gnd"),
+            toWorld(56, 8, "oled_vcc"),
+            toWorld(72, 8, "oled_sck"),
+            toWorld(88, 8, "oled_mosi"),
+            toWorld(104, 8, "oled_res"),
+            toWorld(120, 8, "oled_dc"),
+            toWorld(136, 8, "oled_cs")
         );
     }
     // 20c. Brushless Drone Motor (2205 2300KV BLDC)

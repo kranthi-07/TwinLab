@@ -94,13 +94,13 @@ function calculateSymmetricalCenter(compsList, wiresList) {
     const viewH = typeof window !== "undefined" ? (window.innerHeight || 800) : 800;
 
     let optimalZoom = 1;
-    const availW = viewW * 0.78;
-    const availH = viewH * 0.72;
+    const availW = viewW * 0.88;
+    const availH = viewH * 0.84;
     if (circuitW > availW || circuitH > availH) {
         const scaleX = availW / circuitW;
         const scaleY = availH / circuitH;
-        optimalZoom = Math.max(0.4, Math.min(1, Math.min(scaleX, scaleY)));
-        optimalZoom = Math.round(optimalZoom * 20) / 20;
+        const rawScale = Math.min(1, Math.min(scaleX, scaleY));
+        optimalZoom = rawScale >= 0.92 ? 1 : Math.max(0.4, Math.round(rawScale * 20) / 20);
     }
 
     return {
@@ -1035,18 +1035,15 @@ function Workspace({ onBackToHome }) {
         if (!newName || !newName.trim()) return;
         const trimmed = newName.trim();
         setProjectMeta(prev => {
-            const updated = { ...prev, name: trimmed };
+            const updated = { ...prev, name: trimmed, lastEdited: "Just now", updatedAt: new Date().toISOString() };
             try {
-                // Always use the correct projects list key
+                // Always use the correct projects list key and move most recent to front
                 const listRaw = localStorage.getItem("twinlab_user_projects") || "[]";
                 const savedList = JSON.parse(listRaw);
                 const idx = savedList.findIndex(p => p.id === updated.id);
-                if (idx >= 0) {
-                    savedList[idx] = { ...savedList[idx], name: trimmed };
-                } else {
-                    savedList.unshift({ ...updated });
-                }
-                localStorage.setItem("twinlab_user_projects", JSON.stringify(savedList));
+                const baseEntry = idx >= 0 ? { ...savedList[idx], ...updated } : { ...updated };
+                const reordered = [baseEntry, ...savedList.filter(p => p.id !== updated.id)];
+                localStorage.setItem("twinlab_user_projects", JSON.stringify(reordered));
                 localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...updated, components, wires, firmwareCode: userCode }));
                 // Notify dashboard to sync immediately
                 window.dispatchEvent(new CustomEvent("twinlab:project_saved", { detail: updated }));
@@ -1077,13 +1074,9 @@ function Workspace({ onBackToHome }) {
         try {
             const listStr = localStorage.getItem("twinlab_user_projects");
             let list = listStr ? JSON.parse(listStr) : [];
-            const idx = list.findIndex(p => p.id === projectData.id);
-            if (idx >= 0) {
-                list[idx] = projectData;
-            } else {
-                list.unshift(projectData);
-            }
+            list = [projectData, ...list.filter(p => p.id !== projectData.id)];
             localStorage.setItem("twinlab_user_projects", JSON.stringify(list));
+            window.dispatchEvent(new CustomEvent("twinlab:project_saved", { detail: projectData }));
         } catch (e) {
             console.error("Project sync error:", e);
         }
@@ -2303,7 +2296,7 @@ function Workspace({ onBackToHome }) {
 
             {/* Top Controls: Seamlessly fades out & in via CSS transitions */}
             <TopFloatingBar 
-                isHidden={Boolean(isTroubleshootOpen || isBomOpen || isIotDashboardOpen || isCollabModalOpen || isShareOpen || isSaveToAccountOpen)}
+                isHidden={Boolean(isTroubleshootOpen || isBomOpen || isIotDashboardOpen || isDroneLabOpen || isCodeEditorOpen || isCollabModalOpen || isShareOpen || isSaveToAccountOpen)}
                 projectName={projectMeta.name}
                 projectAccent={projectMeta.accent || "#FF8A00"}
                 onRenameProject={handleRenameProject}

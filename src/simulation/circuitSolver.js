@@ -3114,10 +3114,13 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             }
         }
 
-        // 0.96" OLED Display (SSD1306 128x64 I2C): GND (64,8), VCC (80,8), SCL (96,8), SDA (112,8)
+        // 0.96" OLED Display (SSD1306 128x64 I2C or 7-Pin SPI)
         if (c.type?.startsWith("oled")) {
-            const pGnd = { x: Math.round(c.x + 64 * cos - 8 * sin), y: Math.round(c.y + 64 * sin + 8 * cos) };
-            const pVcc = { x: Math.round(c.x + 80 * cos - 8 * sin), y: Math.round(c.y + 80 * sin + 8 * cos) };
+            const isSpiOled = c.type === "oled-spi";
+            const gndX = isSpiOled ? 40 : 64;
+            const vccX = isSpiOled ? 56 : 80;
+            const pGnd = { x: Math.round(c.x + gndX * cos - 8 * sin), y: Math.round(c.y + gndX * sin + 8 * cos) };
+            const pVcc = { x: Math.round(c.x + vccX * cos - 8 * sin), y: Math.round(c.y + vccX * sin + 8 * cos) };
             let gndNode = getElectricalNode(pGnd.x, pGnd.y);
             let vccNode = getElectricalNode(pVcc.x, pVcc.y);
 

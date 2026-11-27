@@ -5,21 +5,20 @@
 
 .code-editor-dock {
     position: absolute;
-    top: 72px;
+    top: 14px;
     right: 20px;
-    bottom: 12px;
+    bottom: 14px;
     width: min(600px, calc(100vw - 32px));
     max-width: calc(100vw - 32px);
-    background: rgba(9, 13, 22, 0.96);
-    backdrop-filter: blur(28px) saturate(190%);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    background: rgba(9, 13, 22, 0.98);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 16px;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.06);
     display: flex;
     flex-direction: column;
-    z-index: 9800;
+    z-index: 100000;
     overflow: hidden;
+    contain: layout style;
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     user-select: none;
     transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1);

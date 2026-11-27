@@ -145,13 +145,22 @@ const ARCHITECTURE_CORES = [
     }
 ];
 
+function sortProjectsByRecent(list) {
+    if (!Array.isArray(list)) return [];
+    return [...list].sort((a, b) => {
+        const tA = a?.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+        const tB = b?.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+        return tB - tA;
+    });
+}
+
 function getInitialProjects() {
     try {
         const saved = localStorage.getItem(PROJECTS_STORAGE_KEY);
         if (saved !== null) {
             const parsed = JSON.parse(saved);
             if (Array.isArray(parsed)) {
-                return parsed;
+                return sortProjectsByRecent(parsed);
             }
         }
     } catch (e) {
@@ -1256,7 +1265,7 @@ function Dashboard({ onOpenWorkspace }) {
                 if (saved) {
                     const parsed = JSON.parse(saved);
                     if (Array.isArray(parsed) && parsed.length > 0) {
-                        setProjects(parsed);
+                        setProjects(sortProjectsByRecent(parsed));
                     }
                 }
             } catch (e) {}
@@ -1395,8 +1404,19 @@ function Dashboard({ onOpenWorkspace }) {
     };
 
     const handleOpenProject = (project) => {
+        const openedProject = {
+            ...project,
+            lastEdited: "Just now",
+            updatedAt: new Date().toISOString()
+        };
         try {
-            localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(project));
+            const updatedList = sortProjectsByRecent([
+                openedProject,
+                ...projects.filter(p => p.id !== openedProject.id)
+            ]);
+            setProjects(updatedList);
+            localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(updatedList));
+            localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(openedProject));
             sessionStorage.removeItem(DRAFT_STORAGE_KEY);
         } catch (e) {}
         if (onOpenWorkspace) {

@@ -269,6 +269,16 @@ function SmallComponent({
         };
     }, [type, id, isSimulating, simState?.isBeeping]);
 
+    // Stop motor sound only when component unmounts
+    useEffect(() => {
+        const isMotor = type === "motor-dc" || type === "motor-geared" || type === "motor-bo" || type === "motor-bldc";
+        return () => {
+            if (isMotor) {
+                soundManager.stopMotorSound(id);
+            }
+        };
+    }, [type, id]);
+
     // Play/stop realistic mechanical & drone audio for DC and BLDC motors
     useEffect(() => {
         const isMotor = type === "motor-dc" || type === "motor-geared" || type === "motor-bo" || type === "motor-bldc";
@@ -290,24 +300,24 @@ function SmallComponent({
                 soundManager.stopMotorSound(id);
             }
         }
-        return () => {
-            if (isMotor) {
-                soundManager.stopMotorSound(id);
-            }
-        };
     }, [type, id, isSimulating, simState?.isSpinning, simState?.rpm, simState?.voltage, component?.rpm]);
 
     // Smooth physical rotor acceleration loop (initially slow, ramping up quickly to full speed, and coasting down!)
     useEffect(() => {
-        const isMotor = type === "motor-dc" || type === "motor-geared" || type === "motor-bo";
+        const isBldc = type === "motor-bldc";
+        const isMotor = type === "motor-dc" || type === "motor-geared" || type === "motor-bo" || isBldc;
         if (!isMotor) return;
 
         const motorSim = simState || {};
-        const isSpinning = Boolean(isSimulating && motorSim.isSpinning && (motorSim.rpm > 0 || motorSim.voltage >= 1.0));
+        const liveRpm = isBldc ? (motorSim.rpm || component?.rpm || 0) : (motorSim.rpm || 0);
+        const isSpinning = isBldc
+            ? Boolean(liveRpm > 0 && (isSimulating || component?.rpm > 0))
+            : Boolean(isSimulating && motorSim.isSpinning && (motorSim.rpm > 0 || motorSim.voltage >= 1.0));
         const isGeared = type === "motor-geared" || type === "motor-bo";
-        const baseRpm = isGeared ? 220 : 12500;
-        const targetRpm = isSpinning ? (motorSim.rpm || baseRpm) : 0;
-        const dirSign = (motorSim.direction || direction) === "ccw" ? -1 : 1;
+        const baseRpm = isBldc ? 18400 : (isGeared ? 220 : 12500);
+        const targetRpm = isSpinning ? (liveRpm || baseRpm) : 0;
+        const isCcwName = isBldc && String(component?.name || "").toUpperCase().includes("CCW");
+        const dirSign = (motorSim.direction || direction) === "ccw" || isCcwName ? -1 : 1;
 
         let animFrame;
         let lastTime = performance.now();
@@ -316,14 +326,23 @@ function SmallComponent({
             const dt = Math.min(0.08, (now - lastTime) / 1000);
             lastTime = now;
 
-            // Physical acceleration curve: starts slow, accelerates fast, and coasts down with inertia
-            const accelRate = liveRpmRef.current < targetRpm ? 2.6 : 2.2;
+            // Physical acceleration curve: starts slow, accelerates smoothly, and coasts down with inertia
+            const accelRate = isBldc
+                ? (liveRpmRef.current < targetRpm ? 1.85 : 1.35)
+                : (liveRpmRef.current < targetRpm ? 2.6 : 2.2);
             liveRpmRef.current += (targetRpm - liveRpmRef.current) * Math.min(1, dt * accelRate);
 
             if (liveRpmRef.current > 0.5) {
-                liveAngleRef.current = (liveAngleRef.current + dirSign * (liveRpmRef.current / 60) * 360 * dt) % 360;
+                const degPerSec = isBldc
+                    ? Math.min(2600, (liveRpmRef.current / 22000) * 2600)
+                    : (liveRpmRef.current / 60) * 360;
+                liveAngleRef.current = (liveAngleRef.current + dirSign * degPerSec * dt) % 360;
                 if (rotorRef.current) {
-                    rotorRef.current.setAttribute("transform", `rotate(${liveAngleRef.current.toFixed(2)})`);
+                    if (isBldc) {
+                        rotorRef.current.setAttribute("transform", `rotate(${liveAngleRef.current.toFixed(2)}, 48, 44)`);
+                    } else {
+                        rotorRef.current.setAttribute("transform", `rotate(${liveAngleRef.current.toFixed(2)})`);
+                    }
                     rotorRef.current.style.transform = "";
                 }
                 if (tachRpmRef.current) {
@@ -346,7 +365,7 @@ function SmallComponent({
         return () => {
             if (animFrame) cancelAnimationFrame(animFrame);
         };
-    }, [type, isSimulating, simState?.isSpinning, simState?.rpm, simState?.voltage, simState?.direction, direction]);
+    }, [type, isSimulating, simState?.isSpinning, simState?.rpm, simState?.voltage, simState?.direction, direction, component?.rpm, component?.name]);
 
     const getTerminalWorldCoords = (localX, localY) => {
         const rad = ((rotation || 0) * Math.PI) / 180;
@@ -1474,9 +1493,9 @@ function SmallComponent({
             })()}
 
             {/* REALISTIC 16x2 & 20x4 CHARACTER LCD (4-PIN I2C OR 16-PIN PARALLEL HEADER) */}
-            {(type === "lcd-1602" || type === "lcd-2004" || type?.startsWith("lcd")) && (() => {
-                const is2004 = type === "lcd-2004" || Boolean(component?.is2004) || component?.size === "20x4";
-                const is4Pin = component?.is4Pin != null ? Boolean(component.is4Pin) : (component?.interfaceType === "16pin" ? false : true);
+            {(type === "lcd-1602" || type === "lcd-2004" || type === "lcd-2004-16pin" || type?.startsWith("lcd")) && (() => {
+                const is2004 = type === "lcd-2004" || type === "lcd-2004-16pin" || Boolean(component?.is2004) || component?.size === "20x4";
+                const is4Pin = type === "lcd-2004-16pin" ? false : (component?.is4Pin != null ? Boolean(component.is4Pin) : (component?.interfaceType === "16pin" ? false : true));
                 const numCols = is2004 ? 20 : 16;
                 const numRows = is2004 ? 4 : 2;
                 const curBacklightOn = backlightOn != null ? (backlightOn !== false) : (component?.backlightOn !== false);
@@ -1543,8 +1562,8 @@ function SmallComponent({
                 const curBlink = blinkCursor != null ? blinkCursor : (component?.blinkCursor || false);
                 const curShow = showCursor != null ? showCursor : (component?.showCursor || false);
 
-                const pcbWidth = 294;
-                const pcbHeight = 104;
+                const pcbWidth = is2004 ? 320 : 294;
+                const pcbHeight = is2004 ? 148 : 104;
 
                 return (
                     <div 
@@ -1553,6 +1572,7 @@ function SmallComponent({
                             "--lcd-backlight": bgColor,
                             "--lcd-text-color": txtColor,
                             width: pcbWidth,
+                            height: pcbHeight,
                             position: "relative"
                         }}
                     >
@@ -1700,14 +1720,14 @@ function SmallComponent({
                                 zIndex: 2
                             }}
                         >
-                            <div className="lcd-bezel-frame" style={{ width: "100%", height: "62px", boxSizing: "border-box", padding: "4px 6px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            <div className="lcd-bezel-frame" style={{ width: "100%", height: is2004 ? "104px" : "62px", boxSizing: "border-box", padding: "4px 6px", display: "flex", alignItems: "center", justifyContent: "center" }}>
                                 {/* Dot-Matrix LCD Screen Area */}
                                 <div
                                     className={`lcd-matrix-screen ${isBacklightActive ? "backlight-active" : "backlight-dark"}`}
                                     style={{
                                         opacity: isPowered ? 1 : 0.65,
                                         width: "100%",
-                                        height: "50px",
+                                        height: is2004 ? "92px" : "50px",
                                         boxSizing: "border-box",
                                         gridTemplateRows: `repeat(${numRows}, 1fr)`
                                     }}
@@ -1785,22 +1805,33 @@ function SmallComponent({
                 );
             })()}
 
-            {/* 0.96" OLED DISPLAY (SSD1306 128x64 I2C) */}
-            {(type === "oled-ssd1306" || type === "oled-128x64" || type === "oled") && (() => {
+            {/* 0.96" OLED DISPLAY (SSD1306 128x64 I2C or 7-PIN SPI) */}
+            {(type === "oled-ssd1306" || type === "oled-128x64" || type === "oled" || type === "oled-spi") && (() => {
                 const pcbW = 176;
                 const pcbH = 128;
+                const isSpiOled = type === "oled-spi";
                 const hudCmds = Array.isArray(component?.oledHudCmds) ? component.oledHudCmds : null;
                 const drawCmds = hudCmds && hudCmds.length > 0
                     ? hudCmds
                     : (Array.isArray(component?.oledDrawCmds) ? component.oledDrawCmds : []);
                 const isInverted = Boolean(component?.oledInverted);
                 const isPowered = Boolean((isSimulating && (simState?.isPowered || drawCmds.length > 0)) || (hudCmds && hudCmds.length > 0));
-                const OLED_PINS = [
-                    { id: "gnd", name: "GND", desc: "Ground (0V)", x: 64 },
-                    { id: "vcc", name: "VCC", desc: "Power (+3.3V / +5V)", x: 80 },
-                    { id: "scl", name: "SCL", desc: "I2C Clock", x: 96 },
-                    { id: "sda", name: "SDA", desc: "I2C Data", x: 112 }
-                ];
+                const OLED_PINS = isSpiOled
+                    ? [
+                        { id: "gnd", name: "GND", desc: "Ground (0V)", x: 40 },
+                        { id: "vcc", name: "VCC", desc: "Power (+3.3V / +5V)", x: 56 },
+                        { id: "sck", name: "D0", desc: "SPI Clock (SCK / PB13)", x: 72 },
+                        { id: "mosi", name: "D1", desc: "SPI MOSI (SDA / PB15)", x: 88 },
+                        { id: "res", name: "RES", desc: "Reset Pin", x: 104 },
+                        { id: "dc", name: "DC", desc: "Data / Command Select", x: 120 },
+                        { id: "cs", name: "CS", desc: "Chip Select (SS / PB12)", x: 136 }
+                    ]
+                    : [
+                        { id: "gnd", name: "GND", desc: "Ground (0V)", x: 64 },
+                        { id: "vcc", name: "VCC", desc: "Power (+3.3V / +5V)", x: 80 },
+                        { id: "scl", name: "SCL", desc: "I2C Clock", x: 96 },
+                        { id: "sda", name: "SDA", desc: "I2C Data", x: 112 }
+                    ];
 
                 const getColor = (yCoord, colorVal) => {
                     if (colorVal === 0 || colorVal === "BLACK") return isInverted ? "#38bdf8" : "#050507";
@@ -1841,13 +1872,13 @@ function SmallComponent({
                             <rect x="26" y="6" width="12" height="7" rx="1" fill="#18181b" stroke="#3f3f46" strokeWidth="0.5" />
                             <rect x="130" y="7" width="8" height="4" rx="0.5" fill="#d97706" />
                             <rect x="142" y="7" width="8" height="4" rx="0.5" fill="#18181b" />
-                            {/* Black Header Shroud + 4 Gold I2C Pin Pads */}
-                            <rect x="56" y="2" width="64" height="12" rx="1.5" fill="#0f172a" stroke="#334155" strokeWidth="0.7" />
+                            {/* Black Header Shroud + Gold I2C/SPI Pin Pads */}
+                            <rect x={isSpiOled ? 32 : 56} y="2" width={isSpiOled ? 112 : 64} height="12" rx="1.5" fill="#0f172a" stroke="#334155" strokeWidth="0.7" />
                             {OLED_PINS.map((pin) => (
                                 <g key={pin.id}>
                                     <circle cx={pin.x} cy="8" r="3.8" fill="#ca8a04" stroke="#fde047" strokeWidth="0.7" />
                                     <circle cx={pin.x} cy="8" r="1.6" fill="#0f172a" />
-                                    <text x={pin.x} y="21" fill="#e2e8f0" fontSize="5.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">{pin.name}</text>
+                                    <text x={pin.x} y="21" fill="#e2e8f0" fontSize={isSpiOled ? "4.8" : "5.5"} fontWeight="900" fontFamily="monospace" textAnchor="middle">{pin.name}</text>
                                 </g>
                             ))}
                             {/* Copper/Amber FPC Flex Ribbon */}
@@ -1858,7 +1889,9 @@ function SmallComponent({
                             {/* Glossy Black OLED Glass Panel */}
                             <rect x="10" y="26" width={pcbW - 20} height="86" rx="4" fill="#07080c" stroke="#27272a" strokeWidth="1.5" />
                             <rect x="10" y="26" width={pcbW - 20} height="86" rx="4" fill={`url(#oled-glass-${id})`} />
-                            <text x={pcbW / 2} y="122" fill="#93c5fd" fontSize="5.2" fontFamily="monospace" fontWeight="800" textAnchor="middle">0.96&quot; OLED 128x64</text>
+                            <text x={pcbW / 2} y="122" fill="#93c5fd" fontSize="5.2" fontFamily="monospace" fontWeight="800" textAnchor="middle">
+                                {isSpiOled ? "0.96\" SPI OLED 128x64" : "0.96\" OLED 128x64"}
+                            </text>
                         </svg>
 
                         {/* 128x64 Live Pixel/Graphics SVG Screen */}
@@ -1964,7 +1997,7 @@ function SmallComponent({
                 ];
                 return (
                     <div style={{ width: 96, height: 96, position: "relative", userSelect: "none" }}>
-                        <svg viewBox="0 0 96 96" width="96" height="96" style={{ display: "block", filter: "drop-shadow(0 8px 20px rgba(0,0,0,0.65))", overflow: "visible" }}>
+                        <svg viewBox="0 0 96 96" width="96" height="96" style={{ display: "block", overflow: "visible" }}>
                             <defs>
                                 <radialGradient id={`bldc-bell-${id}`} cx="38%" cy="35%" r="65%">
                                     <stop offset="0%" stopColor="#ef4444" />
@@ -2016,12 +2049,10 @@ function SmallComponent({
                                 />
                             )}
                             {isSpinning && (
-                                <circle cx="48" cy="44" r="66" fill="none" stroke="#38bdf8" strokeWidth="1.1" strokeOpacity="0.35">
-                                    <animate attributeName="stroke-opacity" values="0.12;0.48;0.12" dur="0.55s" repeatCount="indefinite" />
-                                </circle>
+                                <circle cx="48" cy="44" r="66" fill="none" stroke="#38bdf8" strokeWidth="1.1" strokeOpacity="0.32" />
                             )}
 
-                            <g style={{ transformOrigin: "48px 44px", transformBox: "view-box", animation: isSpinning ? "bldcPropSpin 0.08s linear infinite" : "none" }}>
+                            <g ref={rotorRef} style={{ willChange: "transform" }}>
                                 {/* Blade 1 — Left */}
                                 <path
                                     d="M 48 44 C 32 37, 2 30, -20 36 C -20 41, -14 47, -2 49 C 16 51, 34 48, 48 44 Z"
@@ -2279,7 +2310,7 @@ function SmallComponent({
                 ];
                 return (
                     <div style={{ width: 112, height: 64, position: "relative", userSelect: "none" }}>
-                        <svg viewBox="0 0 112 64" width="112" height="64" className={isActive ? "lipo-active-anim" : ""} style={{ display: "block", filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.6))" }}>
+                        <svg viewBox="0 0 112 64" width="112" height="64" className={isActive ? "lipo-active-anim" : ""} style={{ display: "block" }}>
                             <defs>
                                 <linearGradient id={`lipo-wrap-${id}`} x1="0" y1="0" x2="0" y2="1">
                                     <stop offset="0%" stopColor="#facc15" />
@@ -2315,9 +2346,7 @@ function SmallComponent({
                             <text x="48" y="36" fill="#e2e8f0" fontSize="5.8" fontFamily="monospace" fontWeight="700" textAnchor="middle">2200mAh • 45C</text>
                             <text x="48" y="45" fill="#94a3b8" fontSize="4.8" fontFamily="monospace" textAnchor="middle">24.4Wh HIGH DISCHARGE</text>
                             {/* Active indicator LED */}
-                            <circle cx="17" cy="17" r="2.2" fill={isActive ? "#4ade80" : "#14532d"} stroke={isActive ? "#86efac" : "#052e16"} strokeWidth="0.5">
-                                {isActive && <animate attributeName="opacity" values="1;0.4;1" dur="1.1s" repeatCount="indefinite" />}
-                            </circle>
+                            <circle cx="17" cy="17" r="2.2" fill={isActive ? "#4ade80" : "#14532d"} stroke={isActive ? "#86efac" : "#052e16"} strokeWidth="0.5" />
                         </svg>
                         {pins.map(p => (
                             <React.Fragment key={p.id}>
@@ -2355,7 +2384,7 @@ function SmallComponent({
                 const axisRot = `rotate(${roll * 0.3}, 19, 23)`;
                 return (
                     <div style={{ width: 96, height: 64, position: "relative", userSelect: "none" }}>
-                        <svg viewBox="0 0 96 64" width="96" height="64" className={isActive ? "mpu-active-glow" : ""} style={{ display: "block", filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.6))" }}>
+                        <svg viewBox="0 0 96 64" width="96" height="64" className={isActive ? "mpu-active-glow" : ""} style={{ display: "block" }}>
                             <defs>
                                 <linearGradient id={`mpu-pcb-${id}`} x1="0" y1="0" x2="1" y2="1">
                                     <stop offset="0%" stopColor="#2563eb" />
@@ -2369,18 +2398,14 @@ function SmallComponent({
                             <circle cx="87" cy="54" r="4" fill="#ca8a04" stroke="#fde047" strokeWidth="0.6" />
                             <circle cx="87" cy="54" r="2.1" fill="#0f172a" />
                             {/* QFN-24 InvenSense MPU-6050 Chip */}
-                            <rect x="38" y="27" width="20" height="20" rx="1.5" fill="#09090b" stroke={isActive ? "#38bdf8" : "#475569"} strokeWidth="1">
-                                {isActive && <animate attributeName="stroke-opacity" values="0.5;1;0.5" dur="1.6s" repeatCount="indefinite" />}
-                            </rect>
+                            <rect x="38" y="27" width="20" height="20" rx="1.5" fill="#09090b" stroke={isActive ? "#38bdf8" : "#475569"} strokeWidth="1" />
                             <circle cx="41" cy="30" r="1.2" fill="#94a3b8" />
                             <text x="48" y="38.5" fill="#e2e8f0" fontSize="4.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">MPU6050</text>
                             {/* 3.3V Regulator + Pullup Resistors + PWR LED */}
                             <rect x="14" y="30" width="10" height="7" rx="1" fill="#18181b" stroke="#3f3f46" strokeWidth="0.5" />
                             <rect x="66" y="30" width="7" height="4" rx="0.5" fill="#18181b" />
                             <rect x="66" y="37" width="7" height="4" rx="0.5" fill="#18181b" />
-                            <circle cx="82" cy="24" r="2.2" fill={isActive ? "#22c55e" : "#14532d"} stroke="#86efac" strokeWidth="0.4">
-                                {isActive && <animate attributeName="opacity" values="1;0.3;1" dur="1.0s" repeatCount="indefinite" />}
-                            </circle>
+                            <circle cx="82" cy="24" r="2.2" fill={isActive ? "#22c55e" : "#14532d"} stroke="#86efac" strokeWidth="0.4" />
                             {/* Live 3D Axis Arrows animating with pitch/roll */}
                             <g transform={axisRot}>
                                 {/* X Axis */}

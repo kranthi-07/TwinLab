@@ -2659,6 +2659,28 @@ export class McuExecutionSession {
         context.isHexadecimalDigit = (c) => /^[0-9a-fA-F]$/.test(typeof c === "number" ? String.fromCharCode(c) : String(c));
         context.toUpperCase = (c) => String(c).toUpperCase();
         context.toLowerCase = (c) => String(c).toLowerCase();
+        context.toupper = (c) => (typeof c === "string" ? c.toUpperCase() : String.fromCharCode(Number(c) || 0).toUpperCase());
+        context.tolower = (c) => (typeof c === "string" ? c.toLowerCase() : String.fromCharCode(Number(c) || 0).toLowerCase());
+        context.analogReadResolution = () => {};
+        context.Serial = {
+            available: () => 0,
+            read: () => -1,
+            flush: () => {},
+            begin: context.__serialBegin,
+            print: context.__serialPrint,
+            println: context.__serialPrintln
+        };
+        // Arduino / STM32 Digital Constants (available in both global initializers & functions)
+        context.HIGH = 1;
+        context.LOW = 0;
+        context.OUTPUT = "OUTPUT";
+        context.INPUT = "INPUT";
+        context.INPUT_PULLUP = "INPUT_PULLUP";
+
+        // STM32 Nucleo Morpho Pin Constants
+        ["PC5", "PC6", "PC8", "PC9", "PC13", "PB12", "PB13", "PB14", "PB15"].forEach((pName) => {
+            context[pName] = pName;
+        });
 
         // Hardware IO stubs
         context.tone = (pin, freq, duration) => {
@@ -2900,7 +2922,7 @@ export class McuExecutionSession {
             // Extract variable declarations outside setup/loop
             // E.g. int counter = 0; float val = 1.0; const int trigPin = 9; const char* ssid = "...";
             const globalVarLines = [];
-            const varRegex = /(?:(?:const\s+)?(?:int|float|double|long|unsigned\s+int|byte|bool|boolean|char(?:\s*\*|\s*\[\s*\d*\s*\])?|String|auto)\s+([A-Za-z0-9_]+)(?:\s*(?:PROGMEM\s*)?=\s*([^;]+))?;)/g;
+            const varRegex = /(?:(?:const\s+)?(?:unsigned\s+long|unsigned\s+int|int|float|double|long|byte|bool|boolean|char(?:\s*\*|\s*\[\s*\d*\s*\])?|String|auto)\s+([A-Za-z0-9_]+)(?:\s*\[\s*\d*\s*\])?(?:\s*(?:PROGMEM\s*)?=\s*([^;]+))?;)/g;
             let vMatch;
             while ((vMatch = varRegex.exec(outsideCode)) !== null) {
                 const varName = vMatch[1];
@@ -2985,9 +3007,9 @@ export class McuExecutionSession {
                 });
 
                 // Replace C++ types inside functions
-                s = s.replace(/\b(?:const\s+)?(?:int|float|double|long|unsigned\s+int|byte|bool|boolean|char(?:\s*\*)?|String|auto)\s+/g, "let ");
-                // Strip C-style casts e.g. (char)payload[0], (int)x, (float)v
-                s = s.replace(/\((?:char|int|float|double|long|byte|bool|boolean|uint8_t|uint16_t|uint32_t)\)\s*/g, "");
+                s = s.replace(/\b(?:const\s+)?(?:unsigned\s+long|unsigned\s+int|int|float|double|long|byte|bool|boolean|char(?:\s*\*?)?|String|auto)\s+/g, "let ");
+                // Strip C-style casts e.g. (char)payload[0], (unsigned long)x, (int)x, (float)v
+                s = s.replace(/\((?:unsigned\s+long|unsigned\s+int|unsigned\s+char|char|int|float|double|long|byte|bool|boolean|uint8_t|uint16_t|uint32_t)\)\s*/g, "");
                 s = s.replace(/\bServo\s+([A-Za-z0-9_]+)\s*;/g, "let $1 = new __Servo();");
                 s = s.replace(/\b(?:LiquidCrystal_I2C|LiquidCrystal)\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*;/g, "let $1 = new __LiquidCrystal($2);");
                 s = s.replace(/\b(?:WebServer|ESP8266WebServer|WiFiServer)\s+([A-Za-z0-9_]+)(?:\s*\(\s*(\d+)?\s*\))?\s*;/g, "let $1 = new __WebServer($2 || 80);");
@@ -3382,6 +3404,12 @@ export class McuExecutionSession {
                         isHexadecimalDigit,
                         toUpperCase,
                         toLowerCase,
+                        toupper,
+                        tolower,
+                        analogReadResolution,
+                        Serial,
+                        HIGH, LOW, OUTPUT, INPUT, INPUT_PULLUP,
+                        PC5, PC6, PC8, PC9, PC13, PB12, PB13, PB14, PB15,
                         tone,
                         noTone,
                         shiftIn,

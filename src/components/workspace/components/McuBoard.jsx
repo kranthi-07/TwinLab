@@ -796,16 +796,27 @@ function McuBoard({
                 </div>
 
                 <div className="nucleo-pcb-surface">
-                    {/* Mounting Holes with Gold Washers */}
-                    <div className="nucleo-mount-hole" style={{ top: 12, left: 12 }}></div>
-                    <div className="nucleo-mount-hole" style={{ bottom: 12, left: 12 }}></div>
-                    <div className="nucleo-mount-hole" style={{ top: 12, right: 12 }}></div>
-                    <div className="nucleo-mount-hole" style={{ bottom: 12, right: 12 }}></div>
+                    {/* ST-LINK Breakaway Perforation Divider */}
+                    <div className="nucleo-breakaway-line" title="ST-LINK/V2-1 Breakaway Perforation"></div>
+                    <div className="nucleo-stlink-label">ST-LINK/V2-1</div>
 
-                    {/* Morpho Headers Background Rails */}
+                    {/* ST-LINK CN2 Jumper Header & LD1 COM LED */}
+                    <div className="nucleo-stlink-jumpers" title="CN2 ST-LINK Mode Jumpers">
+                        <span></span><span></span>
+                    </div>
+                    <span className={`nucleo-led-com ${isPowered ? "lit" : ""}`} title="LD1 ST-LINK COM LED"></span>
+                    <span className="nucleo-led-lbl" style={{ top: 51, left: 53 }}>LD1</span>
+
+                    {/* Mounting Holes with Brass/Gold Washers */}
+                    <div className="nucleo-mount-hole" style={{ top: 10, left: 10 }}></div>
+                    <div className="nucleo-mount-hole" style={{ bottom: 10, left: 10 }}></div>
+                    <div className="nucleo-mount-hole" style={{ top: 10, right: 10 }}></div>
+                    <div className="nucleo-mount-hole" style={{ bottom: 10, right: 10 }}></div>
+
+                    {/* Arduino Header Background Rails */}
                     <div className="nucleo-morpho-top"></div>
                     <div className="nucleo-morpho-bot"></div>
-                    <div className="nucleo-arduino-right"></div>
+                    <div className="nucleo-arduino-right" title="CN10 Morpho Header"></div>
 
                     {/* ST Logo (Top Left) */}
                     <div className="nucleo-st-logo">
@@ -816,42 +827,49 @@ function McuBoard({
                     </div>
 
                     {/* Mini-USB Port on Left (ST-LINK V2-1) */}
-                    <div className="nucleo-usb-port" title="ST-LINK Debug & USB Power Port"></div>
+                    <div className="nucleo-usb-port" title="CN1 ST-LINK Mini-USB Port"></div>
 
-                    {/* Central STM32F401RET6 LQFP64 ARM Cortex-M4 MCU */}
+                    {/* 32.768 kHz RTC Crystal & SMD Components */}
+                    <div className="nucleo-rtc-crystal" title="X2 32.768 kHz LSE Crystal"></div>
+                    <div className="nucleo-smd-cap" style={{ top: 102, left: 136 }}></div>
+                    <div className="nucleo-smd-cap" style={{ top: 120, left: 136 }}></div>
+                    <div className="nucleo-smd-cap" style={{ top: 102, left: 230 }}></div>
+
+                    {/* Central STM32F401RET6 LQFP64 ARM Cortex-M4 MCU with Gull-Wing Pins */}
                     <div className="nucleo-mcu-chip" title="STM32F401RET6 ARM Cortex-M4 @ 84MHz">
+                        <div className="nucleo-chip-pin1"></div>
                         <div className="nucleo-chip-brand">ST</div>
-                        <div className="nucleo-chip-model">STM32F401RE</div>
-                        <div className="nucleo-chip-details">VGT6 7B442</div>
+                        <div className="nucleo-chip-model">STM32F401</div>
+                        <div className="nucleo-chip-details">RET6 • ARM</div>
                     </div>
 
                     {/* 8.000 MHz Metal Can Crystal */}
-                    <div className="nucleo-crystal" title="8.000 MHz Crystal Oscillator">
+                    <div className="nucleo-crystal" title="X3 8.000 MHz HSE Crystal">
                         8.000
                     </div>
 
-                    {/* Blue USER Button (PC13) */}
+                    {/* Blue USER Button (B1 PC13) */}
                     <div 
                         className="nucleo-btn-user" 
-                        title="USER Button (PC13)"
+                        title="B1 USER Button (PC13)"
                         onClick={(e) => {
                             e.stopPropagation();
                         }}
                     >
                         <div className="nucleo-btn-user-cap"></div>
-                        <span className="nucleo-btn-user-label">USER</span>
+                        <span className="nucleo-btn-user-label">B1 USER</span>
                     </div>
 
-                    {/* Black/Blue RESET Button */}
+                    {/* Black RESET Button (B2 NRST) */}
                     <div 
                         className="nucleo-btn-reset" 
-                        title="RESET Button (NRST)"
+                        title="B2 RESET Button (NRST)"
                         onClick={(e) => {
                             e.stopPropagation();
                         }}
                     >
                         <div className="nucleo-btn-reset-cap"></div>
-                        <span className="nucleo-btn-reset-label">RESET</span>
+                        <span className="nucleo-btn-reset-label">B2 RESET</span>
                     </div>
 
                     {/* Status LEDs: LD2 (PA5/D13 Green) and LD3 (PWR Red) */}
@@ -859,22 +877,26 @@ function McuBoard({
                         className={`nucleo-led-ld2 ${isLD2Lit ? "lit" : ""}`} 
                         title="User LED LD2 (PA5 / Arduino D13)"
                     ></span>
+                    <span className="nucleo-led-lbl" style={{ top: 75, right: 165 }}>LD2</span>
                     <span 
                         className={`nucleo-led-pwr ${isPowered ? "lit" : ""}`} 
                         title="PWR 5V LED (LD3)"
                     ></span>
+                    <span className="nucleo-led-lbl" style={{ top: 135, right: 133 }}>PWR</span>
 
                     {/* Large ST Nucleo Silkscreen Branding */}
                     <div className="nucleo-big-logo">
                         <div className="nucleo-title">NUCLEO</div>
                         <div className="nucleo-subtitle">F401RE</div>
+                        <div className="nucleo-rev">MB1136 C-04</div>
                     </div>
                 </div>
 
-                {/* Arduino Uno-compatible Header Sockets */}
+                {/* Arduino Uno-compatible & Morpho Header Sockets */}
                 <div className="mcu-pin-sockets-layer">
                     {STM32_NUCLEO_PINS.topDigital.map((p) => renderPinSocket(p, "nucleoTop", "bot"))}
                     {STM32_NUCLEO_PINS.botAnalogPower.map((p) => renderPinSocket(p, "nucleoBot", "top"))}
+                    {STM32_NUCLEO_PINS.rightMorpho.map((p) => renderPinSocket(p, "nucleoRight", "left"))}
                 </div>
             </div>
         );

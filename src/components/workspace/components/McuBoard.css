@@ -1130,8 +1130,9 @@
     color: #f1f5f9;
 }
 
-/* ESP32 Right Column */
-.mcu-silkscreen-pin-label.pin-label-esp-right {
+/* ESP32 Right Column & Right-Edge Header Labels (placed to the left of socket) */
+.mcu-silkscreen-pin-label.pin-label-esp-right,
+.mcu-silkscreen-pin-label.pin-label-left {
     right: 17px;
     top: 50%;
     transform: translateY(-50%);
@@ -1139,6 +1140,7 @@
     font-weight: 800;
     text-align: right;
     color: #f1f5f9;
+    white-space: nowrap;
 }
 
 /* Header Plastic Shroud Strips */
@@ -2035,19 +2037,137 @@
    6. STM32 NUCLEO-64 (Photo-Accurate Vector Hardware)
 ============================================================ */
 .stm32-nucleo-board {
-    width: 368px;
+    width: 384px;
     height: 240px;
+}
+
+/* Crisp dark silkscreen labels on white Nucleo PCB */
+.stm32-nucleo-board .pin-label-bot,
+.stm32-nucleo-board .pin-label-top,
+.stm32-nucleo-board .pin-label-left {
+    color: #0f172a !important;
+    font-weight: 800 !important;
+    text-shadow: none !important;
+}
+
+.stm32-nucleo-board .pin-label-bot {
+    margin-top: 2px;
+}
+
+.stm32-nucleo-board .pin-label-top {
+    margin-bottom: 2px;
+}
+
+.stm32-nucleo-board .pin-label-left {
+    margin-right: 4px;
+}
+
+.stm32-nucleo-board .socket-5v .pin-label-bot,
+.stm32-nucleo-board .socket-5v .pin-label-top,
+.stm32-nucleo-board .socket-3v3 .pin-label-bot,
+.stm32-nucleo-board .socket-3v3 .pin-label-top {
+    color: #b91c1c !important;
+}
+
+.stm32-nucleo-board .socket-gnd .pin-label-bot,
+.stm32-nucleo-board .socket-gnd .pin-label-top,
+.stm32-nucleo-board .socket-gnd .pin-label-left {
+    color: #334155 !important;
 }
 
 .nucleo-pcb-surface {
     position: relative;
     width: 100%;
     height: 100%;
-    background: #f8fafc; /* Crisp White Nucleo PCB */
-    border-radius: 12px;
-    border: 2px solid #cbd5e1;
-    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.9), 0 8px 24px rgba(0, 0, 0, 0.25);
+    background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+    border-radius: 10px;
+    border: 2px solid #94a3b8;
+    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.95), 0 8px 24px rgba(0, 0, 0, 0.35);
     overflow: hidden;
+}
+
+.nucleo-breakaway-line {
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 68px;
+    border-right: 2px dashed #94a3b8;
+    pointer-events: none;
+}
+
+.nucleo-stlink-label {
+    position: absolute;
+    top: 120px;
+    left: 10px;
+    font-size: 6.5px;
+    font-weight: 900;
+    color: #475569;
+    font-family: monospace;
+    letter-spacing: 0.04em;
+}
+
+.nucleo-stlink-jumpers {
+    position: absolute;
+    top: 136px;
+    left: 20px;
+    display: flex;
+    gap: 4px;
+    padding: 3px 4px;
+    background: #1e293b;
+    border-radius: 2px;
+}
+
+.nucleo-stlink-jumpers span {
+    width: 6px;
+    height: 12px;
+    background: #09090b;
+    border: 1px solid #ca8a04;
+    border-radius: 1px;
+}
+
+.nucleo-led-com {
+    position: absolute;
+    top: 52px;
+    left: 44px;
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background: #cbd5e1;
+    border: 0.5px solid #64748b;
+}
+
+.nucleo-led-com.lit {
+    background: #ef4444;
+    box-shadow: 0 0 6px #ef4444;
+}
+
+.nucleo-mount-hole {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #0f172a;
+    border: 2px solid #eab308;
+}
+
+.nucleo-rtc-crystal {
+    position: absolute;
+    top: 162px;
+    left: 146px;
+    width: 14px;
+    height: 6px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #94a3b8, #e2e8f0);
+    border: 0.8px solid #64748b;
+}
+
+.nucleo-smd-cap {
+    position: absolute;
+    width: 8px;
+    height: 5px;
+    border-radius: 1px;
+    background: #d97706;
+    border: 0.5px solid #78350f;
 }
 
 .nucleo-st-logo {
@@ -2060,8 +2180,8 @@
 
 .nucleo-big-logo {
     position: absolute;
-    bottom: 52px;
-    right: 64px;
+    bottom: 54px;
+    right: 76px;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -2084,22 +2204,42 @@
     letter-spacing: 0.08em;
 }
 
-/* Center STM32F401 LQFP64 IC */
+.nucleo-rev {
+    font-size: 6px;
+    font-weight: 700;
+    color: #64748b;
+    font-family: monospace;
+    margin-top: 2px;
+}
+
+/* Center STM32F401 LQFP64 IC with Gull-Wing Lead Frame */
 .nucleo-mcu-chip {
     position: absolute;
     top: 96px;
     left: 156px;
     width: 62px;
     height: 62px;
-    background: #09090b;
+    background: #18181b;
     border-radius: 3px;
-    border: 1px solid #27272a;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    border: 1.5px solid #3f3f46;
+    outline: 3px dashed #94a3b8;
+    outline-offset: 1px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     padding: 2px;
+}
+
+.nucleo-chip-pin1 {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #64748b;
 }
 
 .nucleo-chip-brand {
@@ -2189,16 +2329,16 @@
     font-family: sans-serif;
 }
 
-/* Interactive Black RESET Button */
+/* Interactive Black RESET Button (B2) */
 .nucleo-btn-reset {
     position: absolute;
     bottom: 56px;
-    left: 28px;
+    left: 26px;
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: #0284c7;
-    border: 2px solid #0369a1;
+    background: #334155;
+    border: 2px solid #0f172a;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2213,16 +2353,17 @@
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    background: #0ea5e9;
-    border: 1px solid #38bdf8;
+    background: #09090b;
+    border: 1px solid #475569;
 }
 .nucleo-btn-reset-label {
     position: absolute;
     bottom: -12px;
-    font-size: 7px;
+    font-size: 6.5px;
     font-weight: 900;
-    color: #0369a1;
+    color: #0f172a;
     font-family: sans-serif;
+    white-space: nowrap;
 }
 
 /* LD2 User Green LED */
@@ -2257,33 +2398,44 @@
     box-shadow: 0 0 8px #ef4444;
 }
 
-/* Morpho Black Header Rail Backgrounds */
+.nucleo-led-lbl {
+    position: absolute;
+    font-size: 5.5px;
+    font-weight: 900;
+    color: #0f172a;
+    font-family: monospace;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+    line-height: 1;
+}
+
+/* Morpho Black Header Rail Backgrounds (Pixel-aligned to 16px pin socket centers) */
 .nucleo-morpho-top {
     position: absolute;
-    top: 10px;
-    left: 72px;
+    top: 6px;
+    left: 71px;
     width: 290px;
-    height: 22px;
+    height: 20px;
     background: #0f172a;
-    border-radius: 2px;
+    border-radius: 3px;
 }
 .nucleo-morpho-bot {
     position: absolute;
-    bottom: 10px;
-    left: 56px;
-    width: 250px;
-    height: 22px;
+    top: 198px;
+    left: 55px;
+    width: 242px;
+    height: 20px;
     background: #0f172a;
-    border-radius: 2px;
+    border-radius: 3px;
 }
 .nucleo-arduino-right {
     position: absolute;
-    right: 10px;
-    top: 48px;
-    width: 22px;
-    height: 144px;
+    left: 358px;
+    top: 39px;
+    width: 20px;
+    height: 146px;
     background: #0f172a;
-    border-radius: 2px;
+    border-radius: 3px;
 }
 
 /* ============================================================

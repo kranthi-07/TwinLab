@@ -580,15 +580,17 @@ export function ComponentArt({ type, color = "#ef4444", className = "", size: _s
         );
     }
 
-    // 19b. 0.96" OLED DISPLAY (SSD1306 128x64 I2C)
+    // 19b. 0.96" OLED DISPLAY (SSD1306 128x64 I2C / SPI)
     if (t.includes("oled") || t.includes("ssd1306")) {
+        const isSpi = t.includes("spi");
+        const pinXs = isSpi ? [32, 38, 44, 50, 56, 62, 68] : [38, 46, 54, 62];
         return (
             <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
                 {/* Deep Blue PCB */}
                 <rect x="20" y="6" width="60" height="56" rx="3.5" fill="#0f2952" stroke="#1e3a8a" strokeWidth="1.5" />
-                {/* 4 Top I2C Pins */}
-                {[38, 46, 54, 62].map((cx, idx) => (
-                    <circle key={`op-${idx}`} cx={cx} cy="11" r="1.8" fill="#ca8a04" stroke="#713f12" strokeWidth="0.6" />
+                {/* Top I2C / SPI Pins */}
+                {pinXs.map((cx, idx) => (
+                    <circle key={`op-${idx}`} cx={cx} cy="11" r="1.6" fill="#ca8a04" stroke="#713f12" strokeWidth="0.6" />
                 ))}
                 {/* 4 Corner Mounting Holes */}
                 <circle cx="25" cy="11" r="2" fill="#0f172a" stroke="#ca8a04" strokeWidth="0.8" />
@@ -598,7 +600,7 @@ export function ComponentArt({ type, color = "#ef4444", className = "", size: _s
                 {/* Black Glass OLED Panel */}
                 <rect x="24" y="18" width="52" height="36" rx="2" fill="#09090b" stroke="#27272a" strokeWidth="1" />
                 {/* Yellow Top Band + Cyan Main Graphic */}
-                <text x="50" y="27" fill="#facc15" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">SSD1306 I2C</text>
+                <text x="50" y="27" fill="#facc15" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{isSpi ? "SSD1306 SPI" : "SSD1306 I2C"}</text>
                 <rect x="28" y="31" width="44" height="1" fill="#38bdf8" opacity="0.4" />
                 <text x="50" y="40" fill="#38bdf8" fontSize="5.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">128 x 64</text>
                 <circle cx="34" cy="47" r="3" fill="none" stroke="#38bdf8" strokeWidth="1" />
@@ -1394,8 +1396,8 @@ export function ComponentArt({ type, color = "#ef4444", className = "", size: _s
         );
     }
 
-    // 37. LARGE 20x4 LCD DISPLAY
-    if (t === "lcd-2004") {
+    // 37. LARGE 20x4 LCD DISPLAY (I2C 4-PIN & PARALLEL 16-PIN)
+    if (t === "lcd-2004" || t === "lcd-2004-16pin") {
         return (
             <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
                 <rect x="6" y="8" width="88" height="52" rx="4" fill="#006644" stroke="#004d33" strokeWidth="1.5" />

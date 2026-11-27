@@ -320,6 +320,17 @@ export const STM32_NUCLEO_PINS = {
         { name: "A3", x: 256, y: 208, isAnalog: true, pinNum: "A3" },
         { name: "A4", x: 272, y: 208, isAnalog: true, pinNum: "A4" },
         { name: "A5", x: 288, y: 208, isAnalog: true, pinNum: "A5" },
+    ],
+    rightMorpho: [
+        { name: "PC9", x: 368, y: 48, isGpio: true, pinNum: "PC9" },
+        { name: "PC8", x: 368, y: 64, isGpio: true, pinNum: "PC8" },
+        { name: "PC6", x: 368, y: 80, isGpio: true, pinNum: "PC6" },
+        { name: "PC5", x: 368, y: 96, isGpio: true, pinNum: "PC5" },
+        { name: "PB12", x: 368, y: 112, isGpio: true, pinNum: "PB12" },
+        { name: "PB13", x: 368, y: 128, isGpio: true, pinNum: "PB13" },
+        { name: "PB14", x: 368, y: 144, isGpio: true, pinNum: "PB14" },
+        { name: "PB15", x: 368, y: 160, isGpio: true, pinNum: "PB15" },
+        { name: "GND", x: 368, y: 176, isGnd: true, pinNum: "GND" }
     ]
 };
 

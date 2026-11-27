@@ -384,13 +384,24 @@ export const COMPONENTS_CATALOG = [
     },
     {
         id: "oled-ssd1306",
-        name: "0.96\" OLED Display (SSD1306)",
+        name: "0.96\" OLED Display (SSD1306 I2C)",
         type: "oled-ssd1306",
         category: "devices",
         icon: "ri-smartphone-line",
         width: 176,
         height: 128,
-        desc: "128x64 monochrome graphic OLED display with SSD1306 I2C controller (text, shapes & pixels)",
+        desc: "128x64 monochrome graphic OLED display with SSD1306 I2C controller (4-pin: GND, VCC, SCL, SDA)",
+        tag: "Output"
+    },
+    {
+        id: "oled-spi",
+        name: "0.96\" SPI OLED Display (SSD1306 7-Pin)",
+        type: "oled-spi",
+        category: "devices",
+        icon: "ri-smartphone-line",
+        width: 176,
+        height: 128,
+        desc: "128x64 monochrome graphic OLED display with 7-pin SPI interface (GND, VCC, SCK, MOSI, RES, DC, CS)",
         tag: "Output"
     },
     {
@@ -450,14 +461,14 @@ export const COMPONENTS_CATALOG = [
     },
     {
         id: "sensor-mpu6050",
-        name: "MPU-6050 6-Axis Gyro + Accelerometer",
+        name: "GY-521 MPU-6050 6-Axis Gyroscope + IMU",
         type: "sensor-mpu6050",
         category: "devices",
         icon: "ri-compass-line",
         width: 96,
         height: 64,
-        desc: "GY-521 6-DOF IMU flight sensor with I2C (SCL/SDA) and real-time Pitch/Roll telemetry",
-        tag: "Drone"
+        desc: "GY-521 6-DOF Gyroscope & Accelerometer IMU with I2C (SCL/SDA) and real-time Pitch/Roll telemetry",
+        tag: "Sensor"
     },
     {
         id: "buzzer",
@@ -607,13 +618,24 @@ export const COMPONENTS_CATALOG = [
     },
     {
         id: "lcd-2004",
-        name: "20x4 Character LCD (I2C)",
+        name: "20x4 Character LCD (4-Pin I2C)",
         type: "lcd-2004",
         category: "devices",
         icon: "ri-tv-line",
         width: 240,
         height: 114,
-        desc: "Large 20-column by 4-row alphanumeric matrix display with I2C backpack",
+        desc: "Large 20-column by 4-row alphanumeric matrix display with 4-pin I2C backpack",
+        tag: "Output"
+    },
+    {
+        id: "lcd-2004-16pin",
+        name: "20x4 Character LCD (16-Pin Parallel)",
+        type: "lcd-2004-16pin",
+        category: "devices",
+        icon: "ri-tv-line",
+        width: 294,
+        height: 132,
+        desc: "Large 20x4 HD44780 alphanumeric LCD with full 16-pin parallel interface (RS, E, D0-D7, Backlight)",
         tag: "Output"
     },
     {
