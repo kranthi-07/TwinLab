@@ -442,3 +442,181 @@ export const ATTINY85_PINS = {
         { name: "PB0", x: 48, y: 64, pinNum: 0, isGpio: true }
     ]
 };
+
+// NXP LPC1768 (mbed 40-Pin DIP-40 Layout, 352x96)
+export const NXP_LPC1768_PINS = {
+    topRow: [
+        { name: "VOUT", x: 32, y: 16, is3V3: true, pinNum: "3.3V" },
+        { name: "VU", x: 48, y: 16, is5V: true, pinNum: "5V" },
+        { name: "IF-", x: 64, y: 16, pinNum: "IF-" },
+        { name: "IF+", x: 80, y: 16, pinNum: "IF+" },
+        { name: "RD-", x: 96, y: 16, pinNum: "RD-" },
+        { name: "RD+", x: 112, y: 16, pinNum: "RD+" },
+        { name: "TD-", x: 128, y: 16, pinNum: "TD-" },
+        { name: "TD+", x: 144, y: 16, pinNum: "TD+" },
+        { name: "D-", x: 160, y: 16, pinNum: "D-" },
+        { name: "D+", x: 176, y: 16, pinNum: "D+" },
+        { name: "p30", x: 192, y: 16, pinNum: 30, isGpio: true },
+        { name: "p29", x: 208, y: 16, pinNum: 29, isGpio: true },
+        { name: "p28", x: 224, y: 16, pinNum: 28, isGpio: true },
+        { name: "p27", x: 240, y: 16, pinNum: 27, isGpio: true },
+        { name: "p26", x: 256, y: 16, pinNum: 26, isGpio: true },
+        { name: "p25", x: 272, y: 16, pinNum: 25, isGpio: true },
+        { name: "p24", x: 288, y: 16, pinNum: 24, isGpio: true },
+        { name: "p23", x: 304, y: 16, pinNum: 23, isGpio: true },
+        { name: "p22", x: 320, y: 16, pinNum: 22, isGpio: true },
+        { name: "p21", x: 336, y: 16, pinNum: 21, isGpio: true }
+    ],
+    botRow: [
+        { name: "GND", x: 32, y: 80, isGnd: true, pinNum: "GND" },
+        { name: "VIN", x: 48, y: 80, is5V: true, pinNum: "VIN" },
+        { name: "VB", x: 64, y: 80, is3V3: true, pinNum: "VB" },
+        { name: "nR", x: 80, y: 80, pinNum: "RST" },
+        { name: "p5", x: 96, y: 80, pinNum: 5, isGpio: true },
+        { name: "p6", x: 112, y: 80, pinNum: 6, isGpio: true },
+        { name: "p7", x: 128, y: 80, pinNum: 7, isGpio: true },
+        { name: "p8", x: 144, y: 80, pinNum: 8, isGpio: true },
+        { name: "p9", x: 160, y: 80, pinNum: 9, isGpio: true },
+        { name: "p10", x: 176, y: 80, pinNum: 10, isGpio: true },
+        { name: "p11", x: 192, y: 80, pinNum: 11, isGpio: true },
+        { name: "p12", x: 208, y: 80, pinNum: 12, isGpio: true },
+        { name: "p13", x: 224, y: 80, pinNum: 13, isGpio: true, isD13: true, isLed: true },
+        { name: "p14", x: 240, y: 80, pinNum: 14, isGpio: true },
+        { name: "p15", x: 256, y: 80, pinNum: 15, isGpio: true, isAnalog: true },
+        { name: "p16", x: 272, y: 80, pinNum: 16, isGpio: true, isAnalog: true },
+        { name: "p17", x: 288, y: 80, pinNum: 17, isGpio: true, isAnalog: true },
+        { name: "p18", x: 304, y: 80, pinNum: 18, isGpio: true, isAnalog: true },
+        { name: "p19", x: 320, y: 80, pinNum: 19, isGpio: true, isAnalog: true },
+        { name: "p20", x: 336, y: 80, pinNum: 20, isGpio: true, isAnalog: true }
+    ]
+};
+
+// TI Tiva C LaunchPad (EK-TM4C123GXL, 224x144)
+export const TI_TIVA_C_PINS = {
+    leftCol: [
+        { name: "3V3", x: 16, y: 16, is3V3: true, pinNum: "3.3V" },
+        { name: "PB5", x: 16, y: 32, pinNum: 2, isGpio: true, isAnalog: true },
+        { name: "PB0", x: 16, y: 48, pinNum: 3, isGpio: true },
+        { name: "PB1", x: 16, y: 64, pinNum: 4, isGpio: true },
+        { name: "PE4", x: 16, y: 80, pinNum: 5, isGpio: true, isAnalog: true },
+        { name: "PE5", x: 16, y: 96, pinNum: 6, isGpio: true, isAnalog: true },
+        { name: "PB4", x: 16, y: 112, pinNum: 7, isGpio: true, isAnalog: true },
+        { name: "GND", x: 16, y: 128, isGnd: true, pinNum: "GND" }
+    ],
+    rightCol: [
+        { name: "5V", x: 208, y: 16, is5V: true, pinNum: "5V" },
+        { name: "PF1", x: 208, y: 32, pinNum: 13, isGpio: true, isD13: true, isLed: true }, // Red LED
+        { name: "PF2", x: 208, y: 48, pinNum: 12, isGpio: true }, // Blue LED
+        { name: "PF3", x: 208, y: 64, pinNum: 11, isGpio: true }, // Green LED
+        { name: "PF4", x: 208, y: 80, pinNum: 10, isGpio: true }, // SW1
+        { name: "PF0", x: 208, y: 96, pinNum: 9, isGpio: true },  // SW2
+        { name: "PD0", x: 208, y: 112, pinNum: 8, isGpio: true, isAnalog: true },
+        { name: "GND", x: 208, y: 128, isGnd: true, pinNum: "GND" }
+    ]
+};
+
+// TI MSP430 LaunchPad (MSP-EXP430G2, 208x128)
+export const TI_MSP430_PINS = {
+    topRow: [
+        { name: "VCC", x: 48, y: 16, is3V3: true, pinNum: "3.3V" },
+        { name: "P1.0", x: 64, y: 16, pinNum: 2, isGpio: true, isD13: true, isLed: true }, // Red LED1
+        { name: "P1.1", x: 80, y: 16, pinNum: 3, isGpio: true },
+        { name: "P1.2", x: 96, y: 16, pinNum: 4, isGpio: true },
+        { name: "P1.3", x: 112, y: 16, pinNum: 5, isGpio: true }, // Pushbutton S2
+        { name: "P1.4", x: 128, y: 16, pinNum: 6, isGpio: true, isAnalog: true },
+        { name: "P1.5", x: 144, y: 16, pinNum: 7, isGpio: true, isAnalog: true },
+        { name: "P2.0", x: 160, y: 16, pinNum: 8, isGpio: true },
+        { name: "P2.1", x: 176, y: 16, pinNum: 9, isGpio: true },
+        { name: "P2.2", x: 192, y: 16, pinNum: 10, isGpio: true }
+    ],
+    botRow: [
+        { name: "GND", x: 48, y: 112, isGnd: true, pinNum: "GND" },
+        { name: "P1.6", x: 64, y: 112, pinNum: 13, isGpio: true, isLed: true }, // Green LED2
+        { name: "P1.7", x: 80, y: 112, pinNum: 15, isGpio: true },
+        { name: "RST", x: 96, y: 112, pinNum: "RST" },
+        { name: "TEST", x: 112, y: 112, pinNum: "TEST" },
+        { name: "P2.7", x: 128, y: 112, pinNum: 18, isGpio: true },
+        { name: "P2.6", x: 144, y: 112, pinNum: 19, isGpio: true },
+        { name: "P2.5", x: 160, y: 112, pinNum: 12, isGpio: true },
+        { name: "P2.4", x: 176, y: 112, pinNum: 11, isGpio: true },
+        { name: "P2.3", x: 192, y: 112, pinNum: 14, isGpio: true }
+    ]
+};
+
+// Microchip PIC18F4550 (PDIP-40, 336x80)
+export const PIC18F4550_PINS = {
+    topRow: [
+        { name: "RD7", x: 16, y: 16, pinNum: 27, isGpio: true },
+        { name: "RD6", x: 32, y: 16, pinNum: 26, isGpio: true },
+        { name: "RD5", x: 48, y: 16, pinNum: 25, isGpio: true },
+        { name: "RD4", x: 64, y: 16, pinNum: 24, isGpio: true },
+        { name: "RC7", x: 80, y: 16, pinNum: 23, isGpio: true },
+        { name: "RC6", x: 96, y: 16, pinNum: 22, isGpio: true },
+        { name: "RC5", x: 112, y: 16, pinNum: 21, isGpio: true },
+        { name: "RC4", x: 128, y: 16, pinNum: 20, isGpio: true },
+        { name: "RD3", x: 144, y: 16, pinNum: 19, isGpio: true },
+        { name: "RD2", x: 160, y: 16, pinNum: 18, isGpio: true },
+        { name: "RD1", x: 176, y: 16, pinNum: 17, isGpio: true },
+        { name: "RD0", x: 192, y: 16, pinNum: 16, isGpio: true },
+        { name: "RC2", x: 208, y: 16, pinNum: 15, isGpio: true },
+        { name: "RC1", x: 224, y: 16, pinNum: 14, isGpio: true },
+        { name: "RC0", x: 240, y: 16, pinNum: 13, isGpio: true, isD13: true, isLed: true },
+        { name: "OSC2", x: 256, y: 16, pinNum: "OSC2" },
+        { name: "OSC1", x: 272, y: 16, pinNum: "OSC1" },
+        { name: "VDD", x: 288, y: 16, is5V: true, pinNum: "5V" },
+        { name: "VSS", x: 304, y: 16, isGnd: true, pinNum: "GND" },
+        { name: "RB7", x: 320, y: 16, pinNum: 12, isGpio: true }
+    ],
+    botRow: [
+        { name: "MCLR", x: 16, y: 64, pinNum: "RST" },
+        { name: "RA0", x: 32, y: 64, pinNum: 0, isGpio: true, isAnalog: true },
+        { name: "RA1", x: 48, y: 64, pinNum: 1, isGpio: true, isAnalog: true },
+        { name: "RA2", x: 64, y: 64, pinNum: 2, isGpio: true, isAnalog: true },
+        { name: "RA3", x: 80, y: 64, pinNum: 3, isGpio: true, isAnalog: true },
+        { name: "RA4", x: 96, y: 64, pinNum: 4, isGpio: true },
+        { name: "RA5", x: 112, y: 64, pinNum: 5, isGpio: true, isAnalog: true },
+        { name: "RE0", x: 128, y: 64, pinNum: 6, isGpio: true },
+        { name: "RE1", x: 144, y: 64, pinNum: 7, isGpio: true },
+        { name: "RE2", x: 160, y: 64, pinNum: 8, isGpio: true },
+        { name: "VDD", x: 176, y: 64, is5V: true, pinNum: "5V" },
+        { name: "VSS", x: 192, y: 64, isGnd: true, pinNum: "GND" },
+        { name: "VUSB", x: 208, y: 64, is3V3: true, pinNum: "3.3V" },
+        { name: "RB0", x: 224, y: 64, pinNum: 9, isGpio: true },
+        { name: "RB1", x: 240, y: 64, pinNum: 10, isGpio: true },
+        { name: "RB2", x: 256, y: 64, pinNum: 11, isGpio: true },
+        { name: "RB3", x: 272, y: 64, pinNum: 28, isGpio: true },
+        { name: "RB4", x: 288, y: 64, pinNum: 29, isGpio: true },
+        { name: "RB5", x: 304, y: 64, pinNum: 30, isGpio: true },
+        { name: "RB6", x: 320, y: 64, pinNum: 31, isGpio: true }
+    ]
+};
+
+// Nordic nRF52840 BLE 5.4 Dev Board (224x96)
+export const NORDIC_NRF52840_PINS = {
+    topRow: [
+        { name: "RST", x: 32, y: 16, pinNum: "RST" },
+        { name: "3V3", x: 48, y: 16, is3V3: true, pinNum: "3.3V" },
+        { name: "AREF", x: 64, y: 16, pinNum: "AREF" },
+        { name: "GND", x: 80, y: 16, isGnd: true, pinNum: "GND" },
+        { name: "A0", x: 96, y: 16, pinNum: "A0", isGpio: true, isAnalog: true },
+        { name: "A1", x: 112, y: 16, pinNum: "A1", isGpio: true, isAnalog: true },
+        { name: "A2", x: 128, y: 16, pinNum: "A2", isGpio: true, isAnalog: true },
+        { name: "A3", x: 144, y: 16, pinNum: "A3", isGpio: true, isAnalog: true },
+        { name: "A4", x: 160, y: 16, pinNum: "A4", isGpio: true, isAnalog: true },
+        { name: "A5", x: 176, y: 16, pinNum: "A5", isGpio: true, isAnalog: true },
+        { name: "SCK", x: 192, y: 16, pinNum: 14, isGpio: true }
+    ],
+    botRow: [
+        { name: "VBAT", x: 32, y: 80, is5V: true, pinNum: "VBAT" },
+        { name: "EN", x: 48, y: 80, pinNum: "EN" },
+        { name: "VBUS", x: 64, y: 80, is5V: true, pinNum: "5V" },
+        { name: "D13", x: 80, y: 80, pinNum: 13, isGpio: true, isD13: true, isLed: true },
+        { name: "D12", x: 96, y: 80, pinNum: 12, isGpio: true },
+        { name: "D11", x: 112, y: 80, pinNum: 11, isGpio: true },
+        { name: "D10", x: 128, y: 80, pinNum: 10, isGpio: true },
+        { name: "D9", x: 144, y: 80, pinNum: 9, isGpio: true },
+        { name: "D6", x: 160, y: 80, pinNum: 6, isGpio: true },
+        { name: "D5", x: 176, y: 80, pinNum: 5, isGpio: true },
+        { name: "SDA", x: 192, y: 80, pinNum: 2, isGpio: true }
+    ]
+};

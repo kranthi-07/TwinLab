@@ -679,8 +679,14 @@ function CodeEditor({
                 else if (type.includes("pico")) name = "Raspberry Pi Pico";
                 else if (type.includes("nucleo")) name = "STM32 Nucleo";
                 else if (type.includes("bluepill") || type.includes("blue-pill")) name = "STM32 Blue Pill";
+                else if (type.includes("black-pill")) name = "STM32 Black Pill";
                 else if (type.includes("teensy")) name = "Teensy 4.1";
                 else if (type.includes("attiny")) name = "ATtiny85";
+                else if (type.includes("lpc1768")) name = "NXP LPC1768";
+                else if (type.includes("tiva")) name = "TI Tiva C LaunchPad";
+                else if (type.includes("msp430")) name = "TI MSP430 LaunchPad";
+                else if (type.includes("pic18")) name = "PIC18F4550";
+                else if (type.includes("nrf52840")) name = "Nordic nRF52840";
                 else name = "Arduino Uno R3";
             }
             const port = board.port || (
@@ -1101,6 +1107,14 @@ function CodeEditor({
                                     style={{ background: "transparent", border: "none", color: "#34d399", padding: "6px 10px", textAlign: "left", borderRadius: "5px", cursor: "pointer", fontSize: "12px", display: "flex", alignItems: "center", gap: "6px", fontWeight: "700" }}
                                 >
                                     🚗 <span>Wi-Fi Robot Car (NodeMCU + L298N)</span>
+                                </button>
+                                <button 
+                                    type="button" 
+                                    className="example-item-btn" 
+                                    onClick={() => loadExample("esp8266_smart_home", "smart_home_hub.ino")}
+                                    style={{ background: "transparent", border: "none", color: "#facc15", padding: "6px 10px", textAlign: "left", borderRadius: "5px", cursor: "pointer", fontSize: "12px", display: "flex", alignItems: "center", gap: "6px", fontWeight: "700" }}
+                                >
+                                    🏠 <span>Smart Home Hub (Lights, Fan & Lock)</span>
                                 </button>
                                 <button 
                                     type="button" 

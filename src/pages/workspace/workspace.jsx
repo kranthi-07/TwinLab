@@ -16,6 +16,7 @@ import ComponentSearchModal from "../../components/workspace/SearchModal/Compone
 import BomModal from "../../components/workspace/BomModal/BomModal";
 import ShareModal from "../../components/workspace/ShareModal/ShareModal";
 import IotDashboard from "../../components/workspace/IotDashboard/IotDashboard";
+import DroneFlightHud from "../../components/workspace/DroneFlightHud/DroneFlightHud";
 import TroubleshootModal from "../../components/workspace/TroubleshootModal/TroubleshootModal";
 import { saveSolvedChallenge } from "../../services/troubleshootingService";
 import LogicProbe from "../../components/workspace/LogicProbe/LogicProbe";
@@ -326,6 +327,33 @@ function Workspace({ onBackToHome }) {
     const [showExitModal, setShowExitModal] = useState(false);
     const [placingComponent, setPlacingComponent] = useState(null);
 
+    // Initial project baseline snapshot for accurate Discard & Exit rollback
+    const initialProjectSnapshotRef = useRef(null);
+    const isInitialSnapshotSetRef = useRef(false);
+    const isDiscardingRef = useRef(false);
+
+    useEffect(() => {
+        if (!isInitialSnapshotSetRef.current) {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    initialProjectSnapshotRef.current = JSON.parse(saved);
+                } else {
+                    initialProjectSnapshotRef.current = {
+                        ...projectMeta,
+                        components,
+                        wires,
+                        viewport,
+                        firmwareCode: userCode
+                    };
+                }
+                isInitialSnapshotSetRef.current = true;
+            } catch (e) {
+                console.error("Initial snapshot error:", e);
+            }
+        }
+    }, []);
+
     // Wire Tool State
     const [isWireMode, setIsWireMode] = useState(false);
     const [wireColor, setWireColor] = useState("#10b981");
@@ -446,6 +474,7 @@ function Workspace({ onBackToHome }) {
 
     // Virtual IoT, Troubleshooting Lab, Logic Probe, and Live Collab
     const [isIotDashboardOpen, setIsIotDashboardOpen] = useState(false);
+    const [isDroneLabOpen, setIsDroneLabOpen] = useState(false);
     const [isTroubleshootOpen, setIsTroubleshootOpen] = useState(false);
     const [activeChallenge, setActiveChallenge] = useState(null);
     const [isLogicProbeOpen, setIsLogicProbeOpen] = useState(false);
@@ -740,43 +769,53 @@ function Workspace({ onBackToHome }) {
         }
 
         // When simulation is active, ensure all MCU boards have an active session running
+        let pendingPinUpdates = {};
+        let pinFlushRaf = null;
+        const flushPinUpdates = () => {
+            pinFlushRaf = null;
+            const batch = pendingPinUpdates;
+            pendingPinUpdates = {};
+            const keys = Object.keys(batch);
+            if (keys.length === 0) return;
+            setMcuRuntimeStates(prev => {
+                const next = { ...prev };
+                for (const bId of keys) {
+                    next[bId] = { ...(prev[bId] || {}), ...batch[bId] };
+                }
+                return next;
+            });
+        };
+        const queuePinUpdate = (bId, patch) => {
+            pendingPinUpdates[bId] = { ...(pendingPinUpdates[bId] || {}), ...patch };
+            if (!pinFlushRaf) {
+                pinFlushRaf = requestAnimationFrame(flushPinUpdates);
+            }
+        };
+
+        let txPulseTimer = null;
+
         availableMcuBoards.forEach(board => {
             if (!mcuSessionsRef.current[board.id]) {
                 const session = new McuExecutionSession(board.id, board.type, {
                     onPinStateChange: (bId, pins, d13High, d2High, gp25High, modes) => {
-                        setMcuRuntimeStates(prev => ({
-                            ...prev,
-                            [bId]: {
-                                ...prev[bId],
-                                pins,
-                                modes: modes || prev[bId]?.modes || {},
-                                d13High,
-                                d2High,
-                                gp25High: pins?.["25"] === 1 || gp25High,
-                                isPowered: true
-                            }
-                        }));
+                        queuePinUpdate(bId, {
+                            pins,
+                            modes: modes || {},
+                            d13High,
+                            d2High,
+                            gp25High: pins?.["25"] === 1 || gp25High,
+                            isPowered: true
+                        });
                     },
                     onSerialLog: (logItem) => {
                         setSerialLogs(prev => [...prev.slice(-150), logItem]);
                     },
                     onTxPulse: () => {
-                        setMcuRuntimeStates(prev => ({
-                            ...prev,
-                            [board.id]: {
-                                ...prev[board.id],
-                                txrxActive: true
-                            }
-                        }));
-                        setTimeout(() => {
-                            setMcuRuntimeStates(prev => ({
-                                ...prev,
-                                [board.id]: {
-                                    ...prev[board.id],
-                                    txrxActive: false
-                                }
-                            }));
-                        }, 80);
+                        queuePinUpdate(board.id, { txrxActive: true });
+                        if (txPulseTimer) clearTimeout(txPulseTimer);
+                        txPulseTimer = setTimeout(() => {
+                            queuePinUpdate(board.id, { txrxActive: false });
+                        }, 90);
                     },
                     getComponents: () => componentsRef.current,
                     getWires: () => wiresRef.current,
@@ -967,33 +1006,27 @@ function Workspace({ onBackToHome }) {
         ? (selectedId.length === 1 ? components.find(c => c.id === selectedId[0]) : null)
         : components.find(c => c.id === selectedId);
 
-    // Keep draft and active project updated in storage so page reloads and dashboard preview always have the 100% exact past project
+    // Keep draft updated in storage (debounced 400ms) for browser refresh without blocking simulation frames
     useEffect(() => {
-        try {
-            const projectData = {
-                ...projectMeta,
-                components,
-                wires,
-                firmwareCode: userCode,
-                lastEdited: "Just now",
-                updatedAt: new Date().toISOString()
-            };
-            sessionStorage.setItem(DRAFT_KEY, JSON.stringify(projectData));
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(projectData));
-
-            // Also update the project in twinlab_user_projects so dashboard and profile match 100%
-            const listStr = localStorage.getItem("twinlab_user_projects");
-            if (listStr) {
-                let list = JSON.parse(listStr);
-                const idx = list.findIndex(p => p.id === projectData.id);
-                if (idx >= 0) {
-                    list[idx] = { ...list[idx], ...projectData };
-                    localStorage.setItem("twinlab_user_projects", JSON.stringify(list));
-                }
+        if (isDiscardingRef.current) return;
+        const timer = setTimeout(() => {
+            if (isDiscardingRef.current) return;
+            try {
+                const projectData = {
+                    ...projectMeta,
+                    components,
+                    wires,
+                    firmwareCode: userCode,
+                    lastEdited: "Just now",
+                    updatedAt: new Date().toISOString()
+                };
+                sessionStorage.setItem(DRAFT_KEY, JSON.stringify(projectData));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(projectData));
+            } catch (e) {
+                // ignore
             }
-        } catch (e) {
-            // ignore
-        }
+        }, 400);
+        return () => clearTimeout(timer);
     }, [components, wires, userCode, projectMeta]);
 
     // Save Project handler
@@ -1004,13 +1037,19 @@ function Workspace({ onBackToHome }) {
         setProjectMeta(prev => {
             const updated = { ...prev, name: trimmed };
             try {
-                const savedList = JSON.parse(localStorage.getItem("twinlab_projects") || "[]");
+                // Always use the correct projects list key
+                const listRaw = localStorage.getItem("twinlab_user_projects") || "[]";
+                const savedList = JSON.parse(listRaw);
                 const idx = savedList.findIndex(p => p.id === updated.id);
                 if (idx >= 0) {
                     savedList[idx] = { ...savedList[idx], name: trimmed };
-                    localStorage.setItem("twinlab_projects", JSON.stringify(savedList));
+                } else {
+                    savedList.unshift({ ...updated });
                 }
+                localStorage.setItem("twinlab_user_projects", JSON.stringify(savedList));
                 localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...updated, components, wires, firmwareCode: userCode }));
+                // Notify dashboard to sync immediately
+                window.dispatchEvent(new CustomEvent("twinlab:project_saved", { detail: updated }));
             } catch (e) {
                 console.error("Rename storage error", e);
             }
@@ -1033,6 +1072,7 @@ function Workspace({ onBackToHome }) {
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(projectData));
         sessionStorage.setItem(DRAFT_KEY, JSON.stringify(projectData));
+        initialProjectSnapshotRef.current = projectData; // Update baseline snapshot to newly saved state
 
         try {
             const listStr = localStorage.getItem("twinlab_user_projects");
@@ -1987,6 +2027,57 @@ function Workspace({ onBackToHome }) {
         setViewport(prev => ({ ...prev, pan: { x, y } }));
     };
 
+    // Discard & Exit handler: completely reverts any uncommitted changes back to last saved snapshot
+    const handleDiscardAndExit = useCallback(() => {
+        isDiscardingRef.current = true;
+        setShowExitModal(false);
+        setIsUnsaved(false);
+
+        try {
+            sessionStorage.removeItem(DRAFT_KEY);
+
+            const initialSnap = initialProjectSnapshotRef.current;
+            if (initialSnap) {
+                // 1. Revert active project in localStorage
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(initialSnap));
+
+                // 2. Revert in twinlab_user_projects list
+                const listStr = localStorage.getItem("twinlab_user_projects");
+                if (listStr && initialSnap.id) {
+                    let list = JSON.parse(listStr);
+                    const idx = list.findIndex(p => p.id === initialSnap.id);
+                    if (idx >= 0) {
+                        list[idx] = initialSnap;
+                        localStorage.setItem("twinlab_user_projects", JSON.stringify(list));
+                    }
+                }
+
+                // 3. Revert in twinlab_projects list (if present)
+                const oldListStr = localStorage.getItem("twinlab_projects");
+                if (oldListStr && initialSnap.id) {
+                    let oldList = JSON.parse(oldListStr);
+                    const idx = oldList.findIndex(p => p.id === initialSnap.id);
+                    if (idx >= 0) {
+                        oldList[idx] = initialSnap;
+                        localStorage.setItem("twinlab_projects", JSON.stringify(oldList));
+                    }
+                }
+
+                // 4. Revert code if snapshot had code
+                if (initialSnap.firmwareCode != null) {
+                    localStorage.setItem("twinlab_active_code", initialSnap.firmwareCode);
+                    localStorage.setItem("twinlab_user_code", initialSnap.firmwareCode);
+                }
+            } else {
+                sessionStorage.removeItem(DRAFT_KEY);
+            }
+        } catch (e) {
+            console.error("Discard revert error:", e);
+        }
+
+        onBackToHome && onBackToHome();
+    }, [onBackToHome]);
+
     // Exit flow
     const handleBackClick = () => {
         try {
@@ -2278,6 +2369,8 @@ function Workspace({ onBackToHome }) {
                 onSubmitClassWork={handleSubmitClassWork}
                 onOpenIotDashboard={() => setIsIotDashboardOpen(prev => !prev)}
                 isIotDashboardOpen={isIotDashboardOpen}
+                onOpenDroneLab={() => setIsDroneLabOpen(prev => !prev)}
+                isDroneLabOpen={isDroneLabOpen}
                 onOpenTroubleshoot={() => setIsTroubleshootOpen(true)}
                 onOpenLogicProbe={() => setIsLogicProbeOpen(prev => !prev)}
                 isLogicProbeOpen={isLogicProbeOpen}
@@ -2497,12 +2590,7 @@ function Workspace({ onBackToHome }) {
                                 </button>
                                 <button 
                                     className="exit-btn discard"
-                                    onClick={() => {
-                                        setShowExitModal(false);
-                                        setIsUnsaved(false);
-                                        sessionStorage.removeItem(DRAFT_KEY);
-                                        onBackToHome && onBackToHome();
-                                    }}
+                                    onClick={handleDiscardAndExit}
                                 >
                                     Discard & Exit
                                 </button>
@@ -2567,6 +2655,85 @@ function Workspace({ onBackToHome }) {
             <IotDashboard
                 isOpen={isIotDashboardOpen}
                 onClose={() => setIsIotDashboardOpen(false)}
+            />
+
+            {/* Drone Flight Lab HUD Dock */}
+            <DroneFlightHud
+                isOpen={isDroneLabOpen}
+                onClose={() => setIsDroneLabOpen(false)}
+                components={components}
+                isSimulating={isSimulating}
+                onUpdateComponent={updateComponentDirect}
+                onAddComponent={handleAddComponent}
+                onSpawnDroneBench={() => {
+                    const base = Date.now();
+                    const fcX = 416, fcY = 192;
+                    const benchComps = [
+                        // Flight Controller (ESP32)
+                        { id: `fc_${base}`, type: "esp32-devkit", name: "ESP32 Flight Controller", x: fcX, y: fcY, rotation: 0 },
+                        // 4x Brushless Drone Motors (X-Quad Corners)
+                        { id: `bldc1_${base}`, type: "motor-bldc", name: "M1 FL (2300KV CW)", x: 64, y: 64, rotation: 0, rpm: 0 },
+                        { id: `bldc2_${base}`, type: "motor-bldc", name: "M2 FR (2300KV CCW)", x: 832, y: 64, rotation: 0, rpm: 0 },
+                        { id: `bldc3_${base}`, type: "motor-bldc", name: "M3 RL (2300KV CCW)", x: 64, y: 384, rotation: 0, rpm: 0 },
+                        { id: `bldc4_${base}`, type: "motor-bldc", name: "M4 RR (2300KV CW)", x: 832, y: 384, rotation: 0, rpm: 0 },
+                        // 4x 30A BLDC ESCs
+                        { id: `esc1_${base}`, type: "esc-30a", name: "ESC 1 (FL)", x: 208, y: 96, rotation: 0, throttleUs: 1000 },
+                        { id: `esc2_${base}`, type: "esc-30a", name: "ESC 2 (FR)", x: 656, y: 96, rotation: 0, throttleUs: 1000 },
+                        { id: `esc3_${base}`, type: "esc-30a", name: "ESC 3 (RL)", x: 208, y: 416, rotation: 0, throttleUs: 1000 },
+                        { id: `esc4_${base}`, type: "esc-30a", name: "ESC 4 (RR)", x: 656, y: 416, rotation: 0, throttleUs: 1000 },
+                        // 3S 11.1V LiPo Battery
+                        { id: `lipo_${base}`, type: "battery-lipo", name: "3S 11.1V LiPo", x: 464, y: 480, rotation: 0, voltage: 11.1 },
+                        // MPU-6050 6-Axis IMU
+                        { id: `imu_${base}`, type: "sensor-mpu6050", name: "MPU-6050 IMU", x: 480, y: 64, rotation: 0, pitch: 0, roll: 0 },
+                        // 0.96" OLED Telemetry Screen
+                        { id: `oled_${base}`, type: "oled-ssd1306", name: "OLED Telemetry", x: 672, y: 224, rotation: 0 },
+                        // Arming / Alarm Buzzer
+                        { id: `buz_${base}`, type: "buzzer", name: "Arming Buzzer", x: 336, y: 480, rotation: 0 }
+                    ];
+
+                    const benchWires = [
+                        // ESP32 PWM -> ESC 1..4 Signal Pins
+                        { id: `w_pwm1_${base}`, color: "#f97316", points: [{ x: fcX + 16, y: fcY + 208 }, { x: 208, y: 96 + 48 }] },
+                        { id: `w_pwm2_${base}`, color: "#f97316", points: [{ x: fcX + 16, y: fcY + 192 }, { x: 656, y: 96 + 48 }] },
+                        { id: `w_pwm3_${base}`, color: "#f97316", points: [{ x: fcX + 16, y: fcY + 176 }, { x: 208, y: 416 + 48 }] },
+                        { id: `w_pwm4_${base}`, color: "#f97316", points: [{ x: fcX + 16, y: fcY + 160 }, { x: 656, y: 416 + 48 }] },
+                        // ESC 1 -> BLDC 1 (3-Phase U/V/W)
+                        { id: `w_m1u_${base}`, color: "#ef4444", points: [{ x: 208 + 128, y: 96 + 16 }, { x: 64 + 16, y: 64 + 96 }] },
+                        { id: `w_m1v_${base}`, color: "#eab308", points: [{ x: 208 + 128, y: 96 + 32 }, { x: 64 + 48, y: 64 + 96 }] },
+                        { id: `w_m1w_${base}`, color: "#3b82f6", points: [{ x: 208 + 128, y: 96 + 48 }, { x: 64 + 80, y: 64 + 96 }] },
+                        // ESC 2 -> BLDC 2 (3-Phase U/V/W)
+                        { id: `w_m2u_${base}`, color: "#ef4444", points: [{ x: 656 + 128, y: 96 + 16 }, { x: 832 + 16, y: 64 + 96 }] },
+                        { id: `w_m2v_${base}`, color: "#eab308", points: [{ x: 656 + 128, y: 96 + 32 }, { x: 832 + 48, y: 64 + 96 }] },
+                        { id: `w_m2w_${base}`, color: "#3b82f6", points: [{ x: 656 + 128, y: 96 + 48 }, { x: 832 + 80, y: 64 + 96 }] },
+                        // ESC 3 -> BLDC 3 (3-Phase U/V/W)
+                        { id: `w_m3u_${base}`, color: "#ef4444", points: [{ x: 208 + 128, y: 416 + 16 }, { x: 64 + 16, y: 384 + 96 }] },
+                        { id: `w_m3v_${base}`, color: "#eab308", points: [{ x: 208 + 128, y: 416 + 32 }, { x: 64 + 48, y: 384 + 96 }] },
+                        { id: `w_m3w_${base}`, color: "#3b82f6", points: [{ x: 208 + 128, y: 416 + 48 }, { x: 64 + 80, y: 384 + 96 }] },
+                        // ESC 4 -> BLDC 4 (3-Phase U/V/W)
+                        { id: `w_m4u_${base}`, color: "#ef4444", points: [{ x: 656 + 128, y: 416 + 16 }, { x: 832 + 16, y: 384 + 96 }] },
+                        { id: `w_m4v_${base}`, color: "#eab308", points: [{ x: 656 + 128, y: 416 + 32 }, { x: 832 + 48, y: 384 + 96 }] },
+                        { id: `w_m4w_${base}`, color: "#3b82f6", points: [{ x: 656 + 128, y: 416 + 48 }, { x: 832 + 80, y: 384 + 96 }] },
+                        // 3S LiPo Power -> ESC 1..4 (+11.1V & GND)
+                        { id: `w_p1_${base}`, color: "#ef4444", points: [{ x: 464 + 112, y: 480 + 16 }, { x: 208, y: 96 + 16 }] },
+                        { id: `w_p2_${base}`, color: "#ef4444", points: [{ x: 464 + 112, y: 480 + 16 }, { x: 656, y: 96 + 16 }] },
+                        { id: `w_p3_${base}`, color: "#ef4444", points: [{ x: 464 + 112, y: 480 + 16 }, { x: 208, y: 416 + 16 }] },
+                        { id: `w_p4_${base}`, color: "#ef4444", points: [{ x: 464 + 112, y: 480 + 16 }, { x: 656, y: 416 + 16 }] },
+                        { id: `w_g1_${base}`, color: "#1e293b", points: [{ x: 464 + 112, y: 480 + 48 }, { x: 208, y: 96 + 32 }] },
+                        { id: `w_g2_${base}`, color: "#1e293b", points: [{ x: 464 + 112, y: 480 + 48 }, { x: 656, y: 96 + 32 }] },
+                        { id: `w_g3_${base}`, color: "#1e293b", points: [{ x: 464 + 112, y: 480 + 48 }, { x: 208, y: 416 + 32 }] },
+                        { id: `w_g4_${base}`, color: "#1e293b", points: [{ x: 464 + 112, y: 480 + 48 }, { x: 656, y: 416 + 32 }] },
+                        // ESP32 I2C (D22 SCL, D21 SDA) -> MPU-6050 & OLED
+                        { id: `w_scl1_${base}`, color: "#8b5cf6", points: [{ x: fcX + 192, y: fcY + 32 }, { x: 480 + 48, y: 64 + 8 }] },
+                        { id: `w_sda1_${base}`, color: "#10b981", points: [{ x: fcX + 192, y: fcY + 80 }, { x: 480 + 64, y: 64 + 8 }] },
+                        { id: `w_scl2_${base}`, color: "#8b5cf6", points: [{ x: fcX + 192, y: fcY + 32 }, { x: 672 + 96, y: 224 + 8 }] },
+                        { id: `w_sda2_${base}`, color: "#10b981", points: [{ x: fcX + 192, y: fcY + 80 }, { x: 672 + 112, y: 224 + 8 }] }
+                    ];
+
+                    setComponents(prev => [...prev, ...benchComps]);
+                    setWires(prev => [...prev, ...benchWires]);
+                    setToastMessage("Added Complete Quadcopter (ESP32 + 4× BLDC + 4× ESC + LiPo + IMU + OLED + Buzzer)!");
+                    setTimeout(() => setToastMessage(""), 3000);
+                }}
             />
 
             {/* Mystery Lab: Broken Circuit Scenarios & Diagnostic Challenges */}

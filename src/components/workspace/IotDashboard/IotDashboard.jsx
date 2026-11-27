@@ -1,7 +1,44 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import "./IotDashboard.css";
 import virtualIotEngine from "../../../simulation/virtualIotEngine";
+import { copyTextToClipboard } from "../../../utils/clipboard";
+
+const MQTT_STARTER_SNIPPET = `#include <WiFi.h>
+#include <PubSubClient.h>
+
+WiFiClient espClient;
+PubSubClient client(espClient);
+
+void onMqttMessage(char* topic, byte* payload, unsigned int len) {
+  String msg;
+  for (unsigned int i = 0; i < len; i++) msg += (char)payload[i];
+  if (String(topic) == "device/led") {
+    digitalWrite(2, msg == "1" ? HIGH : LOW);
+  } else if (String(topic) == "device/speed") {
+    analogWrite(13, msg.toInt());
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(2, OUTPUT);
+  WiFi.begin("TwinLab_WiFi", "12345678");
+  client.setServer("broker.twinlab.io", 1883);
+  client.setCallback(onMqttMessage);
+  client.connect("ESP32_IoT");
+  client.subscribe("device/led");
+  client.subscribe("device/speed");
+}
+
+void loop() {
+  client.loop();
+  int adc = analogRead(34);
+  float tempC = 22.0 + (adc / 4095.0) * 18.0;
+  client.publish("device/sensor", String(tempC, 1).c_str());
+  client.publish("device/telemetry", String(adc).c_str());
+  delay(1000);
+}`;
 
 export default function IotDashboard({ isOpen, onClose }) {
     const [engineState, setEngineState] = useState(() => ({
@@ -15,6 +52,11 @@ export default function IotDashboard({ isOpen, onClose }) {
     const [webClientUrl, setWebClientUrl] = useState("http://192.168.1.105/");
     const [webClientResponse, setWebClientResponse] = useState(null);
     const [isWebLoading, setIsWebLoading] = useState(false);
+    const [editingTopicId, setEditingTopicId] = useState(null);
+    const [topicDraft, setTopicDraft] = useState("");
+    const [testTopic, setTestTopic] = useState("device/sensor");
+    const [testPayload, setTestPayload] = useState("28");
+    const [copiedMqtt, setCopiedMqtt] = useState(false);
 
     useEffect(() => {
         const unsubscribe = virtualIotEngine.subscribe((snapshot) => {
@@ -27,7 +69,13 @@ export default function IotDashboard({ isOpen, onClose }) {
     const handleVisitVirtualWeb = async (path = "/") => {
         setIsWebLoading(true);
         const res = await virtualIotEngine.handleWebRequest(path, "GET");
-        setWebClientResponse(res);
+        if (res && [301, 302, 303, 307, 308].includes(res.status) && (res.headers?.Location || res.headers?.location)) {
+            const loc = res.headers.Location || res.headers.location;
+            const redirectRes = await virtualIotEngine.handleWebRequest(loc, "GET");
+            setWebClientResponse(redirectRes);
+        } else {
+            setWebClientResponse(res);
+        }
         setIsWebLoading(false);
     };
 
@@ -121,7 +169,39 @@ export default function IotDashboard({ isOpen, onClose }) {
                         <div key={w.id} className="iot-widget-card">
                             <div className="widget-card-header">
                                 <span className="widget-title">{w.title}</span>
-                                <span className="widget-topic font-mono">{w.topic}</span>
+                                {editingTopicId === w.id ? (
+                                    <input
+                                        type="text"
+                                        className="widget-topic-input font-mono"
+                                        value={topicDraft}
+                                        autoFocus
+                                        onChange={(e) => setTopicDraft(e.target.value)}
+                                        onBlur={() => {
+                                            virtualIotEngine.updateWidgetTopic(w.id, topicDraft);
+                                            setEditingTopicId(null);
+                                        }}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter") {
+                                                virtualIotEngine.updateWidgetTopic(w.id, topicDraft);
+                                                setEditingTopicId(null);
+                                            } else if (e.key === "Escape") {
+                                                setEditingTopicId(null);
+                                            }
+                                        }}
+                                    />
+                                ) : (
+                                    <span
+                                        className="widget-topic font-mono"
+                                        title="Click to edit MQTT topic"
+                                        style={{ cursor: "pointer" }}
+                                        onClick={() => {
+                                            setEditingTopicId(w.id);
+                                            setTopicDraft(w.topic);
+                                        }}
+                                    >
+                                        {w.topic} <i className="ri-edit-line" style={{ fontSize: 9, opacity: 0.7 }}></i>
+                                    </span>
+                                )}
                             </div>
 
                             {/* WIDGET A: RADIAL GAUGE */}
@@ -238,18 +318,73 @@ export default function IotDashboard({ isOpen, onClose }) {
                     ))}
                 </div>
 
-                {/* MQTT Live Stream Terminal */}
+                {/* MQTT Live Stream Terminal + Interactive Publisher */}
                 <div className="mqtt-terminal-panel">
                     <div className="mqtt-term-header">
                         <i className="ri-terminal-line"></i>
                         <span>Virtual MQTT Telemetry Log</span>
-                        <span className="mqtt-broker-chip font-mono">{mqtt.broker}</span>
+                        <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6 }}>
+                            <button
+                                type="button"
+                                className="mqtt-mini-btn"
+                                title="Copy starter ESP32/ESP8266 MQTT code for these 4 widgets"
+                                onClick={async () => {
+                                    const ok = await copyTextToClipboard(MQTT_STARTER_SNIPPET);
+                                    if (ok) {
+                                        setCopiedMqtt(true);
+                                        setTimeout(() => setCopiedMqtt(false), 1800);
+                                    }
+                                }}
+                            >
+                                <i className={copiedMqtt ? "ri-check-line" : "ri-code-s-slash-line"}></i>
+                                <span>{copiedMqtt ? "Copied!" : "Copy Code"}</span>
+                            </button>
+                            <button
+                                type="button"
+                                className="mqtt-mini-btn"
+                                title="Clear MQTT log"
+                                onClick={() => virtualIotEngine.clearMqttHistory()}
+                            >
+                                <i className="ri-delete-bin-line"></i>
+                            </button>
+                            <span className="mqtt-broker-chip font-mono" style={{ marginLeft: 0 }}>{mqtt.broker}</span>
+                        </div>
                     </div>
+
+                    {/* Interactive MQTT Publish Tester */}
+                    <form
+                        className="mqtt-publish-bar"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            if (!testTopic.trim()) return;
+                            virtualIotEngine.publishMqtt(testTopic.trim(), testPayload);
+                        }}
+                    >
+                        <input
+                            type="text"
+                            className="mqtt-pub-input font-mono"
+                            value={testTopic}
+                            onChange={(e) => setTestTopic(e.target.value)}
+                            placeholder="topic (e.g. device/sensor)"
+                        />
+                        <input
+                            type="text"
+                            className="mqtt-pub-input mqtt-pub-val font-mono"
+                            value={testPayload}
+                            onChange={(e) => setTestPayload(e.target.value)}
+                            placeholder="value"
+                        />
+                        <button type="submit" className="mqtt-pub-send-btn">
+                            <i className="ri-send-plane-fill"></i>
+                            <span>Publish</span>
+                        </button>
+                    </form>
+
                     <div className="mqtt-term-logs font-mono">
                         {mqtt.history.length === 0 ? (
-                            <span className="empty-log-line">Publish messages with client.publish("topic", value) to see telemetry...</span>
+                            <span className="empty-log-line">Publish from sketch or use the bar above to test widgets live...</span>
                         ) : (
-                            mqtt.history.slice(-8).map((msg, i) => (
+                            mqtt.history.slice(-15).map((msg, i) => (
                                 <div key={i} className="mqtt-log-row">
                                     <span className="log-time">[{msg.timestamp}]</span>
                                     <span className="log-topic">{msg.topic}:</span>
@@ -311,7 +446,7 @@ export default function IotDashboard({ isOpen, onClose }) {
                                 ) : webClientResponse?.body ? (
                                     <div 
                                         className="browser-html-content"
-                                        dangerouslySetInnerHTML={{ __html: webClientResponse.body }}
+                                        dangerouslySetInnerHTML={{ __html: typeof webClientResponse.body === "string" ? webClientResponse.body : "" }}
                                         onClick={(e) => {
                                             const anchor = e.target.closest("a");
                                             if (anchor) {

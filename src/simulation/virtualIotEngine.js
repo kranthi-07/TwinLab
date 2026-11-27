@@ -84,8 +84,12 @@ class VirtualIotEngine {
         this.webServer.routes[path] = handler;
     }
 
-    sendResponse(status, contentType, body) {
-        const resp = { status, contentType, body };
+    async sendResponse(status, contentType, body, headers = {}) {
+        let resolvedBody = body;
+        if (resolvedBody && typeof resolvedBody.then === "function") {
+            resolvedBody = await resolvedBody;
+        }
+        const resp = { status, contentType, body: resolvedBody != null ? String(resolvedBody) : "", headers: { ...headers } };
         this.webServer.lastResponse = resp;
         this.notify();
         return resp;
@@ -106,7 +110,10 @@ class VirtualIotEngine {
             const notFoundHandler = this.webServer.routes["notFound"] || this.webServer.routes["*"];
             if (notFoundHandler) {
                 try {
-                    const res = await notFoundHandler();
+                    let res = await notFoundHandler();
+                    if (res && res.body && typeof res.body.then === "function") {
+                        res.body = await res.body;
+                    }
                     return res || { status: 404, contentType: "text/html", body: "<h1>404 Not Found</h1>" };
                 } catch (e) {
                     return { status: 500, contentType: "text/plain", body: String(e) };
@@ -117,12 +124,56 @@ class VirtualIotEngine {
 
         try {
             // Context object passed to handler
-            let responseData = { status: 200, contentType: "text/html", body: "" };
+            let responseData = { status: 200, contentType: "text/html", body: "", headers: {} };
             this.webServer.lastResponse = null;
+            if (!this.webServer.currentHeaders) this.webServer.currentHeaders = {};
+
             const reqContext = {
-                send: (code, type, content) => {
-                    responseData = { status: code, contentType: type, body: content };
+                send: async (...args) => {
+                    let resolvedCode = 200;
+                    let resolvedType = "text/html";
+                    let resolvedContent = "";
+
+                    if (args.length === 1) {
+                        if (typeof args[0] === "number") {
+                            resolvedCode = args[0];
+                            resolvedType = "text/plain";
+                            resolvedContent = "";
+                        } else {
+                            resolvedCode = 200;
+                            resolvedType = "text/html";
+                            resolvedContent = args[0];
+                        }
+                    } else if (args.length === 2) {
+                        if (typeof args[0] === "number") {
+                            resolvedCode = args[0];
+                            resolvedType = "text/plain";
+                            resolvedContent = args[1];
+                        } else {
+                            resolvedCode = 200;
+                            resolvedType = args[0];
+                            resolvedContent = args[1];
+                        }
+                    } else if (args.length >= 3) {
+                        resolvedCode = args[0];
+                        resolvedType = args[1];
+                        resolvedContent = args[2];
+                    }
+
+                    if (resolvedContent && typeof resolvedContent.then === "function") {
+                        resolvedContent = await resolvedContent;
+                    }
+                    responseData = {
+                        status: resolvedCode,
+                        contentType: resolvedType,
+                        body: resolvedContent != null ? String(resolvedContent) : "",
+                        headers: { ...this.webServer.currentHeaders }
+                    };
                     this.webServer.lastResponse = responseData;
+                },
+                sendHeader: (name, value) => {
+                    if (!this.webServer.currentHeaders) this.webServer.currentHeaders = {};
+                    this.webServer.currentHeaders[name] = value;
                 },
                 method,
                 path,
@@ -130,9 +181,26 @@ class VirtualIotEngine {
             };
 
             await handler(reqContext);
-            if (this.webServer.lastResponse && this.webServer.lastResponse.body) {
+
+            if (this.webServer.lastResponse) {
                 responseData = this.webServer.lastResponse;
             }
+            if (responseData.body && typeof responseData.body.then === "function") {
+                responseData.body = await responseData.body;
+            }
+            if (responseData.body != null) {
+                responseData.body = String(responseData.body);
+            }
+
+            // Check HTTP redirect (301, 302, 303, 307, 308)
+            const location = responseData.headers?.["Location"] || responseData.headers?.["location"] || this.webServer.currentHeaders?.["Location"] || this.webServer.currentHeaders?.["location"];
+            if ([301, 302, 303, 307, 308].includes(responseData.status) && location) {
+                this.webServer.currentHeaders = {};
+                this.webServer.lastResponse = null;
+                return await this.handleWebRequest(location, "GET");
+            }
+
+            this.webServer.currentHeaders = {};
             this.webServer.lastResponse = responseData;
             this.notify();
             return responseData;
@@ -215,6 +283,20 @@ class VirtualIotEngine {
             this.publishMqtt(widget.topic, String(widget.value));
         }
 
+        this.notify();
+    }
+
+    updateWidgetTopic(widgetId, newTopic) {
+        const trimmed = String(newTopic || "").trim();
+        if (!trimmed) return;
+        const widget = this.cloudDashboard.widgets.find(w => w.id === widgetId);
+        if (!widget) return;
+        widget.topic = trimmed;
+        this.notify();
+    }
+
+    clearMqttHistory() {
+        this.mqtt.history = [];
         this.notify();
     }
 

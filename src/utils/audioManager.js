@@ -73,36 +73,39 @@ class SoundManager {
 
             const now = ctx.currentTime;
             const isGeared = type === "motor-geared" || type === "motor-bo";
+            const isBldc = type === "motor-bldc";
 
             // Target running frequency based on motor mechanics
-            const targetFreq = isGeared 
-                ? Math.min(260, Math.max(110, 120 + ((rpm || 200) / 220) * 110))
-                : Math.min(520, Math.max(90, ((rpm || 12500) / 12500) * 310));
+            const targetFreq = isBldc
+                ? Math.min(760, Math.max(150, 150 + ((rpm || 5000) / 22000) * 580))
+                : isGeared 
+                    ? Math.min(260, Math.max(110, 120 + ((rpm || 200) / 220) * 110))
+                    : Math.min(520, Math.max(90, ((rpm || 12500) / 12500) * 310));
 
-            // 1. Primary rotor / gear commutator oscillator
+            // 1. Primary rotor / brushless stator oscillator
             const osc = ctx.createOscillator();
-            osc.type = isGeared ? "sawtooth" : "triangle";
+            osc.type = isBldc ? "sawtooth" : isGeared ? "sawtooth" : "triangle";
             // Start low (slow spin-up) and ramp up smoothly to target frequency
-            osc.frequency.setValueAtTime(isGeared ? 65 : 75, now);
-            osc.frequency.exponentialRampToValueAtTime(Math.max(20, targetFreq), now + 0.85);
+            osc.frequency.setValueAtTime(isBldc ? 95 : isGeared ? 65 : 75, now);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, targetFreq), now + 0.65);
 
-            // 2. Sub-harmonic body hum for mechanical weight
+            // 2. Sub-harmonic prop/body hum for aerodynamic weight
             const subOsc = ctx.createOscillator();
-            subOsc.type = "sine";
-            subOsc.frequency.setValueAtTime(isGeared ? 35 : 45, now);
-            subOsc.frequency.exponentialRampToValueAtTime(Math.max(10, targetFreq * 0.5), now + 0.85);
+            subOsc.type = isBldc ? "triangle" : "sine";
+            subOsc.frequency.setValueAtTime(isBldc ? 55 : isGeared ? 35 : 45, now);
+            subOsc.frequency.exponentialRampToValueAtTime(Math.max(10, targetFreq * 0.5), now + 0.65);
 
-            // 3. Lowpass acoustic filter (softens harsh square harmonics into realistic metallic purr)
+            // 3. Lowpass acoustic filter (softens harmonics into realistic drone prop buzz / metallic purr)
             const filter = ctx.createBiquadFilter();
             filter.type = "lowpass";
-            filter.frequency.setValueAtTime(isGeared ? 550 : 850, now);
-            filter.Q.setValueAtTime(isGeared ? 2.5 : 1.8, now);
+            filter.frequency.setValueAtTime(isBldc ? 1350 : isGeared ? 550 : 850, now);
+            filter.Q.setValueAtTime(isBldc ? 2.2 : isGeared ? 2.5 : 1.8, now);
 
             // 4. Smooth Gain Envelope (gradual spin-up volume, pleasant levels)
-            const targetGain = isGeared ? 0.032 : 0.038;
+            const targetGain = isBldc ? 0.022 : isGeared ? 0.032 : 0.038;
             const gain = ctx.createGain();
             gain.gain.setValueAtTime(0.001, now);
-            gain.gain.linearRampToValueAtTime(targetGain, now + 0.6);
+            gain.gain.linearRampToValueAtTime(targetGain, now + 0.45);
 
             // Connect graph
             osc.connect(filter);
@@ -113,7 +116,7 @@ class SoundManager {
             osc.start(now);
             subOsc.start(now);
 
-            this.activeMotors.set(id, { osc, subOsc, filter, gain, targetGain, isGeared });
+            this.activeMotors.set(id, { osc, subOsc, filter, gain, targetGain, isGeared, isBldc });
         } catch {
             // Audio policy blocked
         }
@@ -128,9 +131,11 @@ class SoundManager {
 
         try {
             const now = this.ctx.currentTime;
-            const targetFreq = motor.isGeared 
-                ? Math.min(260, Math.max(110, 120 + ((rpm || 200) / 220) * 110))
-                : Math.min(520, Math.max(90, ((rpm || 12500) / 12500) * 310));
+            const targetFreq = motor.isBldc
+                ? Math.min(760, Math.max(150, 150 + ((rpm || 5000) / 22000) * 580))
+                : motor.isGeared 
+                    ? Math.min(260, Math.max(110, 120 + ((rpm || 200) / 220) * 110))
+                    : Math.min(520, Math.max(90, ((rpm || 12500) / 12500) * 310));
 
             motor.osc.frequency.cancelScheduledValues(now);
             motor.osc.frequency.exponentialRampToValueAtTime(Math.max(20, targetFreq), now + 0.35);

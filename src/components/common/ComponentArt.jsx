@@ -82,6 +82,7 @@ export function ComponentArt({ type, color = "#ef4444", className = "", size: _s
 
     // 4. ESP32 DEVKIT & S3
     if (t.startsWith("esp32")) {
+        const isS3 = t.includes("s3");
         return (
             <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
                 <rect x="20" y="6" width="60" height="56" rx="4" fill="#18181b" stroke="#27272a" strokeWidth="1.5" />
@@ -90,7 +91,7 @@ export function ComponentArt({ type, color = "#ef4444", className = "", size: _s
                 {/* Metal RF Can */}
                 <rect x="28" y="16" width="44" height="26" rx="2" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="1" />
                 <text x="50" y="28" fill="#334155" fontSize="5" fontWeight="900" textAnchor="middle">ESPRESSIF</text>
-                <text x="50" y="35" fill="#475569" fontSize="4.2" fontFamily="monospace" textAnchor="middle">ESP-WROOM-32</text>
+                <text x="50" y="35" fill="#475569" fontSize={isS3 ? "3.8" : "4.2"} fontFamily="monospace" textAnchor="middle">{isS3 ? "ESP32-S3-WROOM" : "ESP-WROOM-32"}</text>
                 {/* CP2102 Bridge */}
                 <rect x="44" y="44" width="12" height="10" rx="1" fill="#09090b" stroke="#27272a" strokeWidth="0.6" />
                 {/* Type-C Hub at Bottom */}
@@ -164,14 +165,38 @@ export function ComponentArt({ type, color = "#ef4444", className = "", size: _s
     // 6. STM32 NUCLEO & BLUE/BLACK PILL
     if (t.startsWith("stm32")) {
         const isNucleo = t.includes("nucleo");
+        const isBlackPill = t.includes("black");
+        const pcbFill = isNucleo ? "#ffffff" : isBlackPill ? "#18181b" : "#1d4ed8";
+        const pcbStroke = isNucleo ? "#94a3b8" : isBlackPill ? "#3f3f46" : "#1e40af";
+        const textFill = isNucleo ? "#0284c7" : isBlackPill ? "#f8fafc" : "#ffffff";
+        const headerPinFill = isBlackPill ? "#eab308" : "#cbd5e1";
         return (
             <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
-                <rect x="14" y="10" width="72" height="48" rx="3.5" fill={isNucleo ? "#ffffff" : "#1d4ed8"} stroke={isNucleo ? "#94a3b8" : "#1e40af"} strokeWidth="1.5" />
-                <rect x="10" y="27" width="8" height="14" rx="1.5" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="0.8" />
-                <rect x="42" y="26" width="16" height="16" rx="1" fill="#09090b" transform="rotate(45 50 34)" />
+                <rect x="14" y="10" width="72" height="48" rx="3.5" fill={pcbFill} stroke={pcbStroke} strokeWidth="1.5" />
+                {/* USB Port (USB-C on Black Pill, Micro-USB on Blue Pill/Nucleo) */}
+                <rect x="10" y="27" width="8" height="14" rx={isBlackPill ? "2.5" : "1.5"} fill="#cbd5e1" stroke="#94a3b8" strokeWidth="0.8" />
+                {/* Rotated STM32 QFP-48 MCU */}
+                <rect x="42" y="26" width="16" height="16" rx="1" fill="#09090b" stroke={isBlackPill ? "#52525b" : "none"} strokeWidth="0.7" transform="rotate(45 50 34)" />
+                {/* Top & Bottom Pin Headers */}
                 <rect x="20" y="11.5" width="60" height="3.5" rx="0.8" fill="#0f172a" />
                 <rect x="20" y="53" width="60" height="3.5" rx="0.8" fill="#0f172a" />
-                <text x="50" y="22" fill={isNucleo ? "#0284c7" : "#ffffff"} fontSize="4.8" fontWeight="bold" textAnchor="middle">{isNucleo ? "NUCLEO-F446RE" : "STM32 ARM"}</text>
+                {[...Array(11)].map((_, i) => (
+                    <g key={`stm-pin-${i}`}>
+                        <circle cx={24 + i * 5.2} cy="13.2" r="0.85" fill={headerPinFill} />
+                        <circle cx={24 + i * 5.2} cy="54.7" r="0.85" fill={headerPinFill} />
+                    </g>
+                ))}
+                {/* Reset / Boot Buttons on Black Pill */}
+                {isBlackPill && (
+                    <>
+                        <rect x="24" y="29" width="5" height="5" rx="1" fill="#e2e8f0" />
+                        <rect x="24" y="36" width="5" height="5" rx="1" fill="#e2e8f0" />
+                        <circle cx="72" cy="34" r="1.8" fill="#38bdf8" />
+                    </>
+                )}
+                <text x="50" y="22" fill={textFill} fontSize="4.6" fontWeight="bold" textAnchor="middle">
+                    {isNucleo ? "NUCLEO-F446RE" : isBlackPill ? "STM32 BLACK PILL" : "STM32 BLUE PILL"}
+                </text>
             </svg>
         );
     }
@@ -192,17 +217,143 @@ export function ComponentArt({ type, color = "#ef4444", className = "", size: _s
         );
     }
 
-    // 6c. NXP, TI, PIC, NORDIC DEVELOPMENT BOARDS
-    if (t.includes("lpc") || t.includes("tiva") || t.includes("msp430") || t.includes("pic18") || t.includes("nrf52840") || t.includes("nordic")) {
+    // 6c. NXP LPC1768 (mbed Cortex-M3)
+    if (t.includes("lpc")) {
         return (
             <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
-                <rect x="16" y="12" width="68" height="44" rx="3.5" fill="#1e293b" stroke="#334155" strokeWidth="1.5" />
-                <rect x="12" y="27" width="7" height="14" rx="1.5" fill="#cbd5e1" />
-                <rect x="40" y="26" width="18" height="16" rx="1" fill="#09090b" stroke="#475569" strokeWidth="0.8" />
-                <text x="49" y="36" fill="#f8fafc" fontSize="3.8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">MCU</text>
-                <rect x="22" y="13.5" width="56" height="3.5" rx="0.5" fill="#ca8a04" />
-                <rect x="22" y="51" width="56" height="3.5" rx="0.5" fill="#ca8a04" />
-                <text x="50" y="22" fill="#94a3b8" fontSize="4.2" fontWeight="bold" textAnchor="middle">{type?.toUpperCase() || "DEV BOARD"}</text>
+                {/* Cobalt Blue mbed PCB */}
+                <rect x="8" y="14" width="84" height="40" rx="3.5" fill="#1e40af" stroke="#1e3a8a" strokeWidth="1.5" />
+                {/* Mini-USB Jack on Left */}
+                <rect x="4" y="26" width="9" height="16" rx="1.5" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="0.8" />
+                <rect x="5" y="29" width="4" height="10" rx="0.5" fill="#1e293b" />
+                {/* Top & Bottom Gold 20-Pin Headers */}
+                <rect x="16" y="15.5" width="72" height="3.5" rx="0.5" fill="#0f172a" />
+                <rect x="16" y="49" width="72" height="3.5" rx="0.5" fill="#0f172a" />
+                {[...Array(14)].map((_, i) => (
+                    <g key={`nxp-${i}`}>
+                        <circle cx={19 + i * 5} cy={17.2} r="0.9" fill="#fbbf24" />
+                        <circle cx={19 + i * 5} cy={50.7} r="0.9" fill="#fbbf24" />
+                    </g>
+                ))}
+                {/* NXP LPC1768 LQFP-100 Chip */}
+                <rect x="38" y="25" width="18" height="18" rx="1" fill="#09090b" stroke="#334155" strokeWidth="0.8" />
+                <text x="47" y="33.5" fill="#e2e8f0" fontSize="3.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">NXP</text>
+                <text x="47" y="38.5" fill="#94a3b8" fontSize="3.1" fontFamily="monospace" textAnchor="middle">LPC1768</text>
+                {/* Reset Button */}
+                <rect x="21" y="30" width="7" height="7" rx="1.2" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.6" />
+                <circle cx="24.5" cy="33.5" r="1.8" fill="#38bdf8" />
+                {/* 4 Status Blue LEDs on Right */}
+                {[0, 1, 2, 3].map((i) => (
+                    <rect key={`led-${i}`} x={66 + i * 5} y="32" width="3" height="4" rx="0.6" fill={i === 0 ? "#38bdf8" : "#1e293b"} stroke="#0284c7" strokeWidth="0.4" />
+                ))}
+                <text x="74" y="27" fill="#ffffff" fontSize="4.2" fontWeight="900" textAnchor="middle">mbed</text>
+            </svg>
+        );
+    }
+
+    // 6d. TI TIVA C LAUNCHPAD (EK-TM4C123GXL)
+    if (t.includes("tiva")) {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                {/* TI Crimson Red PCB */}
+                <rect x="12" y="8" width="76" height="52" rx="4" fill="#991b1b" stroke="#7f1d1d" strokeWidth="1.5" />
+                {/* Dual Micro-USB (Debug Top, Device Left) */}
+                <rect x="42" y="5" width="14" height="7" rx="1" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="0.7" />
+                <rect x="9" y="27" width="7" height="14" rx="1" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="0.7" />
+                {/* White ICDI Divider Line */}
+                <line x1="14" y1="22" x2="86" y2="22" stroke="#fca5a5" strokeWidth="0.7" strokeDasharray="2 1.5" />
+                {/* BoosterPack Headers */}
+                <rect x="18" y="25" width="5" height="30" rx="0.8" fill="#0f172a" />
+                <rect x="77" y="25" width="5" height="30" rx="0.8" fill="#0f172a" />
+                {[...Array(7)].map((_, i) => (
+                    <g key={`tv-${i}`}>
+                        <circle cx="20.5" cy={27 + i * 4.2} r="0.9" fill="#fbbf24" />
+                        <circle cx="79.5" cy={27 + i * 4.2} r="0.9" fill="#fbbf24" />
+                    </g>
+                ))}
+                {/* TM4C123G QFP-64 Chip */}
+                <rect x="41" y="30" width="18" height="18" rx="1" fill="#09090b" stroke="#27272a" strokeWidth="0.8" transform="rotate(45 50 39)" />
+                <text x="50" y="39.5" fill="#e2e8f0" fontSize="3.4" fontFamily="monospace" fontWeight="bold" textAnchor="middle">TM4C123</text>
+                {/* RGB User LED */}
+                <circle cx="50" cy="53" r="2.2" fill="#38bdf8" stroke="#ffffff" strokeWidth="0.5" />
+                {/* SW1 & SW2 Tactile Buttons */}
+                <rect x="28" y="49" width="6" height="6" rx="1" fill="#e2e8f0" />
+                <rect x="66" y="49" width="6" height="6" rx="1" fill="#e2e8f0" />
+                <text x="50" y="17.5" fill="#ffffff" fontSize="4.2" fontWeight="900" textAnchor="middle">TI TIVA C</text>
+            </svg>
+        );
+    }
+
+    // 6e. TI MSP430 LAUNCHPAD (MSP-EXP430G2)
+    if (t.includes("msp430")) {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                {/* TI Crimson Red PCB */}
+                <rect x="14" y="10" width="72" height="48" rx="3.5" fill="#991b1b" stroke="#7f1d1d" strokeWidth="1.5" />
+                {/* Mini-USB on Left */}
+                <rect x="10" y="26" width="8" height="16" rx="1.5" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="0.8" />
+                {/* White Emulator Dashed Divider */}
+                <line x1="34" y1="12" x2="34" y2="56" stroke="#fca5a5" strokeWidth="0.8" strokeDasharray="2 1.5" />
+                {/* 20-Pin DIP Socket + MSP430G2553 IC */}
+                <rect x="45" y="23" width="28" height="22" rx="1.5" fill="#18181b" stroke="#3f3f46" strokeWidth="0.8" />
+                <rect x="48" y="26" width="22" height="16" rx="1" fill="#09090b" />
+                <text x="59" y="35.5" fill="#cbd5e1" fontSize="3.4" fontFamily="monospace" fontWeight="bold" textAnchor="middle">MSP430G2</text>
+                {/* Top & Bottom BoosterPack Headers */}
+                <rect x="40" y="11.5" width="38" height="3.5" rx="0.6" fill="#0f172a" />
+                <rect x="40" y="53" width="38" height="3.5" rx="0.6" fill="#0f172a" />
+                {/* Red & Green LEDs */}
+                <circle cx="80" cy="24" r="1.8" fill="#ef4444" />
+                <circle cx="80" cy="31" r="1.8" fill="#22c55e" />
+                {/* P1.3 & RESET Buttons */}
+                <rect x="77" y="42" width="5.5" height="5.5" rx="1" fill="#e2e8f0" />
+                <text x="24" y="18" fill="#ffffff" fontSize="3.6" fontWeight="900" textAnchor="middle">MSP430</text>
+            </svg>
+        );
+    }
+
+    // 6f. MICROCHIP PIC18F4550 (PDIP-40)
+    if (t.includes("pic18")) {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                {/* 20 Top & 20 Bottom Silver DIP Pins */}
+                {[...Array(16)].map((_, i) => (
+                    <g key={`pic-${i}`}>
+                        <rect x={14 + i * 4.6} y="16" width="2.2" height="6" rx="0.5" fill="#cbd5e1" />
+                        <rect x={14 + i * 4.6} y="46" width="2.2" height="6" rx="0.5" fill="#cbd5e1" />
+                    </g>
+                ))}
+                {/* Matte Black Epoxy PDIP-40 Body */}
+                <rect x="10" y="21" width="80" height="26" rx="2.5" fill="#09090b" stroke="#27272a" strokeWidth="1.5" />
+                {/* Left U-Notch & Pin 1 Dot */}
+                <circle cx="10" cy="34" r="3.5" fill="#1e293b" stroke="#3f3f46" strokeWidth="0.8" />
+                <circle cx="17" cy="41" r="1.8" fill="#52525b" />
+                <text x="52" y="32" fill="#e2e8f0" fontSize="5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">MICROCHIP</text>
+                <text x="52" y="39" fill="#94a3b8" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">PIC18F4550-I/P</text>
+            </svg>
+        );
+    }
+
+    // 6g. NORDIC NRF52840 (BLE 5.4 / 2.4GHz)
+    if (t.includes("nrf52840") || t.includes("nordic")) {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                {/* Nordic Teal-Blue PCB */}
+                <rect x="12" y="14" width="76" height="40" rx="3.5" fill="#0369a1" stroke="#0284c7" strokeWidth="1.5" />
+                {/* Micro-USB on Left */}
+                <rect x="8" y="27" width="8" height="14" rx="1.5" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="0.8" />
+                {/* Gold PCB Meander BLE Antenna on Right */}
+                <path d="M 76 23 L 82 23 L 82 27 L 76 27 L 76 31 L 82 31 L 82 35 L 76 35 L 76 39 L 82 39 L 82 43 L 76 43" fill="none" stroke="#eab308" strokeWidth="1.3" />
+                {/* nRF52840 QFN-73 SoC */}
+                <rect x="38" y="26" width="16" height="16" rx="1" fill="#09090b" stroke="#334155" strokeWidth="0.8" />
+                <text x="46" y="34" fill="#38bdf8" fontSize="3.4" fontFamily="monospace" fontWeight="bold" textAnchor="middle">nRF</text>
+                <text x="46" y="39" fill="#e2e8f0" fontSize="3.1" fontFamily="monospace" textAnchor="middle">52840</text>
+                {/* User LED & Reset */}
+                <circle cx="28" cy="30" r="1.8" fill="#22c55e" />
+                <rect x="24" y="36" width="6" height="6" rx="1" fill="#e2e8f0" />
+                {/* Top & Bottom Gold Headers */}
+                <rect x="18" y="15.5" width="54" height="3.5" rx="0.5" fill="#0f172a" />
+                <rect x="18" y="49" width="54" height="3.5" rx="0.5" fill="#0f172a" />
+                <text x="64" y="26" fill="#ffffff" fontSize="3.8" fontWeight="900" textAnchor="middle">BLE 5.4</text>
             </svg>
         );
     }
@@ -425,6 +576,137 @@ export function ComponentArt({ type, color = "#ef4444", className = "", size: _s
                 <circle cx="8" cy="30" r="1.5" fill="#ca8a04" />
                 <circle cx="8" cy="36" r="1.5" fill="#ca8a04" />
                 <circle cx="8" cy="42" r="1.5" fill="#ca8a04" />
+            </svg>
+        );
+    }
+
+    // 19b. 0.96" OLED DISPLAY (SSD1306 128x64 I2C)
+    if (t.includes("oled") || t.includes("ssd1306")) {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                {/* Deep Blue PCB */}
+                <rect x="20" y="6" width="60" height="56" rx="3.5" fill="#0f2952" stroke="#1e3a8a" strokeWidth="1.5" />
+                {/* 4 Top I2C Pins */}
+                {[38, 46, 54, 62].map((cx, idx) => (
+                    <circle key={`op-${idx}`} cx={cx} cy="11" r="1.8" fill="#ca8a04" stroke="#713f12" strokeWidth="0.6" />
+                ))}
+                {/* 4 Corner Mounting Holes */}
+                <circle cx="25" cy="11" r="2" fill="#0f172a" stroke="#ca8a04" strokeWidth="0.8" />
+                <circle cx="75" cy="11" r="2" fill="#0f172a" stroke="#ca8a04" strokeWidth="0.8" />
+                <circle cx="25" cy="57" r="2" fill="#0f172a" stroke="#ca8a04" strokeWidth="0.8" />
+                <circle cx="75" cy="57" r="2" fill="#0f172a" stroke="#ca8a04" strokeWidth="0.8" />
+                {/* Black Glass OLED Panel */}
+                <rect x="24" y="18" width="52" height="36" rx="2" fill="#09090b" stroke="#27272a" strokeWidth="1" />
+                {/* Yellow Top Band + Cyan Main Graphic */}
+                <text x="50" y="27" fill="#facc15" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">SSD1306 I2C</text>
+                <rect x="28" y="31" width="44" height="1" fill="#38bdf8" opacity="0.4" />
+                <text x="50" y="40" fill="#38bdf8" fontSize="5.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">128 x 64</text>
+                <circle cx="34" cy="47" r="3" fill="none" stroke="#38bdf8" strokeWidth="1" />
+                <line x1="42" y1="49" x2="68" y2="45" stroke="#38bdf8" strokeWidth="1.2" />
+            </svg>
+        );
+    }
+
+    // 19c. BRUSHLESS DRONE MOTOR (2205 2300KV BLDC)
+    if (t === "motor-bldc" || t.includes("bldc")) {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                {/* 3 Phase Leads */}
+                <line x1="20" y1="54" x2="36" y2="44" stroke="#ef4444" strokeWidth="2.5" />
+                <line x1="28" y1="58" x2="40" y2="46" stroke="#eab308" strokeWidth="2.5" />
+                <line x1="36" y1="62" x2="44" y2="48" stroke="#3b82f6" strokeWidth="2.5" />
+                {/* Outrunner Motor Bell */}
+                <circle cx="54" cy="34" r="20" fill="#18181b" stroke="#ca8a04" strokeWidth="2" />
+                <circle cx="54" cy="34" r="14" fill="#27272a" stroke="#eab308" strokeWidth="1" strokeDasharray="3 2" />
+                {/* Propeller Blades */}
+                <ellipse cx="32" cy="26" rx="18" ry="4" transform="rotate(-25 32 26)" fill="#38bdf8" opacity="0.85" />
+                <ellipse cx="76" cy="42" rx="18" ry="4" transform="rotate(-25 76 42)" fill="#38bdf8" opacity="0.85" />
+                <circle cx="54" cy="34" r="5" fill="#cbd5e1" stroke="#64748b" strokeWidth="1" />
+                <text x="54" y="62" fill="#facc15" fontSize="5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">2300KV BLDC</text>
+            </svg>
+        );
+    }
+
+    // 19d. 30A BLDC ESC (DRONE SPEED CONTROLLER)
+    if (t === "esc-30a" || t.includes("esc")) {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                {/* Heat-Shrink Body */}
+                <rect x="22" y="18" width="56" height="32" rx="3" fill="#09090b" stroke="#ef4444" strokeWidth="1.5" />
+                <rect x="26" y="22" width="48" height="24" rx="2" fill="#18181b" />
+                <text x="50" y="34" fill="#f8fafc" fontSize="6.5" fontFamily="monospace" fontWeight="900" textAnchor="middle">30A ESC</text>
+                <text x="50" y="42" fill="#facc15" fontSize="4.2" fontFamily="monospace" textAnchor="middle">BLHeli_S 5V BEC</text>
+                {/* Left Battery + Signal Leads */}
+                <line x1="8" y1="24" x2="22" y2="24" stroke="#ef4444" strokeWidth="3" />
+                <line x1="8" y1="32" x2="22" y2="32" stroke="#475569" strokeWidth="3" />
+                <line x1="8" y1="42" x2="22" y2="42" stroke="#f97316" strokeWidth="2" />
+                {/* Right 3-Phase Motor Leads */}
+                <line x1="78" y1="24" x2="92" y2="24" stroke="#eab308" strokeWidth="2.5" />
+                <line x1="78" y1="34" x2="92" y2="34" stroke="#3b82f6" strokeWidth="2.5" />
+                <line x1="78" y1="44" x2="92" y2="44" stroke="#ef4444" strokeWidth="2.5" />
+            </svg>
+        );
+    }
+
+    // 19e. NEMA 17 STEPPER MOTOR
+    if (t === "motor-stepper" || t.includes("stepper")) {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="28" y="10" width="44" height="44" rx="4" fill="#18181b" stroke="#64748b" strokeWidth="1.5" />
+                <circle cx="34" cy="16" r="2" fill="#94a3b8" />
+                <circle cx="66" cy="16" r="2" fill="#94a3b8" />
+                <circle cx="34" cy="48" r="2" fill="#94a3b8" />
+                <circle cx="66" cy="48" r="2" fill="#94a3b8" />
+                <circle cx="50" cy="32" r="14" fill="#cbd5e1" stroke="#475569" strokeWidth="1.2" />
+                <circle cx="50" cy="32" r="5" fill="#0f172a" />
+                <text x="50" y="63" fill="#94a3b8" fontSize="5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">NEMA 17 (1.8°)</text>
+            </svg>
+        );
+    }
+
+    // 19f. A4988 STEPPER DRIVER
+    if (t === "driver-a4988" || t.includes("a4988")) {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="24" y="12" width="52" height="44" rx="3" fill="#b91c1c" stroke="#991b1b" strokeWidth="1.5" />
+                {/* Silver Heatsink */}
+                <rect x="38" y="22" width="24" height="24" rx="1.5" fill="#cbd5e1" stroke="#64748b" strokeWidth="1" />
+                <line x1="42" y1="22" x2="42" y2="46" stroke="#64748b" strokeWidth="1" />
+                <line x1="48" y1="22" x2="48" y2="46" stroke="#64748b" strokeWidth="1" />
+                <line x1="54" y1="22" x2="54" y2="46" stroke="#64748b" strokeWidth="1" />
+                {/* Pin Headers */}
+                <rect x="26" y="16" width="4" height="36" fill="#0f172a" />
+                <rect x="70" y="16" width="4" height="36" fill="#0f172a" />
+                <text x="50" y="64" fill="#fca5a5" fontSize="5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">A4988 DRIVER</text>
+            </svg>
+        );
+    }
+
+    // 19g. 3S 11.1V LIPO BATTERY PACK
+    if (t === "battery-lipo" || t.includes("lipo")) {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="16" y="16" width="68" height="36" rx="4" fill="#eab308" stroke="#ca8a04" strokeWidth="1.5" />
+                <rect x="22" y="21" width="56" height="26" rx="2" fill="#09090b" />
+                <text x="50" y="33" fill="#facc15" fontSize="6.5" fontFamily="monospace" fontWeight="900" textAnchor="middle">3S 11.1V LiPo</text>
+                <text x="50" y="42" fill="#94a3b8" fontSize="4.5" fontFamily="monospace" textAnchor="middle">2200mAh 45C XT60</text>
+                <line x1="84" y1="26" x2="94" y2="26" stroke="#ef4444" strokeWidth="3.5" />
+                <line x1="84" y1="42" x2="94" y2="42" stroke="#475569" strokeWidth="3.5" />
+            </svg>
+        );
+    }
+
+    // 19h. MPU-6050 6-AXIS GYRO + ACCEL
+    if (t === "sensor-mpu6050" || t.includes("mpu6050")) {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="18" y="14" width="64" height="40" rx="3" fill="#1d4ed8" stroke="#1e40af" strokeWidth="1.5" />
+                <rect x="42" y="26" width="16" height="16" rx="1" fill="#09090b" stroke="#475569" strokeWidth="0.8" />
+                <text x="50" y="22" fill="#ffffff" fontSize="5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">GY-521 MPU6050</text>
+                <text x="50" y="49" fill="#93c5fd" fontSize="4.2" fontFamily="monospace" textAnchor="middle">6-AXIS IMU (I2C)</text>
+                {[30, 38, 46, 54, 62, 70].map((cx, i) => (
+                    <circle key={`mp-${i}`} cx={cx} cy="16" r="1.4" fill="#fbbf24" />
+                ))}
             </svg>
         );
     }

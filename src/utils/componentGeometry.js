@@ -6,7 +6,14 @@ import {
     RPI_PICO_PINS,
     ESP8266_NODEMCU_PINS,
     STM32_NUCLEO_PINS,
-    TEENSY41_PINS
+    TEENSY41_PINS,
+    STM32_BLUEPILL_PINS,
+    ATTINY85_PINS,
+    NXP_LPC1768_PINS,
+    TI_TIVA_C_PINS,
+    TI_MSP430_PINS,
+    PIC18F4550_PINS,
+    NORDIC_NRF52840_PINS
 } from "../components/workspace/components/mcuPins.js";
 
 /**
@@ -123,6 +130,72 @@ export function getComponentTerminalPoints(c) {
             pts.push(toWorld(24 + i * 16, 0, `lcd_pin_${i + 1}`));
         }
         pts.push(toWorld(16, -10, "lcd_1"), toWorld(32, -10, "lcd_2"), toWorld(48, -10, "lcd_3"), toWorld(64, -10, "lcd_4"));
+    }
+    // 20b. 0.96" OLED Display (SSD1306 128x64 I2C)
+    else if (c.type === "oled-ssd1306" || c.type === "oled-128x64" || c.type === "oled") {
+        pts.push(
+            toWorld(64, 8, "oled_gnd"),
+            toWorld(80, 8, "oled_vcc"),
+            toWorld(96, 8, "oled_scl"),
+            toWorld(112, 8, "oled_sda")
+        );
+    }
+    // 20c. Brushless Drone Motor (2205 2300KV BLDC)
+    else if (c.type === "motor-bldc") {
+        pts.push(
+            toWorld(16, 96, "phase_u"),
+            toWorld(48, 96, "phase_v"),
+            toWorld(80, 96, "phase_w")
+        );
+    }
+    // 20d. 30A BLDC ESC (Drone Speed Controller)
+    else if (c.type === "esc-30a") {
+        pts.push(
+            toWorld(0, 16, "bat_pos"),
+            toWorld(0, 32, "bat_gnd"),
+            toWorld(0, 48, "pwm_sig"),
+            toWorld(128, 16, "out_u"),
+            toWorld(128, 32, "out_v"),
+            toWorld(128, 48, "out_w")
+        );
+    }
+    // 20e. NEMA 17 Stepper Motor
+    else if (c.type === "motor-stepper") {
+        pts.push(
+            toWorld(16, 96, "coil_1a"),
+            toWorld(32, 96, "coil_1b"),
+            toWorld(64, 96, "coil_2a"),
+            toWorld(80, 96, "coil_2b")
+        );
+    }
+    // 20f. A4988 Stepper Motor Driver
+    else if (c.type === "driver-a4988") {
+        pts.push(
+            toWorld(8, 16, "dir"),
+            toWorld(8, 32, "step"),
+            toWorld(8, 48, "vdd"),
+            toWorld(8, 64, "gnd"),
+            toWorld(88, 16, "vmot"),
+            toWorld(88, 32, "1a"),
+            toWorld(88, 48, "1b"),
+            toWorld(88, 64, "2a")
+        );
+    }
+    // 20g. 3S 11.1V LiPo Battery Pack
+    else if (c.type === "battery-lipo") {
+        pts.push(
+            toWorld(112, 16, "pos"),
+            toWorld(112, 48, "neg")
+        );
+    }
+    // 20h. MPU-6050 6-Axis Gyro + Accelerometer
+    else if (c.type === "sensor-mpu6050") {
+        pts.push(
+            toWorld(16, 8, "vcc"),
+            toWorld(32, 8, "gnd"),
+            toWorld(48, 8, "scl"),
+            toWorld(64, 8, "sda")
+        );
     }
     // 21. DIP Logic ICs (Dual-in-line 14/16 pins: top row at Y=0, bot row at Y=32)
     else if (c.type?.startsWith("ic-")) {
@@ -260,6 +333,22 @@ export function getComponentTerminalPoints(c) {
             ...(TEENSY41_PINS?.botRow || [])
         ];
         allTeensyPins.forEach(p => pts.push(toWorld(p.x, p.y, `teensy_${p.name}`)));
+    }
+    // 26e. Custom Dev Boards (NXP, TI, PIC, Nordic, STM32 Blue/Black Pill, ATtiny85)
+    else if (c.type === "nxp-lpc1768") {
+        [...(NXP_LPC1768_PINS?.topRow || []), ...(NXP_LPC1768_PINS?.botRow || [])].forEach(p => pts.push(toWorld(p.x, p.y, `nxp_${p.name}`)));
+    } else if (c.type === "ti-tiva-c") {
+        [...(TI_TIVA_C_PINS?.leftCol || []), ...(TI_TIVA_C_PINS?.rightCol || [])].forEach(p => pts.push(toWorld(p.x, p.y, `tiva_${p.name}`)));
+    } else if (c.type === "ti-msp430") {
+        [...(TI_MSP430_PINS?.topRow || []), ...(TI_MSP430_PINS?.botRow || [])].forEach(p => pts.push(toWorld(p.x, p.y, `msp430_${p.name}`)));
+    } else if (c.type === "pic18f4550") {
+        [...(PIC18F4550_PINS?.topRow || []), ...(PIC18F4550_PINS?.botRow || [])].forEach(p => pts.push(toWorld(p.x, p.y, `pic18_${p.name}`)));
+    } else if (c.type === "nordic-nrf52840") {
+        [...(NORDIC_NRF52840_PINS?.topRow || []), ...(NORDIC_NRF52840_PINS?.botRow || [])].forEach(p => pts.push(toWorld(p.x, p.y, `nrf52840_${p.name}`)));
+    } else if (c.type === "stm32-blue-pill" || c.type === "stm32-bluepill" || c.type === "stm32-black-pill") {
+        [...(STM32_BLUEPILL_PINS?.leftCol || []), ...(STM32_BLUEPILL_PINS?.rightCol || [])].forEach(p => pts.push(toWorld(p.x, p.y, `bp_${p.name}`)));
+    } else if (c.type === "attiny85") {
+        [...(ATTINY85_PINS?.leftCol || []), ...(ATTINY85_PINS?.rightCol || [])].forEach(p => pts.push(toWorld(p.x, p.y, `attiny_${p.name}`)));
     }
     // 27. Multimeter Probes
     else if (c.type === "multimeter") {

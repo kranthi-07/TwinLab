@@ -99,15 +99,15 @@ function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isO
             >
                 <div className="console-title">
                     <i className="ri-terminal-box-line"></i>
-                    <span>Console & Serial Monitor</span>
+                    <span>{isCollapsed ? "Console & Serial Monitor" : "Serial Monitor"}</span>
                     {isSimulating ? (
                         <>
                             <span className="console-status-pill running">
-                                <span className="dot"></span> {supplyVoltage}V DC ACTIVE
+                                <span className="dot"></span> {supplyVoltage}V DC
                             </span>
                             {logs.some(l => l.type === "warn" || l.type === "error" || l.text?.includes("short")) && isCollapsed && (
                                 <span className="console-status-pill warning-pill" style={{ background: "rgba(245, 158, 11, 0.15)", color: "#f59e0b", borderColor: "rgba(245, 158, 11, 0.3)" }}>
-                                    <i className="ri-alert-line"></i> Circuit Alert
+                                    <i className="ri-alert-line"></i> Alert
                                 </span>
                             )}
                         </>
@@ -131,14 +131,14 @@ function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isO
                                 className={`console-tab-btn ${filterCategory === "serial" ? "active" : ""}`}
                                 onClick={() => setFilterCategory("serial")}
                             >
-                                Serial (UART)
+                                UART
                             </button>
                             <button
                                 type="button"
                                 className={`console-tab-btn ${filterCategory === "spice" ? "active" : ""}`}
                                 onClick={() => setFilterCategory("spice")}
                             >
-                                SPICE EDA
+                                EDA
                             </button>
                             <button
                                 type="button"
@@ -153,17 +153,6 @@ function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isO
                                 placeholder="Filter..."
                                 value={searchFilter}
                                 onChange={(e) => setSearchFilter(e.target.value)}
-                                style={{
-                                    height: "22px",
-                                    fontSize: "11px",
-                                    background: "rgba(0,0,0,0.3)",
-                                    border: "1px solid rgba(255,255,255,0.1)",
-                                    borderRadius: "4px",
-                                    padding: "0 6px",
-                                    color: "#e2e8f0",
-                                    width: "80px",
-                                    outline: "none"
-                                }}
                             />
                         </div>
                     )}

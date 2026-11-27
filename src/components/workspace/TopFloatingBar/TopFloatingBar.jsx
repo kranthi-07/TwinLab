@@ -24,8 +24,19 @@ const COMPONENT_META = {
     "lcd": { label: "Character LCD", icon: "ri-tv-line" },
     "lcd-1602": { label: "16x2 Character LCD", icon: "ri-tv-line" },
     "lcd-2004": { label: "20x4 Character LCD", icon: "ri-tv-line" },
+    "oled-ssd1306": { label: "0.96\" OLED Display (SSD1306)", icon: "ri-smartphone-line" },
     "motor-dc": { label: "130 DC Motor", icon: "ri-refresh-line" },
     "motor-geared": { label: "TT Geared DC Motor (Yellow BO)", icon: "ri-steering-2-line" },
+    "motor-bldc": { label: "Brushless Drone Motor (2300KV)", icon: "ri-flight-takeoff-line" },
+    "esc-30a": { label: "30A BLDC ESC", icon: "ri-speed-up-line" },
+    "motor-stepper": { label: "NEMA 17 Stepper Motor", icon: "ri-compass-3-line" },
+    "driver-a4988": { label: "A4988 Stepper Driver", icon: "ri-cpu-line" },
+    "battery-lipo": { label: "3S 11.1V LiPo Battery", icon: "ri-battery-2-charge-line" },
+    "sensor-mpu6050": { label: "MPU-6050 6-Axis IMU", icon: "ri-compass-line" },
+    "sensor-soil": { label: "Soil Moisture Sensor", icon: "ri-drop-line" },
+    "sensor-soil-moisture": { label: "Soil Moisture Sensor", icon: "ri-drop-line" },
+    "diode": { label: "1N4007 Diode", icon: "ri-arrow-right-s-line" },
+    "relay": { label: "5V Relay Module", icon: "ri-toggle-fill" },
     "servo-sg90": { label: "Micro Servo SG90", icon: "ri-settings-4-line" },
     "transistor": { label: "NPN Transistor (2N2222)", icon: "ri-git-commit-line" },
     "transistor-npn": { label: "NPN Transistor (2N2222)", icon: "ri-git-commit-line" },
@@ -59,6 +70,18 @@ const COMPONENT_META = {
     "esp32-s3": { label: "ESP32", icon: "ri-cpu-line" },
     "rpi-pico": { label: "Raspberry Pi Pico (RP2040)", icon: "ri-cpu-line" },
     "raspberry-pi": { label: "Raspberry Pi Pico (RP2040)", icon: "ri-cpu-line" },
+    "esp8266-nodemcu": { label: "ESP8266 NodeMCU V3", icon: "ri-wifi-line" },
+    "stm32-nucleo": { label: "STM32 Nucleo-64", icon: "ri-microchip-line" },
+    "stm32-blue-pill": { label: "STM32 Blue Pill", icon: "ri-microchip-line" },
+    "stm32-bluepill": { label: "STM32 Blue Pill", icon: "ri-microchip-line" },
+    "stm32-black-pill": { label: "STM32 Black Pill", icon: "ri-microchip-line" },
+    "nxp-lpc1768": { label: "NXP LPC1768 (mbed)", icon: "ri-cpu-line" },
+    "ti-tiva-c": { label: "TI Tiva C LaunchPad", icon: "ri-microchip-line" },
+    "ti-msp430": { label: "TI MSP430 LaunchPad", icon: "ri-cpu-line" },
+    "pic18f4550": { label: "PIC18F4550 (PDIP-40)", icon: "ri-cpu-line" },
+    "nordic-nrf52840": { label: "Nordic nRF52840 (BLE)", icon: "ri-bluetooth-line" },
+    "attiny85": { label: "ATtiny85 (DIP-8)", icon: "ri-cpu-fill" },
+    "teensy-41": { label: "Teensy 4.1 (600MHz)", icon: "ri-speed-up-line" },
 };
 
 const WIRE_COLORS = [
@@ -1386,6 +1409,8 @@ function TopFloatingBar({
     onSubmitClassWork,
     onOpenIotDashboard,
     isIotDashboardOpen = false,
+    onOpenDroneLab,
+    isDroneLabOpen = false,
     onOpenTroubleshoot,
     onOpenLogicProbe,
     isLogicProbeOpen = false,
@@ -1764,6 +1789,21 @@ function TopFloatingBar({
                                             <span>LCD 16x2</span>
                                         </button>
 
+                                        {/* OLED SSD1306 128x64 I2C Display */}
+                                        <button
+                                            className="palette-item"
+                                            onClick={() => {
+                                                onAddComponent({ type: "oled-ssd1306", name: "OLED 128x64 Display" });
+                                                setIsComponentsOpen(false);
+                                            }}
+                                            title="Add 0.96&quot; OLED Display (SSD1306 128x64 I2C)"
+                                        >
+                                            <div className="palette-item-miniature" style={{ background: "rgba(56, 189, 248, 0.2)", borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                                <i className="ri-smartphone-line" style={{ color: "#38bdf8", fontSize: 16 }}></i>
+                                            </div>
+                                            <span>OLED 128x64</span>
+                                        </button>
+
                                         {/* AA Battery Case (2x AA = 3.0V) */}
                                         <button
                                             className="palette-item"
@@ -1822,66 +1862,6 @@ function TopFloatingBar({
                                                 <i className="ri-toggle-line" style={{ color: "#cbd5e1", fontSize: 16 }}></i>
                                             </div>
                                             <span>Slide Switch</span>
-                                        </button>
-
-                                        {/* 130 DC Motor */}
-                                        <button
-                                            className="palette-item"
-                                            onClick={() => {
-                                                onAddComponent({ type: "motor-dc", name: "130 DC Motor", speed: 100, accessory: "propeller" });
-                                                setIsComponentsOpen(false);
-                                            }}
-                                            title="Add Standard 130 Cylindrical DC Motor"
-                                        >
-                                            <div className="palette-item-miniature" style={{ background: "rgba(14, 165, 233, 0.15)", borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                                <i className="ri-refresh-line" style={{ color: "#38bdf8", fontSize: 16 }}></i>
-                                            </div>
-                                            <span>DC Motor</span>
-                                        </button>
-
-                                        {/* TT Geared DC Motor (Yellow BO) */}
-                                        <button
-                                            className="palette-item"
-                                            onClick={() => {
-                                                onAddComponent({ type: "motor-geared", name: "TT Geared DC Motor", speed: 100, gearRatio: "1:48", direction: "cw" });
-                                                setIsComponentsOpen(false);
-                                            }}
-                                            title="Add Yellow TT Dual-Shaft Geared DC Motor (BO Motor)"
-                                        >
-                                            <div className="palette-item-miniature" style={{ background: "rgba(234, 179, 8, 0.2)", borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                                <i className="ri-steering-2-line" style={{ color: "#eab308", fontSize: 16 }}></i>
-                                            </div>
-                                            <span>Yellow Geared Motor</span>
-                                        </button>
-
-                                        {/* L298N Dual Motor Driver Module */}
-                                        <button
-                                            className="palette-item"
-                                            onClick={() => {
-                                                onAddComponent({ type: "module-l298n", name: "L298N Motor Driver", jumper5v: true, jumperEna: true, jumperEnb: true });
-                                                setIsComponentsOpen(false);
-                                            }}
-                                            title="Add L298N Dual H-Bridge Motor Driver Module (Red Board)"
-                                        >
-                                            <div className="palette-item-miniature" style={{ background: "rgba(239, 68, 68, 0.2)", borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                                <i className="ri-cpu-line" style={{ color: "#ef4444", fontSize: 16 }}></i>
-                                            </div>
-                                            <span>L298N Motor Driver</span>
-                                        </button>
-
-                                        {/* L293D Arduino Motor Shield */}
-                                        <button
-                                            className="palette-item"
-                                            onClick={() => {
-                                                onAddComponent({ type: "shield-l293d", name: "L293D Motor Shield" });
-                                                setIsComponentsOpen(false);
-                                            }}
-                                            title="Add L293D Motor Driver Shield (Blue Arduino Uno Board)"
-                                        >
-                                            <div className="palette-item-miniature" style={{ background: "rgba(59, 130, 246, 0.2)", borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                                <i className="ri-dashboard-3-line" style={{ color: "#3b82f6", fontSize: 16 }}></i>
-                                            </div>
-                                            <span>L293D Motor Shield</span>
                                         </button>
 
                                         {/* TMP36 Temperature Sensor */}
@@ -2224,6 +2204,26 @@ function TopFloatingBar({
                                                     {isIotDashboardOpen && <span className="status-badge cyan">LIVE</span>}
                                                 </div>
                                                 <span className="studio-row-desc">ESP32 & Pico virtual Wi-Fi, WebServer & MQTT</span>
+                                            </div>
+                                        </button>
+
+                                        <button 
+                                            type="button"
+                                            className={`studio-item-row ${isDroneLabOpen ? "active" : ""}`}
+                                            onClick={() => {
+                                                setIsStudioHubOpen(false);
+                                                onOpenDroneLab && onOpenDroneLab();
+                                            }}
+                                        >
+                                            <div className="studio-row-icon amber">
+                                                <i className="ri-flight-takeoff-line"></i>
+                                            </div>
+                                            <div className="studio-row-content">
+                                                <div className="studio-row-top">
+                                                    <span className="studio-row-title">Drone Flight Lab</span>
+                                                    {isDroneLabOpen && <span className="status-badge live">OPEN</span>}
+                                                </div>
+                                                <span className="studio-row-desc">BLDC ESC throttle, attitude horizon & quad mixer</span>
                                             </div>
                                         </button>
                                     </div>
@@ -2597,6 +2597,198 @@ function TopFloatingBar({
                                                 />
                                             )}
 
+                                            {/* 0.96" OLED Display (SSD1306 128x64 I2C) */}
+                                            {(selectedComponent.type === "oled-ssd1306" || selectedComponent.type?.startsWith("oled")) && (
+                                                <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                                    <div className="inspector-label-inline">Mode</div>
+                                                    <button
+                                                        type="button"
+                                                        className={`motor-mode-btn ${selectedComponent.oledInverted ? "active" : ""}`}
+                                                        onClick={() => onUpdateComponent && onUpdateComponent(selectedComponent.id, { oledInverted: !selectedComponent.oledInverted })}
+                                                        style={{ padding: "2px 8px", fontSize: 11 }}
+                                                    >
+                                                        {selectedComponent.oledInverted ? "Inverted" : "Normal"}
+                                                    </button>
+                                                    <span className="specs-subtext">I2C 0x3C • 128×64</span>
+                                                </div>
+                                            )}
+
+                                            {/* Brushless Drone Motor (2205 2300KV BLDC) */}
+                                            {selectedComponent.type === "motor-bldc" && (
+                                                <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                                                    <div className="inspector-label-inline">KV</div>
+                                                    <div className="motor-mode-toggle-group">
+                                                        {["1000KV", "2300KV", "2600KV"].map(kv => (
+                                                            <button
+                                                                key={kv}
+                                                                type="button"
+                                                                className={`motor-mode-btn ${(selectedComponent.kv || "2300KV") === kv ? "active" : ""}`}
+                                                                onClick={() => onUpdateComponent && onUpdateComponent(selectedComponent.id, { kv })}
+                                                                style={{ padding: "2px 6px", fontSize: 10 }}
+                                                            >
+                                                                {kv}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                    <div className="inspector-label-inline">Test RPM</div>
+                                                    <input
+                                                        type="range"
+                                                        min="0"
+                                                        max="22000"
+                                                        step="500"
+                                                        value={selectedComponent.rpm || 0}
+                                                        onChange={(e) => onUpdateComponent && onUpdateComponent(selectedComponent.id, { rpm: Number(e.target.value) })}
+                                                        style={{ width: 90 }}
+                                                    />
+                                                    <span className="specs-subtext">{selectedComponent.rpm || 0} RPM ({Math.round(((selectedComponent.rpm || 0) / 22000) * 850)}g)</span>
+                                                </div>
+                                            )}
+
+                                            {/* 30A BLDC ESC (Drone Speed Controller) */}
+                                            {selectedComponent.type === "esc-30a" && (
+                                                <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                                    <div className="inspector-label-inline">Throttle</div>
+                                                    <input
+                                                        type="range"
+                                                        min="1000"
+                                                        max="2000"
+                                                        step="25"
+                                                        value={selectedComponent.throttleUs || 1000}
+                                                        onChange={(e) => onUpdateComponent && onUpdateComponent(selectedComponent.id, { throttleUs: Number(e.target.value) })}
+                                                        style={{ width: 95 }}
+                                                    />
+                                                    <span className="specs-subtext">{selectedComponent.throttleUs || 1000}µs • 5V BEC</span>
+                                                </div>
+                                            )}
+
+                                            {/* NEMA 17 Stepper Motor */}
+                                            {selectedComponent.type === "motor-stepper" && (
+                                                <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                                    <div className="inspector-label-inline">Angle</div>
+                                                    <input
+                                                        type="range"
+                                                        min="0"
+                                                        max="360"
+                                                        step="1.8"
+                                                        value={selectedComponent.stepAngle || 0}
+                                                        onChange={(e) => onUpdateComponent && onUpdateComponent(selectedComponent.id, { stepAngle: Number(e.target.value) })}
+                                                        style={{ width: 85 }}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        className="motor-mode-btn"
+                                                        onClick={() => onUpdateComponent && onUpdateComponent(selectedComponent.id, { stepAngle: ((selectedComponent.stepAngle || 0) + 90) % 360 })}
+                                                        style={{ padding: "2px 6px", fontSize: 10 }}
+                                                    >
+                                                        +90°
+                                                    </button>
+                                                    <span className="specs-subtext">{Math.round(selectedComponent.stepAngle || 0)}° • 1.8°/step</span>
+                                                </div>
+                                            )}
+
+                                            {/* A4988 Stepper Motor Driver */}
+                                            {selectedComponent.type === "driver-a4988" && (
+                                                <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                                    <div className="inspector-label-inline">Step</div>
+                                                    <div className="motor-mode-toggle-group">
+                                                        {["Full", "1/2", "1/4", "1/8", "1/16"].map(ms => (
+                                                            <button
+                                                                key={ms}
+                                                                type="button"
+                                                                className={`motor-mode-btn ${(selectedComponent.microstep || "1/16") === ms ? "active" : ""}`}
+                                                                onClick={() => onUpdateComponent && onUpdateComponent(selectedComponent.id, { microstep: ms })}
+                                                                style={{ padding: "2px 5px", fontSize: 10 }}
+                                                            >
+                                                                {ms}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                    <span className="specs-subtext">2A Max</span>
+                                                </div>
+                                            )}
+
+                                            {/* 3S 11.1V LiPo Battery Pack */}
+                                            {selectedComponent.type === "battery-lipo" && (
+                                                <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                                    <div className="inspector-label-inline">Pack</div>
+                                                    <div className="motor-mode-toggle-group">
+                                                        {[
+                                                            { label: "2S (7.4V)", v: 7.4 },
+                                                            { label: "3S (11.1V)", v: 11.1 },
+                                                            { label: "4S (14.8V)", v: 14.8 }
+                                                        ].map(pack => (
+                                                            <button
+                                                                key={pack.label}
+                                                                type="button"
+                                                                className={`motor-mode-btn ${(selectedComponent.voltage || 11.1) === pack.v ? "active" : ""}`}
+                                                                onClick={() => onUpdateComponent && onUpdateComponent(selectedComponent.id, { voltage: pack.v })}
+                                                                style={{ padding: "2px 6px", fontSize: 10 }}
+                                                            >
+                                                                {pack.label}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                    <span className="specs-subtext">2200mAh 45C</span>
+                                                </div>
+                                            )}
+
+                                            {/* MPU-6050 6-Axis Gyro + Accelerometer */}
+                                            {selectedComponent.type === "sensor-mpu6050" && (
+                                                <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                                                    <div className="inspector-label-inline">Pitch</div>
+                                                    <input
+                                                        type="range"
+                                                        min="-90"
+                                                        max="90"
+                                                        step="1"
+                                                        value={selectedComponent.pitch || 0}
+                                                        onChange={(e) => onUpdateComponent && onUpdateComponent(selectedComponent.id, { pitch: Number(e.target.value) })}
+                                                        style={{ width: 65 }}
+                                                    />
+                                                    <span className="specs-subtext">{selectedComponent.pitch || 0}°</span>
+                                                    <div className="inspector-label-inline">Roll</div>
+                                                    <input
+                                                        type="range"
+                                                        min="-90"
+                                                        max="90"
+                                                        step="1"
+                                                        value={selectedComponent.roll || 0}
+                                                        onChange={(e) => onUpdateComponent && onUpdateComponent(selectedComponent.id, { roll: Number(e.target.value) })}
+                                                        style={{ width: 65 }}
+                                                    />
+                                                    <span className="specs-subtext">{selectedComponent.roll || 0}°</span>
+                                                    <button
+                                                        type="button"
+                                                        className="motor-mode-btn"
+                                                        onClick={() => onUpdateComponent && onUpdateComponent(selectedComponent.id, { pitch: 0, roll: 0 })}
+                                                        style={{ padding: "2px 6px", fontSize: 10 }}
+                                                    >
+                                                        Level
+                                                    </button>
+                                                </div>
+                                            )}
+
+                                            {/* MCU Boards Info Badge */}
+                                            {["arduino-uno", "arduino-mega", "arduino-nano", "esp32", "esp32-devkit", "esp32-s3", "esp8266-nodemcu", "rpi-pico", "stm32-nucleo", "stm32-blue-pill", "stm32-bluepill", "stm32-black-pill", "nxp-lpc1768", "ti-tiva-c", "ti-msp430", "pic18f4550", "nordic-nrf52840", "attiny85", "teensy-41"].includes(selectedComponent.type) && (
+                                                <div className="inspector-simple-badge-row">
+                                                    <i className="ri-cpu-line"></i>
+                                                    <span>
+                                                        {selectedComponent.type === "nxp-lpc1768" ? "ARM Cortex-M3 • 96MHz • 3.3V" :
+                                                         selectedComponent.type === "ti-tiva-c" ? "ARM Cortex-M4F • 80MHz • 3.3V" :
+                                                         selectedComponent.type === "ti-msp430" ? "16-Bit RISC • 16MHz • 3.3V" :
+                                                         selectedComponent.type === "pic18f4550" ? "8-Bit PIC • 48MHz • 5.0V" :
+                                                         selectedComponent.type === "nordic-nrf52840" ? "ARM Cortex-M4F • BLE 5.4 • 3.3V" :
+                                                         selectedComponent.type === "teensy-41" ? "ARM Cortex-M7 • 600MHz • 3.3V" :
+                                                         selectedComponent.type === "attiny85" ? "8-Bit AVR • 8MHz • 5.0V" :
+                                                         selectedComponent.type?.includes("esp8266") ? "Tensilica L106 • WiFi • 3.3V" :
+                                                         selectedComponent.type?.includes("esp32") ? "Dual-Core Xtensa • WiFi/BLE • 3.3V" :
+                                                         selectedComponent.type?.includes("stm32") ? "ARM Cortex-M3/M4 • 72-180MHz • 3.3V" :
+                                                         selectedComponent.type?.includes("pico") ? "RP2040 Dual M0+ • 133MHz • 3.3V" :
+                                                         "AVR ATmega • 16MHz • 5.0V"}
+                                                    </span>
+                                                </div>
+                                            )}
+
                                             {/* DC Motor & Yellow Geared Motor */}
                                             {(selectedComponent.type === "motor-dc" || selectedComponent.type === "motor-geared") && (
                                                 <MotorValueControl 
@@ -2760,6 +2952,49 @@ function TopFloatingBar({
                                         <div className="inspector-simple-badge-row">
                                             <i className="ri-radio-button-line"></i>
                                             <span>Tactile Momentary SPST</span>
+                                        </div>
+                                    )}
+
+                                    {/* SPST Toggle Switch */}
+                                    {selectedComponent.type === "switch-spst" && (
+                                        <div className="inspector-switch-controls">
+                                            <button
+                                                type="button"
+                                                className={`motor-mode-btn ${selectedComponent.isOn ? "active" : ""}`}
+                                                onClick={() => onUpdateComponent && onUpdateComponent(selectedComponent.id, { isOn: !selectedComponent.isOn })}
+                                                style={{ padding: "2px 10px", fontSize: 11 }}
+                                            >
+                                                {selectedComponent.isOn ? "ON (Closed)" : "OFF (Open)"}
+                                            </button>
+                                            <span className="specs-subtext">SPST Toggle</span>
+                                        </div>
+                                    )}
+
+                                    {/* Diode */}
+                                    {selectedComponent.type === "diode" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-arrow-right-s-line"></i>
+                                            <span>1N4007 Rectifier • 0.7V Vf • 1A</span>
+                                        </div>
+                                    )}
+
+                                    {/* Relay */}
+                                    {selectedComponent.type === "relay" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-toggle-fill"></i>
+                                            <span>5V Coil • SPDT 10A 250VAC</span>
+                                        </div>
+                                    )}
+
+                                    {/* Transistors & MOSFETs */}
+                                    {(selectedComponent.type === "transistor" || selectedComponent.type === "transistor-npn" || selectedComponent.type === "transistor-pnp" || selectedComponent.type === "mosfet-n") && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-git-commit-line"></i>
+                                            <span>
+                                                {selectedComponent.type === "mosfet-n" ? "IRF540N N-Channel MOSFET • 33A 100V" :
+                                                 selectedComponent.type === "transistor-pnp" ? "2N3906 PNP BJT • E-B-C" :
+                                                 "2N2222 NPN BJT • E-B-C"}
+                                            </span>
                                         </div>
                                     )}
 

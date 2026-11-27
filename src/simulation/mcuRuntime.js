@@ -10,7 +10,14 @@ import {
     RPI_PICO_PINS,
     ESP8266_NODEMCU_PINS,
     STM32_NUCLEO_PINS,
-    TEENSY41_PINS
+    TEENSY41_PINS,
+    STM32_BLUEPILL_PINS,
+    ATTINY85_PINS,
+    NXP_LPC1768_PINS,
+    TI_TIVA_C_PINS,
+    TI_MSP430_PINS,
+    PIC18F4550_PINS,
+    NORDIC_NRF52840_PINS
 } from "../components/workspace/components/mcuPins.js";
 import { solveCircuit } from "./circuitSolver.js";
 
@@ -404,6 +411,186 @@ void loop() {
   delay(10);
 }`,
 
+    esp8266_smart_home: `// ESP8266 NodeMCU Smart Home Automation & Appliance Hub
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+#include <Servo.h>
+
+const char* ssid = "TwinLab_Virtual_AP";
+const char* password = "iot_password";
+
+ESP8266WebServer server(80);
+Servo doorLock;
+
+// Appliance Pin Assignments (NodeMCU Pin Mapping)
+const int PIN_LIGHT = 5;     // D1 (GPIO 5) -> Living Room Light (LED / Relay)
+const int PIN_FAN = 4;       // D2 (GPIO 4) -> Fan / AC (LED / DC Motor)
+const int PIN_SERVO = 2;     // D4 (GPIO 2) -> Smart Door Lock (SG90 Servo)
+const int PIN_BUZZER = 14;   // D5 (GPIO 14) -> Security Chime / Buzzer
+const int PIN_DOORBELL = 0;  // D3 (GPIO 0) -> Physical Doorbell Pushbutton (to GND)
+
+// Appliance States
+bool lightState = false;
+bool fanState = false;
+bool lockState = true; // true = Locked (0°), false = Unlocked (90°)
+
+void sendDashboard() {
+  String html = "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'>";
+  html += "<title>Smart Home Hub</title>";
+  html += "<style>";
+  html += "body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0b1329; color: #f8fafc; text-align: center; padding: 20px 10px; margin: 0; }";
+  html += ".card { max-width: 480px; margin: 0 auto; background: rgba(17, 24, 39, 0.95); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px; padding: 26px 20px; box-shadow: 0 12px 36px rgba(0,0,0,0.6); }";
+  html += "h1 { color: #38bdf8; font-size: 22px; margin: 0 0 4px 0; }";
+  html += ".sub { color: #94a3b8; font-size: 13px; margin-bottom: 22px; }";
+  html += ".grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }";
+  html += ".tile { background: rgba(30, 41, 59, 0.7); border: 1px solid rgba(71, 85, 105, 0.5); border-radius: 14px; padding: 18px 12px; }";
+  html += ".tile-title { font-size: 13px; font-weight: 700; color: #cbd5e1; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }";
+  html += ".badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-bottom: 12px; }";
+  html += ".badge-on { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }";
+  html += ".badge-off { background: rgba(100, 116, 139, 0.2); color: #94a3b8; border: 1px solid #64748b; }";
+  html += ".btn { display: block; width: 85%; margin: 0 auto; padding: 10px 0; font-size: 13px; font-weight: 700; text-decoration: none; border-radius: 8px; cursor: pointer; transition: all 0.2s; }";
+  html += ".btn-on { background: #10b981; color: white; box-shadow: 0 0 12px rgba(16, 185, 129, 0.4); }";
+  html += ".btn-off { background: #475569; color: #e2e8f0; }";
+  html += ".btn-action { background: #0284c7; color: white; box-shadow: 0 0 12px rgba(2, 132, 199, 0.4); }";
+  html += ".door-tile { grid-column: span 2; background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 14px; padding: 18px 14px; }";
+  html += ".footer { font-size: 12px; color: #64748b; margin-top: 20px; }";
+  html += "</style></head><body>";
+  html += "<div class='card'>";
+  html += "<h1>🏠 Smart Home Hub</h1>";
+  html += "<div class='sub'>Connected: <b>TwinLab_Virtual_AP</b> (NodeMCU ESP8266)</div>";
+  html += "<div class='grid'>";
+
+  // Light Tile
+  html += "<div class='tile'>";
+  html += "<div class='tile-title'>💡 Living Light</div>";
+  html += "<span class='badge " + String(lightState ? "badge-on" : "badge-off") + "'>" + String(lightState ? "ON" : "OFF") + "</span>";
+  html += "<a href='/light/toggle' class='btn " + String(lightState ? "btn-on" : "btn-off") + "'>" + String(lightState ? "TURN OFF" : "TURN ON") + "</a>";
+  html += "</div>";
+
+  // Fan Tile
+  html += "<div class='tile'>";
+  html += "<div class='tile-title'>🌀 Ceiling Fan</div>";
+  html += "<span class='badge " + String(fanState ? "badge-on" : "badge-off") + "'>" + String(fanState ? "RUNNING" : "OFF") + "</span>";
+  html += "<a href='/fan/toggle' class='btn " + String(fanState ? "btn-on" : "btn-off") + "'>" + String(fanState ? "TURN OFF" : "TURN ON") + "</a>";
+  html += "</div>";
+
+  // Smart Door Lock Tile
+  html += "<div class='door-tile'>";
+  html += "<div class='tile-title'>🔐 Smart Door Lock (Servo D4)</div>";
+  html += "<span class='badge " + String(lockState ? "badge-off" : "badge-on") + "'>" + String(lockState ? "LOCKED (0°)" : "UNLOCKED (90°)") + "</span><br>";
+  html += "<div style='display: flex; gap: 10px; justify-content: center;'>";
+  html += "<a href='/door/lock' class='btn btn-off' style='width: 45%;'>🔒 LOCK</a>";
+  html += "<a href='/door/unlock' class='btn btn-on' style='width: 45%;'>🔓 UNLOCK</a>";
+  html += "</div>";
+  html += "</div>";
+
+  // Doorbell chime test button
+  html += "<div class='door-tile' style='background: rgba(15, 23, 42, 0.6);'>";
+  html += "<div class='tile-title'>🔔 Security Chime / Doorbell</div>";
+  html += "<a href='/doorbell/chime' class='btn btn-action' style='width: 50%;'>TEST CHIME</a>";
+  html += "</div>";
+
+  html += "</div>";
+  html += "<div class='footer'>TwinLab IoT Cloud Smart Home v1.0 • NodeMCU WebServer</div>";
+  html += "</div></body></html>";
+  server.send(200, "text/html", html);
+}
+
+void soundChime() {
+  digitalWrite(PIN_BUZZER, HIGH);
+  delay(120);
+  digitalWrite(PIN_BUZZER, LOW);
+  delay(80);
+  digitalWrite(PIN_BUZZER, HIGH);
+  delay(160);
+  digitalWrite(PIN_BUZZER, LOW);
+}
+
+void handleLightToggle() {
+  lightState = !lightState;
+  digitalWrite(PIN_LIGHT, lightState ? HIGH : LOW);
+  Serial.println("[Smart Home] Living Room Light: " + String(lightState ? "ON" : "OFF"));
+  sendDashboard();
+}
+
+void handleFanToggle() {
+  fanState = !fanState;
+  digitalWrite(PIN_FAN, fanState ? HIGH : LOW);
+  Serial.println("[Smart Home] Ceiling Fan: " + String(fanState ? "ON" : "OFF"));
+  sendDashboard();
+}
+
+void handleDoorLock() {
+  lockState = true;
+  doorLock.write(0); // 0 degrees = Locked
+  Serial.println("[Smart Home] Door Lock: LOCKED (0°)");
+  soundChime();
+  sendDashboard();
+}
+
+void handleDoorUnlock() {
+  lockState = false;
+  doorLock.write(90); // 90 degrees = Unlocked
+  Serial.println("[Smart Home] Door Lock: UNLOCKED (90°)");
+  soundChime();
+  sendDashboard();
+}
+
+void handleDoorbellChime() {
+  Serial.println("[Smart Home] Doorbell Chime Triggered!");
+  soundChime();
+  sendDashboard();
+}
+
+void setup() {
+  pinMode(PIN_LIGHT, OUTPUT);
+  pinMode(PIN_FAN, OUTPUT);
+  pinMode(PIN_BUZZER, OUTPUT);
+  pinMode(PIN_DOORBELL, INPUT_PULLUP);
+
+  digitalWrite(PIN_LIGHT, LOW);
+  digitalWrite(PIN_FAN, LOW);
+  digitalWrite(PIN_BUZZER, LOW);
+
+  doorLock.attach(PIN_SERVO);
+  doorLock.write(0); // Initial position: Locked
+
+  Serial.begin(115200);
+  Serial.println("\n[Wi-Fi] Connecting to TwinLab_Virtual_AP...");
+  WiFi.begin(ssid, password);
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+    Serial.print(".");
+  }
+
+  Serial.println("\n[Wi-Fi] Link Established!");
+  Serial.print("Assigned IP: "); Serial.println(WiFi.localIP());
+
+  // Setup Web Server Routes
+  server.on("/", sendDashboard);
+  server.on("/light/toggle", handleLightToggle);
+  server.on("/fan/toggle", handleFanToggle);
+  server.on("/door/lock", handleDoorLock);
+  server.on("/door/unlock", handleDoorUnlock);
+  server.on("/doorbell/chime", handleDoorbellChime);
+
+  server.begin();
+  Serial.println("[HTTP Server] Listening on http://" + WiFi.localIP().toString() + "/");
+}
+
+void loop() {
+  server.handleClient();
+
+  // Check physical doorbell button
+  if (digitalRead(PIN_DOORBELL) == LOW) {
+    Serial.println("[Physical Button] Doorbell Pressed at Door!");
+    soundChime();
+    delay(350); // Debounce
+  }
+  delay(10);
+}`,
+
     wifi_robot_car: `// ESP8266 NodeMCU + L298N Wi-Fi Controlled Smart Robot Car
 #include <ESP8266WiFi.h>
 #include <ESP8266WebServer.h>
@@ -718,9 +905,20 @@ export class McuExecutionSession {
     readPinHardwareLevel(pin) {
         let p = String(pin).trim();
         if (/^GP/i.test(p)) p = p.replace(/^GP/i, "");
-        if (/^D/i.test(p)) p = p.replace(/^D/i, "");
+        
+        const isEsp8266 = this.boardType === "esp8266-nodemcu" || this.boardType === "esp8266";
+        const espMap = {
+            D0: "16", D1: "5", D2: "4", D3: "0", D4: "2",
+            D5: "14", D6: "12", D7: "13", D8: "15", D9: "3", D10: "1"
+        };
+        if (isEsp8266) {
+            const up = p.toUpperCase();
+            if (espMap[up]) p = espMap[up];
+        } else {
+            if (/^D/i.test(p)) p = p.replace(/^D/i, "");
+        }
 
-        const mode = this.pinModes[p];
+        const mode = this.pinModes[p] || (isEsp8266 && espMap[p.toUpperCase()] && this.pinModes[espMap[p.toUpperCase()]]);
         if (mode === "OUTPUT") {
             return this.pinStates[p] != null ? this.pinStates[p] : 0;
         }
@@ -728,25 +926,29 @@ export class McuExecutionSession {
         const comps = this.callbacks.getComponents ? this.callbacks.getComponents() : [];
         const wires = this.callbacks.getWires ? this.callbacks.getWires() : [];
 
-        // 1. Run full circuit solver to resolve truth tables, logic IC gates, pullups, and wire connections
+        // 1. Run full circuit solver (cached for 25ms to avoid blocking UI on tight digitalRead polling)
         try {
-            const solverResult = solveCircuit({
-                components: comps,
-                wires: wires,
-                isSimulating: true,
-                mcuStates: {
-                    [this.boardId]: {
-                        pins: { ...this.pinStates },
-                        modes: { ...this.pinModes },
-                        isPowered: true,
-                        d13High: this.pinStates["13"] === 1,
-                        d2High: this.pinStates["2"] === 1,
-                        gp25High: this.pinStates["25"] === 1
+            const now = Date.now();
+            if (!this._solverCache || (now - (this._solverCacheTime || 0)) > 25) {
+                this._solverCache = solveCircuit({
+                    components: comps,
+                    wires: wires,
+                    isSimulating: true,
+                    mcuStates: {
+                        [this.boardId]: {
+                            pins: { ...this.pinStates },
+                            modes: { ...this.pinModes },
+                            isPowered: true,
+                            d13High: this.pinStates["13"] === 1,
+                            d2High: this.pinStates["2"] === 1,
+                            gp25High: this.pinStates["25"] === 1
+                        }
                     }
-                }
-            });
+                });
+                this._solverCacheTime = now;
+            }
 
-            const boardState = solverResult?.mcuStates?.[this.boardId];
+            const boardState = this._solverCache?.mcuStates?.[this.boardId];
             if (boardState?.pinInputs && boardState.pinInputs[p] != null) {
                 return boardState.pinInputs[p];
             }
@@ -796,6 +998,27 @@ export class McuExecutionSession {
         } else if (this.boardType === "teensy-41" || this.boardType === "teensy41") {
             const allPins = [...(TEENSY41_PINS.topRow || []), ...(TEENSY41_PINS.botRow || [])];
             pinDef = allPins.find(pt => String(pt.pinNum) === p || pt.name === p || pt.name === `D${p}`);
+        } else if (this.boardType === "nxp-lpc1768") {
+            const allPins = [...(NXP_LPC1768_PINS.topRow || []), ...(NXP_LPC1768_PINS.botRow || [])];
+            pinDef = allPins.find(pt => String(pt.pinNum) === p || pt.name === p || pt.name === `p${p}`);
+        } else if (this.boardType === "ti-tiva-c") {
+            const allPins = [...(TI_TIVA_C_PINS.leftCol || []), ...(TI_TIVA_C_PINS.rightCol || [])];
+            pinDef = allPins.find(pt => String(pt.pinNum) === p || pt.name === p);
+        } else if (this.boardType === "ti-msp430") {
+            const allPins = [...(TI_MSP430_PINS.topRow || []), ...(TI_MSP430_PINS.botRow || [])];
+            pinDef = allPins.find(pt => String(pt.pinNum) === p || pt.name === p);
+        } else if (this.boardType === "pic18f4550") {
+            const allPins = [...(PIC18F4550_PINS.topRow || []), ...(PIC18F4550_PINS.botRow || [])];
+            pinDef = allPins.find(pt => String(pt.pinNum) === p || pt.name === p);
+        } else if (this.boardType === "nordic-nrf52840") {
+            const allPins = [...(NORDIC_NRF52840_PINS.topRow || []), ...(NORDIC_NRF52840_PINS.botRow || [])];
+            pinDef = allPins.find(pt => String(pt.pinNum) === p || pt.name === p || pt.name === `D${p}`);
+        } else if (this.boardType === "stm32-blue-pill" || this.boardType === "stm32-bluepill" || this.boardType === "stm32-black-pill") {
+            const allPins = [...(STM32_BLUEPILL_PINS.leftCol || []), ...(STM32_BLUEPILL_PINS.rightCol || [])];
+            pinDef = allPins.find(pt => String(pt.pinNum) === p || pt.name === p);
+        } else if (this.boardType === "attiny85") {
+            const allPins = [...(ATTINY85_PINS.leftCol || []), ...(ATTINY85_PINS.rightCol || [])];
+            pinDef = allPins.find(pt => String(pt.pinNum) === p || pt.name === p);
         } else {
             // Arduino Uno
             const allPins = [
@@ -1250,7 +1473,19 @@ export class McuExecutionSession {
         return s;
     }
 
-    createExecutionContext(builtinPin) {
+    createExecutionContext(builtinPin, rawCode = "") {
+        const isEsp8266 = this.boardType === "esp8266-nodemcu" || this.boardType === "esp8266" ||
+            (typeof rawCode === "string" && (rawCode.includes("ESP8266") || rawCode.includes("nodemcu")));
+
+        const espMap = {
+            D0: "16", D1: "5", D2: "4", D3: "0", D4: "2",
+            D5: "14", D6: "12", D7: "13", D8: "15", D9: "3", D10: "1"
+        };
+        const espRevMap = {
+            "16": "D0", "5": "D1", "4": "D2", "0": "D3", "2": "D4",
+            "14": "D5", "12": "D6", "13": "D7", "15": "D8", "3": "D9", "1": "D10"
+        };
+
         const context = {
             __delay: (ms) => {
                 const duration = Math.max(1, Number(ms) || 0);
@@ -1324,13 +1559,40 @@ export class McuExecutionSession {
                 constructor() {
                     this.pin = null;
                     this.currentAngle = 90;
+                    this.currentUs = 1500;
                 }
                 attach(p) {
                     this.pin = String(p).trim();
                 }
+                writeMicroseconds(us) {
+                    const clampedUs = Math.max(1000, Math.min(2000, Math.round(Number(us) || 1000)));
+                    this.currentUs = clampedUs;
+                    this.currentAngle = Math.round(((clampedUs - 1000) / 1000) * 180);
+                    const pct = (clampedUs - 1000) / 1000;
+                    const rpm = Math.round(pct * 22000);
+
+                    const comps = context.__getComponents ? context.__getComponents() : [];
+                    const pinOrder = { "13": 0, "12": 1, "14": 2, "27": 3 };
+                    const idx = pinOrder[this.pin];
+                    const escs = comps.filter(c => c.type === "esc-30a");
+                    const bldcs = comps.filter(c => c.type === "motor-bldc");
+
+                    if (idx !== undefined && escs[idx] && context.__onUpdateComponent) {
+                        context.__onUpdateComponent(escs[idx].id, { throttleUs: clampedUs });
+                    } else {
+                        escs.forEach(e => context.__onUpdateComponent && context.__onUpdateComponent(e.id, { throttleUs: clampedUs }));
+                    }
+
+                    if (idx !== undefined && bldcs[idx] && context.__onUpdateComponent) {
+                        context.__onUpdateComponent(bldcs[idx].id, { rpm });
+                    } else {
+                        bldcs.forEach(m => context.__onUpdateComponent && context.__onUpdateComponent(m.id, { rpm }));
+                    }
+                }
                 write(angle) {
                     const a = Math.max(0, Math.min(180, Math.round(Number(angle) || 0)));
                     this.currentAngle = a;
+                    this.currentUs = Math.round(1000 + (a / 180) * 1000);
                     const comps = context.__getComponents ? context.__getComponents() : [];
                     const servos = comps.filter(c => c.type === "servo-sg90");
                     servos.forEach(srv => {
@@ -1343,6 +1605,10 @@ export class McuExecutionSession {
                             try { soundManager.playServoMovement(srv.id, delta); } catch (_) {}
                         }
                     });
+                    // Also drive ESC/BLDC if present on canvas
+                    if (comps.some(c => c.type === "esc-30a" || c.type === "motor-bldc")) {
+                        this.writeMicroseconds(this.currentUs);
+                    }
                 }
                 read() {
                     return this.currentAngle;
@@ -1372,22 +1638,27 @@ export class McuExecutionSession {
                 }
 
                 _notify() {
-                    const comps = context.__getComponents ? context.__getComponents() : [];
-                    const lcds = comps.filter(c => c.type === "lcd-1602" || c.type === "lcd-2004" || c.type?.startsWith("lcd"));
-                    lcds.forEach(lcd => {
-                        if (context.__onUpdateComponent) {
-                            context.__onUpdateComponent(lcd.id, {
-                                textLines: [...this.lines],
-                                lines: [...this.lines],
-                                backlightOn: this.backlightOn,
-                                displayOn: this.displayOn,
-                                cursorCol: this.cursorCol,
-                                cursorRow: this.cursorRow,
-                                showCursor: this.showCursor,
-                                blinkCursor: this.blinkCursor,
-                                contrast: this.contrast
-                            });
-                        }
+                    if (this._notifyScheduled) return;
+                    this._notifyScheduled = true;
+                    queueMicrotask(() => {
+                        this._notifyScheduled = false;
+                        const comps = context.__getComponents ? context.__getComponents() : [];
+                        const lcds = comps.filter(c => c.type === "lcd-1602" || c.type === "lcd-2004" || c.type?.startsWith("lcd"));
+                        lcds.forEach(lcd => {
+                            if (context.__onUpdateComponent) {
+                                context.__onUpdateComponent(lcd.id, {
+                                    textLines: [...this.lines],
+                                    lines: [...this.lines],
+                                    backlightOn: this.backlightOn,
+                                    displayOn: this.displayOn,
+                                    cursorCol: this.cursorCol,
+                                    cursorRow: this.cursorRow,
+                                    showCursor: this.showCursor,
+                                    blinkCursor: this.blinkCursor,
+                                    contrast: this.contrast
+                                });
+                            }
+                        });
                     });
                 }
 
@@ -1527,6 +1798,73 @@ export class McuExecutionSession {
                     this.customChars[idx] = charmap;
                 }
             },
+            __Adafruit_SSD1306: class {
+                constructor(w = 128, h = 64) {
+                    this._width = Number(w) || 128;
+                    this._height = Number(h) || 64;
+                    this.cmds = [];
+                    this.cursorX = 0;
+                    this.cursorY = 0;
+                    this.textSize = 1;
+                    this.textColor = 1;
+                    this.inverted = false;
+                }
+                begin(_vcc = 0x02, _addr = 0x3C) {
+                    this.cmds = [];
+                    this.display();
+                    return true;
+                }
+                clearDisplay() {
+                    this.cmds = [];
+                    this.cursorX = 0;
+                    this.cursorY = 0;
+                }
+                display() {
+                    const comps = context.__getComponents ? context.__getComponents() : [];
+                    const oleds = comps.filter(c => c.type?.startsWith("oled"));
+                    oleds.forEach(oled => {
+                        if (context.__onUpdateComponent) {
+                            context.__onUpdateComponent(oled.id, {
+                                oledDrawCmds: [...this.cmds],
+                                oledInverted: this.inverted
+                            });
+                        }
+                    });
+                }
+                setTextSize(s = 1) { this.textSize = Math.max(1, Number(s) || 1); }
+                setTextColor(c = 1) { this.textColor = c; }
+                setCursor(x = 0, y = 0) {
+                    this.cursorX = Number(x) || 0;
+                    this.cursorY = Number(y) || 0;
+                }
+                print(val) {
+                    const str = String(val != null ? val : "");
+                    this.cmds.push({ op: "text", x: this.cursorX, y: this.cursorY, text: str, size: this.textSize, c: this.textColor });
+                    this.cursorX += str.length * 6 * this.textSize;
+                }
+                println(val = "") {
+                    this.print(val);
+                    this.cursorX = 0;
+                    this.cursorY += 8 * this.textSize + 2;
+                }
+                drawPixel(x, y, c = 1) { this.cmds.push({ op: "pixel", x, y, c }); }
+                drawLine(x0, y0, x1, y1, c = 1) { this.cmds.push({ op: "line", x0, y0, x1, y1, c }); }
+                drawFastHLine(x, y, w, c = 1) { this.cmds.push({ op: "line", x0: x, y0: y, x1: Number(x) + Number(w), y1: y, c }); }
+                drawFastVLine(x, y, h, c = 1) { this.cmds.push({ op: "line", x0: x, y0: y, x1: x, y1: Number(y) + Number(h), c }); }
+                drawRect(x, y, w, h, c = 1) { this.cmds.push({ op: "rect", x, y, w, h, c }); }
+                fillRect(x, y, w, h, c = 1) { this.cmds.push({ op: "fillRect", x, y, w, h, c }); }
+                drawRoundRect(x, y, w, h, r, c = 1) { this.cmds.push({ op: "rect", x, y, w, h, r, c }); }
+                fillRoundRect(x, y, w, h, r, c = 1) { this.cmds.push({ op: "fillRect", x, y, w, h, r, c }); }
+                drawCircle(x, y, r, c = 1) { this.cmds.push({ op: "circle", x, y, r, c }); }
+                fillCircle(x, y, r, c = 1) { this.cmds.push({ op: "fillCircle", x, y, r, c }); }
+                invertDisplay(inv) {
+                    this.inverted = Boolean(inv);
+                    this.display();
+                }
+                dim() {}
+                width() { return this._width; }
+                height() { return this._height; }
+            },
             __getComponents: () => (this.callbacks.getComponents ? this.callbacks.getComponents() : []),
             __onUpdateComponent: (id, updates) => {
                 if (this.callbacks.onUpdateComponent) {
@@ -1540,6 +1878,15 @@ export class McuExecutionSession {
                 }
                 const v = val === 1 || val === "1" || val === true ? 1 : 0;
                 this.pinStates[p] = v;
+
+                if (isEsp8266) {
+                    const up = p.toUpperCase();
+                    if (espMap[up]) {
+                        this.pinStates[espMap[up]] = v;
+                    } else if (espRevMap[p]) {
+                        this.pinStates[espRevMap[p]] = v;
+                    }
+                }
 
                 const isD13 = this.pinStates["13"] === 1;
                 const isD2 = this.pinStates["2"] === 1;
@@ -1582,7 +1929,14 @@ export class McuExecutionSession {
             __pinMode: (pin, mode) => {
                 let p = String(pin).trim();
                 if (/^GP/i.test(p)) p = p.replace(/^GP/i, "");
-                if (/^D/i.test(p)) p = p.replace(/^D/i, "");
+                if (isEsp8266) {
+                    const up = p.toUpperCase();
+                    if (espMap[up]) {
+                        this.pinModes[espMap[up]] = mode;
+                    }
+                } else {
+                    if (/^D/i.test(p)) p = p.replace(/^D/i, "");
+                }
                 this.pinModes[p] = mode;
                 if (this.callbacks.onPinStateChange) {
                     this.callbacks.onPinStateChange(
@@ -1672,7 +2026,21 @@ export class McuExecutionSession {
             GP0: 0, GP1: 1, GP2: 2, GP3: 3, GP4: 4, GP5: 5, GP6: 6, GP7: 7,
             GP8: 8, GP9: 9, GP10: 10, GP11: 11, GP12: 12, GP13: 13, GP14: 14,
             GP15: 15, GP16: 16, GP17: 17, GP18: 18, GP19: 19, GP20: 20, GP21: 21,
-            GP22: 22, GP23: 23, GP24: 24, GP25: 25, GP26: 26, GP27: 27, GP28: 28
+            GP22: 22, GP23: 23, GP24: 24, GP25: 25, GP26: 26, GP27: 27, GP28: 28,
+            D0: isEsp8266 ? 16 : 0,
+            D1: isEsp8266 ? 5 : 1,
+            D2: isEsp8266 ? 4 : 2,
+            D3: isEsp8266 ? 0 : 3,
+            D4: isEsp8266 ? 2 : 4,
+            D5: isEsp8266 ? 14 : 5,
+            D6: isEsp8266 ? 12 : 6,
+            D7: isEsp8266 ? 13 : 7,
+            D8: isEsp8266 ? 15 : 8,
+            D9: isEsp8266 ? 3 : 9,
+            D10: isEsp8266 ? 1 : 10,
+            D11: 11,
+            D12: 12,
+            D13: 13
         };
 
         // MicroPython & Python Objects and Classes
@@ -1908,6 +2276,35 @@ export class McuExecutionSession {
         context.WL_SCAN_COMPLETED = 2;
         context.WL_CONNECT_FAILED = 4;
         context.WL_CONNECTION_LOST = 5;
+        context.WL_NO_SHIELD = 255;
+
+        context.WIFI_OFF = 0;
+        context.WIFI_STA = 1;
+        context.WIFI_AP = 2;
+        context.WIFI_AP_STA = 3;
+        context.WIFI_MODE_NULL = 0;
+        context.WIFI_MODE_STA = 1;
+        context.WIFI_MODE_AP = 2;
+        context.WIFI_MODE_APSTA = 3;
+
+        class IPAddress {
+            constructor(...args) {
+                if (args.length === 4) {
+                    this.octets = args.map(Number);
+                } else if (typeof args[0] === "string") {
+                    this.octets = args[0].split(".").map(Number);
+                } else {
+                    this.octets = [192, 168, 1, 105];
+                }
+            }
+            toString() {
+                return this.octets.join(".");
+            }
+            [Symbol.toPrimitive]() {
+                return this.octets.join(".");
+            }
+        }
+        context.IPAddress = IPAddress;
 
         context.WiFi = {
             begin: (ssid, pass) => {
@@ -1934,6 +2331,23 @@ export class McuExecutionSession {
                 }
                 return true;
             },
+            mode: (_m) => true,
+            getMode: () => 3,
+            isConnected: () => virtualIotEngine.wifiState.isConnected,
+            config: () => true,
+            setAutoConnect: () => true,
+            setAutoReconnect: () => true,
+            hostname: () => "twinlab-esp8266",
+            setHostname: () => true,
+            channel: () => 1,
+            scanNetworks: () => ["TwinLab_Virtual_AP", "Home_IoT_5G"],
+            SSID: () => virtualIotEngine.wifiState.ssid || "TwinLab_Virtual_AP",
+            psk: () => virtualIotEngine.wifiState.password || "",
+            BSSIDstr: () => virtualIotEngine.wifiState.mac,
+            WIFI_OFF: 0,
+            WIFI_STA: 1,
+            WIFI_AP: 2,
+            WIFI_AP_STA: 3,
             status: () => virtualIotEngine.wifiState.isConnected ? 3 : 6,
             localIP: () => ({
                 toString: () => virtualIotEngine.wifiState.ip,
@@ -1948,21 +2362,82 @@ export class McuExecutionSession {
             constructor(port = 80) {
                 this.port = Number(port) || 80;
                 this._currentReq = null;
+                this._headers = {};
             }
             on(path, handler) {
                 virtualIotEngine.registerRoute(path, async (req) => {
                     this._currentReq = req;
+                    this._headers = {};
                     if (typeof handler === "function") {
                         await handler(req, this);
                     }
                     this._currentReq = null;
                 });
             }
-            send(status, contentType, body) {
-                if (this._currentReq && typeof this._currentReq.send === "function") {
-                    this._currentReq.send(status, contentType, body);
+            sendHeader(name, value) {
+                this._headers[name] = value;
+                if (this._currentReq && typeof this._currentReq.sendHeader === "function") {
+                    this._currentReq.sendHeader(name, value);
                 }
-                return virtualIotEngine.sendResponse(status, contentType, body);
+            }
+            async send(...args) {
+                let resolvedCode = 200;
+                let resolvedType = "text/html";
+                let resolvedContent = "";
+
+                if (args.length === 1) {
+                    if (typeof args[0] === "number") {
+                        resolvedCode = args[0];
+                        resolvedType = "text/plain";
+                        resolvedContent = "";
+                    } else {
+                        resolvedCode = 200;
+                        resolvedType = "text/html";
+                        resolvedContent = args[0];
+                    }
+                } else if (args.length === 2) {
+                    if (typeof args[0] === "number") {
+                        resolvedCode = args[0];
+                        resolvedType = "text/plain";
+                        resolvedContent = args[1];
+                    } else {
+                        resolvedCode = 200;
+                        resolvedType = args[0];
+                        resolvedContent = args[1];
+                    }
+                } else if (args.length >= 3) {
+                    resolvedCode = args[0];
+                    resolvedType = args[1];
+                    resolvedContent = args[2];
+                }
+
+                if (resolvedContent && typeof resolvedContent.then === "function") {
+                    resolvedContent = await resolvedContent;
+                }
+
+                if (this._currentReq && typeof this._currentReq.send === "function") {
+                    await this._currentReq.send(resolvedCode, resolvedType, resolvedContent);
+                }
+                return virtualIotEngine.sendResponse(resolvedCode, resolvedType, resolvedContent, this._headers);
+            }
+            uri() {
+                return this._currentReq?.path || "/";
+            }
+            method() {
+                return this._currentReq?.method || "GET";
+            }
+            hasArg(name) {
+                return this._currentReq?.query && name in this._currentReq.query;
+            }
+            arg(name) {
+                return this._currentReq?.query?.[name] || "";
+            }
+            args() {
+                return Object.keys(this._currentReq?.query || {}).length;
+            }
+            argName(i) {
+                const keys = Object.keys(this._currentReq?.query || {});
+                return keys[i] || "";
             }
             begin() {
                 virtualIotEngine.startWebServer(this.port);
@@ -2186,12 +2661,39 @@ export class McuExecutionSession {
         context.toLowerCase = (c) => String(c).toLowerCase();
 
         // Hardware IO stubs
-        context.tone = () => {};
-        context.noTone = () => {};
+        context.tone = (pin, freq, duration) => {
+            const p = String(pin).trim();
+            context.__digitalWrite(p, 1);
+            try { soundManager.startBuzzer(`tone_${this.boardId}_${p}`, freq || 880); } catch (_) {}
+            if (duration && Number(duration) > 0) {
+                const dur = Math.max(10, Number(duration));
+                const t = setTimeout(() => {
+                    this.activeTimeouts.delete(t);
+                    context.__digitalWrite(p, 0);
+                    try { soundManager.stopBuzzer(`tone_${this.boardId}_${p}`); } catch (_) {}
+                }, dur);
+                this.activeTimeouts.add(t);
+            }
+        };
+        context.noTone = (pin) => {
+            const p = String(pin).trim();
+            context.__digitalWrite(p, 0);
+            try { soundManager.stopBuzzer(`tone_${this.boardId}_${p}`); } catch (_) {}
+        };
         context.shiftIn = () => 0;
         context.shiftOut = () => {};
         context.pulseIn = context.__pulseIn;
         context.pulseInLong = context.__pulseIn;
+
+        // OLED / SSD1306 & I2C Wire Constants
+        context.SSD1306_SWITCHCAPVCC = 0x02;
+        context.SSD1306_EXTERNALVCC = 0x01;
+        context.SSD1306_WHITE = 1;
+        context.SSD1306_BLACK = 0;
+        context.WHITE = 1;
+        context.BLACK = 0;
+        context.INVERSE = 2;
+        context.Wire = { begin: () => {}, beginTransmission: () => {}, write: () => 1, endTransmission: () => 0, requestFrom: () => 0, available: () => 0, read: () => 0 };
 
         return context;
     }
@@ -2429,6 +2931,13 @@ export class McuExecutionSession {
                 globalVarLines.push(`let ${varName} = new __LiquidCrystal(${args});`);
             }
 
+            // Extract global OLED (Adafruit_SSD1306 / SSD1306Wire) instances
+            const oledRegex = /\b(?:Adafruit_SSD1306|SSD1306Wire|SSD1306)\s+([A-Za-z0-9_]+)(?:\s*\([^)]*\))?\s*;/g;
+            let oledMatch;
+            while ((oledMatch = oledRegex.exec(outsideCode)) !== null) {
+                globalVarLines.push(`let ${oledMatch[1]} = new __Adafruit_SSD1306(128, 64);`);
+            }
+
             // Extract global WebServer instances: WebServer server(80);
             const serverRegex = /\b(?:WebServer|ESP8266WebServer|WiFiServer)\s+([A-Za-z0-9_]+)(?:\s*\(\s*(\d+)?\s*\))?\s*;/g;
             let srvWbMatch;
@@ -2627,7 +3136,7 @@ export class McuExecutionSession {
                     try {
                         new Function(gLine);
                     } catch (e) {
-                        const varName = gLine.replace(/^let\s+/, "").split(/[=\[\s;]/)[0].trim();
+                        const varName = gLine.replace(/^let\s+/, "").split(/[=[\s;]/)[0].trim();
                         const foundIdx = origLines.findIndex(l => l.includes(varName));
                         return {
                             line: foundIdx !== -1 ? foundIdx + 1 : 1,
@@ -2772,12 +3281,35 @@ export class McuExecutionSession {
                         __analogWrite,
                         __Servo,
                         __LiquidCrystal,
+                        __Adafruit_SSD1306,
+                        SSD1306_SWITCHCAPVCC,
+                        SSD1306_EXTERNALVCC,
+                        SSD1306_WHITE,
+                        SSD1306_BLACK,
+                        WHITE,
+                        BLACK,
+                        INVERSE,
+                        Wire,
                         __WebServer,
                         __PubSubClient,
                         WiFi,
                         WL_CONNECTED,
                         WL_DISCONNECTED,
                         WL_IDLE_STATUS,
+                        WL_NO_SHIELD,
+                        WL_NO_SSID_AVAIL,
+                        WL_SCAN_COMPLETED,
+                        WL_CONNECT_FAILED,
+                        WL_CONNECTION_LOST,
+                        WIFI_OFF,
+                        WIFI_STA,
+                        WIFI_AP,
+                        WIFI_AP_STA,
+                        WIFI_MODE_NULL,
+                        WIFI_MODE_STA,
+                        WIFI_MODE_AP,
+                        WIFI_MODE_APSTA,
+                        IPAddress,
                         WebServer,
                         PubSubClient,
                         __digitalWrite,
@@ -2855,7 +3387,8 @@ export class McuExecutionSession {
                         shiftIn,
                         shiftOut,
                         A0, A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15,
-                        GP0, GP1, GP2, GP3, GP4, GP5, GP6, GP7, GP8, GP9, GP10, GP11, GP12, GP13, GP14, GP15, GP16, GP17, GP18, GP19, GP20, GP21, GP22, GP23, GP24, GP25, GP26, GP27, GP28
+                        GP0, GP1, GP2, GP3, GP4, GP5, GP6, GP7, GP8, GP9, GP10, GP11, GP12, GP13, GP14, GP15, GP16, GP17, GP18, GP19, GP20, GP21, GP22, GP23, GP24, GP25, GP26, GP27, GP28,
+                        D0, D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D12, D13
                     } = __context;
 
                     ${globalVarLines.join("\n")}
@@ -2887,7 +3420,7 @@ export class McuExecutionSession {
                 throw syntaxErr;
             }
 
-            const context = this.createExecutionContext(builtinPin);
+            const context = this.createExecutionContext(builtinPin, code);
 
             // Launch execution
             runtimeRunner(context).catch((err) => {

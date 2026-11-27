@@ -10,7 +10,12 @@ import {
     STM32_NUCLEO_PINS,
     TEENSY41_PINS,
     STM32_BLUEPILL_PINS,
-    ATTINY85_PINS
+    ATTINY85_PINS,
+    NXP_LPC1768_PINS,
+    TI_TIVA_C_PINS,
+    TI_MSP430_PINS,
+    PIC18F4550_PINS,
+    NORDIC_NRF52840_PINS
 } from "./mcuPins.js";
 
 export { 
@@ -23,7 +28,12 @@ export {
     STM32_NUCLEO_PINS,
     TEENSY41_PINS,
     STM32_BLUEPILL_PINS,
-    ATTINY85_PINS
+    ATTINY85_PINS,
+    NXP_LPC1768_PINS,
+    TI_TIVA_C_PINS,
+    TI_MSP430_PINS,
+    PIC18F4550_PINS,
+    NORDIC_NRF52840_PINS
 };
 
 // Exact 16px grid alignment constants
@@ -1173,29 +1183,20 @@ function McuBoard({
     }
 
     // ==========================================
-    // 4h. NXP LPC1768, TI TIVA C, TI MSP430, PIC18F4550, NORDIC NRF52840
-    // Vector Hardware Development Boards (Zero image dependencies)
+    // 4h. NXP LPC1768 (mbed 40-Pin DIP-40)
     // ==========================================
-    const VECTOR_DEV_BOARDS = {
-        "nxp-lpc1768": { name: "NXP LPC1768", chip: "LPC1768", arch: "Cortex-M3 96MHz", w: 176, h: 80, bg: "#1e3a8a", border: "#1d4ed8" },
-        "ti-tiva-c": { name: "TI Tiva C", chip: "TM4C123G", arch: "Cortex-M4F 80MHz", w: 220, h: 120, bg: "#7f1d1d", border: "#991b1b" },
-        "ti-msp430": { name: "TI MSP430", chip: "MSP430G2553", arch: "16-Bit Ultra-Low", w: 180, h: 110, bg: "#7f1d1d", border: "#991b1b" },
-        "pic18f4550": { name: "PIC18F4550", chip: "PIC18F4550", arch: "Microchip USB MCU", w: 160, h: 90, bg: "#0f172a", border: "#334155" },
-        "nordic-nrf52840": { name: "Nordic nRF52840", chip: "nRF52840", arch: "BLE 5.4 / 2.4GHz", w: 180, h: 90, bg: "#0369a1", border: "#0284c7" }
-    };
-
-    if (VECTOR_DEV_BOARDS[type]) {
-        const boardMeta = VECTOR_DEV_BOARDS[type];
+    if (type === "nxp-lpc1768") {
         const isPowered = Boolean(isSimulating || simState?.isPowered);
+        const isLed1Lit = Boolean(isPowered && (simState?.pins?.["13"] === 1 || simState?.d13High));
 
         return (
             <div
                 className={`mcu-board-container custom-mcu-board ${isSelected ? "selected" : ""}`}
                 style={{
-                    width: boardMeta.w,
-                    height: boardMeta.h,
                     transform: `translate(${x}px, ${y}px) rotate(${rotation}deg)`,
-                    transformOrigin: "0 0"
+                    transformOrigin: "0 0",
+                    width: 352,
+                    height: 96
                 }}
                 onMouseDown={(e) => {
                     if (isWireMode) return;
@@ -1203,40 +1204,262 @@ function McuBoard({
                     onMouseDown && onMouseDown(e, id);
                 }}
             >
-                <div 
-                    style={{
-                        position: "relative",
-                        width: "100%",
-                        height: "100%",
-                        background: boardMeta.bg,
-                        borderRadius: 8,
-                        border: `2px solid ${boardMeta.border}`,
-                        boxShadow: "0 6px 16px rgba(0,0,0,0.5)",
-                        overflow: "hidden",
-                        display: "flex",
-                        flexDirection: "column",
-                        justifyContent: "space-between",
-                        padding: 8
-                    }}
-                >
-                    {/* Metal USB Jack */}
-                    <div style={{ position: "absolute", top: 4, left: 4, width: 24, height: 18, background: "linear-gradient(90deg, #cbd5e1, #94a3b8)", borderRadius: 3, border: "1px solid #64748b" }}></div>
-
-                    {/* Central Processor */}
-                    <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: 52, height: 52, background: "#09090b", borderRadius: 3, border: "1px solid #27272a", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 2 }}>
-                        <span style={{ color: "#f8fafc", fontSize: 6.5, fontWeight: 900, fontFamily: "monospace" }}>{boardMeta.chip}</span>
-                        <span style={{ color: "#94a3b8", fontSize: 5, fontFamily: "monospace", textAlign: "center" }}>{boardMeta.arch}</span>
+                <div style={{
+                    position: "relative", width: "100%", height: "100%",
+                    background: "linear-gradient(135deg, #1e3a8a, #1d4ed8)",
+                    borderRadius: 6, border: "2px solid #1e40af",
+                    boxShadow: "0 8px 20px rgba(0,0,0,0.55)", overflow: "hidden"
+                }}>
+                    {/* Mini-USB Connector on Left */}
+                    <div style={{ position: "absolute", top: 34, left: -2, width: 20, height: 28, background: "linear-gradient(90deg, #cbd5e1, #94a3b8)", borderRadius: "0 4px 4px 0", border: "1px solid #64748b" }}></div>
+                    {/* Reset Button */}
+                    <div style={{ position: "absolute", top: 38, left: 46, width: 20, height: 20, background: "#e2e8f0", borderRadius: 3, border: "1px solid #94a3b8", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#38bdf8" }}></div>
                     </div>
-
-                    {/* Top and Bottom Pin Header Tracks */}
-                    <div style={{ position: "absolute", top: 4, left: 34, right: 8, height: 6, background: "#0f172a", borderRadius: 2 }}></div>
-                    <div style={{ position: "absolute", bottom: 4, left: 8, right: 8, height: 6, background: "#0f172a", borderRadius: 2 }}></div>
-
-                    {/* Bottom Info Bar with Power Indicator */}
-                    <div style={{ position: "absolute", bottom: 12, left: 10, display: "flex", alignItems: "center", gap: 5, background: "rgba(0,0,0,0.75)", padding: "2px 6px", borderRadius: 4 }}>
-                        <span style={{ width: 6, height: 6, borderRadius: "50%", background: isPowered ? "#22c55e" : "#ef4444", boxShadow: isPowered ? "0 0 6px #22c55e" : "none" }}></span>
-                        <span style={{ color: "#e2e8f0", fontSize: 8, fontWeight: 800, letterSpacing: "0.03em" }}>{name || boardMeta.name}</span>
+                    {/* NXP LPC1768 LQFP-100 Chip */}
+                    <div style={{ position: "absolute", top: 28, left: 145, width: 42, height: 42, background: "#09090b", borderRadius: 3, border: "1px solid #334155", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 8px rgba(0,0,0,0.6)" }}>
+                        <span style={{ color: "#f8fafc", fontSize: 7, fontWeight: 900, fontFamily: "monospace" }}>NXP</span>
+                        <span style={{ color: "#94a3b8", fontSize: 5.5, fontFamily: "monospace" }}>LPC1768</span>
                     </div>
+                    {/* 4 Blue mbed Status LEDs */}
+                    <div style={{ position: "absolute", top: 42, right: 32, display: "flex", gap: 6 }}>
+                        {[0, 1, 2, 3].map((idx) => {
+                            const lit = idx === 0 ? isLed1Lit : false;
+                            return <div key={idx} style={{ width: 7, height: 10, borderRadius: 1, background: lit ? "#38bdf8" : "#0f172a", border: "1px solid #0284c7", boxShadow: lit ? "0 0 8px #38bdf8" : "none" }}></div>;
+                        })}
+                    </div>
+                    {/* mbed Silkscreen */}
+                    <div style={{ position: "absolute", top: 38, left: 202, color: "#ffffff", fontSize: 10, fontWeight: 900, letterSpacing: "0.04em" }}>mbed</div>
+                    <div style={{ position: "absolute", top: 51, left: 202, color: "#93c5fd", fontSize: 6.5, fontFamily: "monospace", fontWeight: 700 }}>Cortex-M3 96MHz</div>
+                    {/* Power LED */}
+                    <div style={{ position: "absolute", top: 28, left: 28, width: 5, height: 5, borderRadius: "50%", background: isPowered ? "#22c55e" : "#475569", boxShadow: isPowered ? "0 0 6px #22c55e" : "none" }}></div>
+                </div>
+                <div className="mcu-pin-sockets-layer">
+                    {NXP_LPC1768_PINS.topRow.map((p) => renderPinSocket(p, "nxpT", "nanoTop"))}
+                    {NXP_LPC1768_PINS.botRow.map((p) => renderPinSocket(p, "nxpB", "nanoBot"))}
+                </div>
+            </div>
+        );
+    }
+
+    // ==========================================
+    // 4i. TI TIVA C LAUNCHPAD (EK-TM4C123GXL)
+    // ==========================================
+    if (type === "ti-tiva-c") {
+        const isPowered = Boolean(isSimulating || simState?.isPowered);
+        const isRedLit = Boolean(isPowered && (simState?.pins?.["13"] === 1 || simState?.d13High));
+        const isBlueLit = Boolean(isPowered && simState?.pins?.["12"] === 1);
+        const isGreenLit = Boolean(isPowered && simState?.pins?.["11"] === 1);
+        const rgbColor = isRedLit ? "#ef4444" : isBlueLit ? "#3b82f6" : isGreenLit ? "#22c55e" : "#334155";
+
+        return (
+            <div
+                className={`mcu-board-container custom-mcu-board ${isSelected ? "selected" : ""}`}
+                style={{
+                    transform: `translate(${x}px, ${y}px) rotate(${rotation}deg)`,
+                    transformOrigin: "0 0",
+                    width: 224,
+                    height: 144
+                }}
+                onMouseDown={(e) => {
+                    if (isWireMode) return;
+                    onSelect && onSelect(id, e);
+                    onMouseDown && onMouseDown(e, id);
+                }}
+            >
+                <div style={{
+                    position: "relative", width: "100%", height: "100%",
+                    background: "linear-gradient(145deg, #b91c1c, #7f1d1d)",
+                    borderRadius: 6, border: "2px solid #991b1b",
+                    boxShadow: "0 8px 20px rgba(0,0,0,0.55)", overflow: "hidden"
+                }}>
+                    {/* Top Debug Micro-USB & Left Device Micro-USB */}
+                    <div style={{ position: "absolute", top: -2, left: 94, width: 36, height: 16, background: "linear-gradient(180deg, #cbd5e1, #94a3b8)", borderRadius: "0 0 3px 3px", border: "1px solid #64748b" }}></div>
+                    <div style={{ position: "absolute", top: 56, left: -2, width: 14, height: 32, background: "linear-gradient(90deg, #cbd5e1, #94a3b8)", borderRadius: "0 3px 3px 0", border: "1px solid #64748b" }}></div>
+                    {/* ICDI White Dashed Divider */}
+                    <div style={{ position: "absolute", top: 30, left: 32, right: 32, borderTop: "1.5px dashed rgba(254,202,202,0.7)" }}></div>
+                    <div style={{ position: "absolute", top: 16, left: 40, color: "#fecaca", fontSize: 6.5, fontWeight: 900, fontFamily: "monospace" }}>ICDI</div>
+                    {/* TM4C123GH6PM QFP-64 Chip */}
+                    <div style={{ position: "absolute", top: 48, left: 88, width: 48, height: 48, background: "#09090b", borderRadius: 3, border: "1px solid #27272a", transform: "rotate(45deg)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 3px 10px rgba(0,0,0,0.65)" }}>
+                        <span style={{ transform: "rotate(-45deg)", color: "#e2e8f0", fontSize: 6, fontWeight: 900, fontFamily: "monospace", textAlign: "center", lineHeight: 1.15 }}>TM4C123{"\n"}GH6PM</span>
+                    </div>
+                    {/* RGB User LED */}
+                    <div style={{ position: "absolute", bottom: 18, left: 106, width: 12, height: 12, borderRadius: "50%", background: rgbColor, border: "1.5px solid #ffffff", boxShadow: rgbColor !== "#334155" ? `0 0 10px ${rgbColor}` : "none" }}></div>
+                    {/* SW1 & SW2 Tactile Switches */}
+                    <div style={{ position: "absolute", bottom: 14, left: 52, width: 16, height: 16, background: "#e2e8f0", borderRadius: 3, border: "1px solid #94a3b8", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#334155" }}></div>
+                    </div>
+                    <div style={{ position: "absolute", bottom: 14, right: 52, width: 16, height: 16, background: "#e2e8f0", borderRadius: 3, border: "1px solid #94a3b8", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#334155" }}></div>
+                    </div>
+                    {/* Power LED & Title */}
+                    <div style={{ position: "absolute", top: 14, right: 38, width: 6, height: 6, borderRadius: "50%", background: isPowered ? "#22c55e" : "#475569", boxShadow: isPowered ? "0 0 6px #22c55e" : "none" }}></div>
+                    <div style={{ position: "absolute", bottom: 4, left: 0, width: "100%", textAlign: "center", color: "#ffffff", fontSize: 7.5, fontWeight: 900, letterSpacing: "0.05em" }}>TI TIVA C LAUNCHPAD</div>
+                </div>
+                <div className="mcu-pin-sockets-layer">
+                    {TI_TIVA_C_PINS.leftCol.map((p) => renderPinSocket(p, "tvL", "espLeft"))}
+                    {TI_TIVA_C_PINS.rightCol.map((p) => renderPinSocket(p, "tvR", "espRight"))}
+                </div>
+            </div>
+        );
+    }
+
+    // ==========================================
+    // 4j. TI MSP430 LAUNCHPAD (MSP-EXP430G2)
+    // ==========================================
+    if (type === "ti-msp430") {
+        const isPowered = Boolean(isSimulating || simState?.isPowered);
+        const isRedLit = Boolean(isPowered && (simState?.pins?.["2"] === 1 || simState?.d2High));
+        const isGreenLit = Boolean(isPowered && (simState?.pins?.["13"] === 1 || simState?.d13High));
+
+        return (
+            <div
+                className={`mcu-board-container custom-mcu-board ${isSelected ? "selected" : ""}`}
+                style={{
+                    transform: `translate(${x}px, ${y}px) rotate(${rotation}deg)`,
+                    transformOrigin: "0 0",
+                    width: 208,
+                    height: 128
+                }}
+                onMouseDown={(e) => {
+                    if (isWireMode) return;
+                    onSelect && onSelect(id, e);
+                    onMouseDown && onMouseDown(e, id);
+                }}
+            >
+                <div style={{
+                    position: "relative", width: "100%", height: "100%",
+                    background: "linear-gradient(145deg, #b91c1c, #7f1d1d)",
+                    borderRadius: 6, border: "2px solid #991b1b",
+                    boxShadow: "0 8px 20px rgba(0,0,0,0.55)", overflow: "hidden"
+                }}>
+                    {/* Mini-USB on Left */}
+                    <div style={{ position: "absolute", top: 48, left: -2, width: 18, height: 32, background: "linear-gradient(90deg, #cbd5e1, #94a3b8)", borderRadius: "0 3px 3px 0", border: "1px solid #64748b" }}></div>
+                    {/* eZ430 Emulator Dashed Divider */}
+                    <div style={{ position: "absolute", top: 10, bottom: 10, left: 34, borderLeft: "1.5px dashed rgba(254,202,202,0.75)" }}></div>
+                    {/* 20-Pin DIP Socket + MSP430G2553 IC */}
+                    <div style={{ position: "absolute", top: 42, left: 66, width: 84, height: 42, background: "#18181b", borderRadius: 3, border: "1px solid #3f3f46", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <div style={{ width: 72, height: 30, background: "#09090b", borderRadius: 2, border: "1px solid #27272a", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+                            <span style={{ color: "#e2e8f0", fontSize: 6.5, fontWeight: 900, fontFamily: "monospace" }}>MSP430G2553</span>
+                            <span style={{ color: "#94a3b8", fontSize: 5, fontFamily: "monospace" }}>16-BIT RISC</span>
+                        </div>
+                    </div>
+                    {/* User LED1 (Red) & LED2 (Green) */}
+                    <div style={{ position: "absolute", top: 44, right: 20, width: 8, height: 8, borderRadius: "50%", background: isRedLit ? "#ef4444" : "#450a0a", border: "1px solid #fca5a5", boxShadow: isRedLit ? "0 0 8px #ef4444" : "none" }}></div>
+                    <div style={{ position: "absolute", top: 58, right: 20, width: 8, height: 8, borderRadius: "50%", background: isGreenLit ? "#22c55e" : "#052e16", border: "1px solid #86efac", boxShadow: isGreenLit ? "0 0 8px #22c55e" : "none" }}></div>
+                    {/* S2 Pushbutton */}
+                    <div style={{ position: "absolute", bottom: 32, right: 16, width: 14, height: 14, background: "#e2e8f0", borderRadius: 2, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <div style={{ width: 7, height: 7, borderRadius: "50%", background: "#334155" }}></div>
+                    </div>
+                    {/* Power LED & Label */}
+                    <div style={{ position: "absolute", top: 24, left: 14, width: 6, height: 6, borderRadius: "50%", background: isPowered ? "#22c55e" : "#475569" }}></div>
+                    <div style={{ position: "absolute", bottom: 32, left: 42, color: "#ffffff", fontSize: 7, fontWeight: 900 }}>TI MSP430</div>
+                </div>
+                <div className="mcu-pin-sockets-layer">
+                    {TI_MSP430_PINS.topRow.map((p) => renderPinSocket(p, "mspT", "nanoTop"))}
+                    {TI_MSP430_PINS.botRow.map((p) => renderPinSocket(p, "mspB", "nanoBot"))}
+                </div>
+            </div>
+        );
+    }
+
+    // ==========================================
+    // 4k. MICROCHIP PIC18F4550 (PDIP-40)
+    // ==========================================
+    if (type === "pic18f4550") {
+        const isPowered = Boolean(isSimulating || simState?.isPowered);
+
+        return (
+            <div
+                className={`mcu-board-container custom-mcu-board ${isSelected ? "selected" : ""}`}
+                style={{
+                    transform: `translate(${x}px, ${y}px) rotate(${rotation}deg)`,
+                    transformOrigin: "0 0",
+                    width: 336,
+                    height: 80
+                }}
+                onMouseDown={(e) => {
+                    if (isWireMode) return;
+                    onSelect && onSelect(id, e);
+                    onMouseDown && onMouseDown(e, id);
+                }}
+            >
+                <div style={{
+                    position: "relative", width: "100%", height: "100%",
+                    background: "#09090b", borderRadius: 5, border: "2px solid #27272a",
+                    boxShadow: "0 6px 18px rgba(0,0,0,0.65)", overflow: "hidden",
+                    display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center"
+                }}>
+                    {/* Left U-Notch & Pin 1 Dot */}
+                    <div style={{ position: "absolute", left: -4, top: "50%", transform: "translateY(-50%)", width: 12, height: 22, borderRadius: "0 11px 11px 0", background: "#18181b", border: "1.5px solid #3f3f46" }}></div>
+                    <div style={{ position: "absolute", left: 18, bottom: 22, width: 6, height: 6, borderRadius: "50%", background: "#52525b" }}></div>
+                    {/* Laser-Etched Microchip Markings */}
+                    <span style={{ color: "#e2e8f0", fontSize: 10, fontWeight: 900, fontFamily: "monospace", letterSpacing: "0.08em" }}>MICROCHIP</span>
+                    <span style={{ color: "#94a3b8", fontSize: 8.5, fontFamily: "monospace", fontWeight: 700 }}>PIC18F4550-I/P</span>
+                    {/* Status Indicator */}
+                    <div style={{ position: "absolute", right: 20, top: "50%", transform: "translateY(-50%)", display: "flex", alignItems: "center", gap: 4 }}>
+                        <span style={{ width: 6, height: 6, borderRadius: "50%", background: isPowered ? "#22c55e" : "#475569", boxShadow: isPowered ? "0 0 6px #22c55e" : "none" }}></span>
+                    </div>
+                </div>
+                <div className="mcu-pin-sockets-layer">
+                    {PIC18F4550_PINS.topRow.map((p) => renderPinSocket(p, "picT", "nanoTop"))}
+                    {PIC18F4550_PINS.botRow.map((p) => renderPinSocket(p, "picB", "nanoBot"))}
+                </div>
+            </div>
+        );
+    }
+
+    // ==========================================
+    // 4l. NORDIC NRF52840 (BLE 5.4 / 2.4GHz)
+    // ==========================================
+    if (type === "nordic-nrf52840") {
+        const isPowered = Boolean(isSimulating || simState?.isPowered);
+        const isD13Lit = Boolean(isPowered && (simState?.pins?.["13"] === 1 || simState?.d13High));
+
+        return (
+            <div
+                className={`mcu-board-container custom-mcu-board ${isSelected ? "selected" : ""}`}
+                style={{
+                    transform: `translate(${x}px, ${y}px) rotate(${rotation}deg)`,
+                    transformOrigin: "0 0",
+                    width: 224,
+                    height: 96
+                }}
+                onMouseDown={(e) => {
+                    if (isWireMode) return;
+                    onSelect && onSelect(id, e);
+                    onMouseDown && onMouseDown(e, id);
+                }}
+            >
+                <div style={{
+                    position: "relative", width: "100%", height: "100%",
+                    background: "linear-gradient(135deg, #0369a1, #0284c7)",
+                    borderRadius: 6, border: "2px solid #0ea5e9",
+                    boxShadow: "0 8px 20px rgba(0,0,0,0.55)", overflow: "hidden"
+                }}>
+                    {/* Micro-USB Port on Left */}
+                    <div style={{ position: "absolute", top: 34, left: -2, width: 18, height: 28, background: "linear-gradient(90deg, #cbd5e1, #94a3b8)", borderRadius: "0 4px 4px 0", border: "1px solid #64748b" }}></div>
+                    {/* nRF52840 QFN-73 SoC */}
+                    <div style={{ position: "absolute", top: 28, left: 78, width: 40, height: 40, background: "#09090b", borderRadius: 3, border: "1px solid #334155", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+                        <span style={{ color: "#38bdf8", fontSize: 7, fontWeight: 900, fontFamily: "monospace" }}>nRF</span>
+                        <span style={{ color: "#e2e8f0", fontSize: 6.5, fontFamily: "monospace", fontWeight: 700 }}>52840</span>
+                    </div>
+                    {/* Gold PCB Meander 2.4GHz BLE Antenna on Right */}
+                    <svg viewBox="0 0 24 44" style={{ position: "absolute", top: 26, right: 6, width: 22, height: 44 }}>
+                        <path d="M 4 6 L 18 6 L 18 12 L 4 12 L 4 18 L 18 18 L 18 24 L 4 24 L 4 30 L 18 30 L 18 36 L 4 36" fill="none" stroke="#eab308" strokeWidth="2.5" strokeLinecap="round" />
+                    </svg>
+                    {/* User LED & Reset Button */}
+                    <div style={{ position: "absolute", top: 32, left: 32, width: 7, height: 7, borderRadius: "50%", background: isD13Lit ? "#22c55e" : "#0f172a", border: "1px solid #86efac", boxShadow: isD13Lit ? "0 0 8px #22c55e" : "none" }}></div>
+                    <div style={{ position: "absolute", top: 46, left: 28, width: 14, height: 14, background: "#e2e8f0", borderRadius: 2, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <div style={{ width: 7, height: 7, borderRadius: "50%", background: "#334155" }}></div>
+                    </div>
+                    {/* Silkscreen */}
+                    <div style={{ position: "absolute", top: 38, left: 126, color: "#ffffff", fontSize: 8, fontWeight: 900 }}>NORDIC</div>
+                    <div style={{ position: "absolute", top: 50, left: 126, color: "#bae6fd", fontSize: 6.5, fontFamily: "monospace", fontWeight: 700 }}>BLE 5.4</div>
+                </div>
+                <div className="mcu-pin-sockets-layer">
+                    {NORDIC_NRF52840_PINS.topRow.map((p) => renderPinSocket(p, "nrfT", "nanoTop"))}
+                    {NORDIC_NRF52840_PINS.botRow.map((p) => renderPinSocket(p, "nrfB", "nanoBot"))}
                 </div>
             </div>
         );

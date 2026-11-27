@@ -269,18 +269,22 @@ function SmallComponent({
         };
     }, [type, id, isSimulating, simState?.isBeeping]);
 
-    // Play/stop realistic mechanical audio for DC motors
+    // Play/stop realistic mechanical & drone audio for DC and BLDC motors
     useEffect(() => {
-        const isMotor = type === "motor-dc" || type === "motor-geared" || type === "motor-bo";
+        const isMotor = type === "motor-dc" || type === "motor-geared" || type === "motor-bo" || type === "motor-bldc";
         if (isMotor) {
             const motorSim = simState || {};
-            const isSpinning = Boolean(isSimulating && motorSim.isSpinning && (motorSim.rpm > 0 || motorSim.voltage >= 1.0));
+            const liveRpm = type === "motor-bldc" ? (motorSim.rpm || component?.rpm || 0) : (motorSim.rpm || 0);
+            const isSpinning = type === "motor-bldc"
+                ? Boolean(liveRpm > 0 && (isSimulating || component?.rpm > 0))
+                : Boolean(isSimulating && motorSim.isSpinning && (motorSim.rpm > 0 || motorSim.voltage >= 1.0));
             if (isSpinning) {
                 const isGeared = type === "motor-geared" || type === "motor-bo";
+                const isBldc = type === "motor-bldc";
                 soundManager.startMotorSound(id, {
-                    type: isGeared ? "motor-geared" : "motor-dc",
-                    rpm: motorSim.rpm || (isGeared ? 220 : 12500),
-                    voltage: motorSim.voltage || 6.0
+                    type: isBldc ? "motor-bldc" : (isGeared ? "motor-geared" : "motor-dc"),
+                    rpm: liveRpm || (isGeared ? 220 : 12500),
+                    voltage: motorSim.voltage || (isBldc ? 11.1 : 6.0)
                 });
             } else {
                 soundManager.stopMotorSound(id);
@@ -291,7 +295,7 @@ function SmallComponent({
                 soundManager.stopMotorSound(id);
             }
         };
-    }, [type, id, isSimulating, simState?.isSpinning, simState?.rpm, simState?.voltage]);
+    }, [type, id, isSimulating, simState?.isSpinning, simState?.rpm, simState?.voltage, component?.rpm]);
 
     // Smooth physical rotor acceleration loop (initially slow, ramping up quickly to full speed, and coasting down!)
     useEffect(() => {
@@ -1687,6 +1691,7 @@ function SmallComponent({
                             style={{
                                 width: pcbWidth,
                                 height: pcbHeight,
+                                boxSizing: "border-box",
                                 background: "transparent",
                                 border: "none",
                                 boxShadow: "none",
@@ -1695,9 +1700,18 @@ function SmallComponent({
                                 zIndex: 2
                             }}
                         >
-                            <div className="lcd-bezel-frame" style={{ width: "100%", height: "100%", padding: "4px 8px" }}>
+                            <div className="lcd-bezel-frame" style={{ width: "100%", height: "62px", boxSizing: "border-box", padding: "4px 6px", display: "flex", alignItems: "center", justifyContent: "center" }}>
                                 {/* Dot-Matrix LCD Screen Area */}
-                                <div className={`lcd-matrix-screen ${isBacklightActive ? "backlight-active" : "backlight-dark"}`} style={{ opacity: isPowered ? 1 : 0.65, height: "100%" }}>
+                                <div
+                                    className={`lcd-matrix-screen ${isBacklightActive ? "backlight-active" : "backlight-dark"}`}
+                                    style={{
+                                        opacity: isPowered ? 1 : 0.65,
+                                        width: "100%",
+                                        height: "50px",
+                                        boxSizing: "border-box",
+                                        gridTemplateRows: `repeat(${numRows}, 1fr)`
+                                    }}
+                                >
                                     {Array.from({ length: numRows }).map((_, rIdx) => {
                                         const rawLine = activeLines[rIdx] || "";
                                         const chars = rawLine.padEnd(numCols, " ").slice(0, numCols).split("");
@@ -1767,6 +1781,645 @@ function SmallComponent({
                                 </React.Fragment>
                             );
                         })}
+                    </div>
+                );
+            })()}
+
+            {/* 0.96" OLED DISPLAY (SSD1306 128x64 I2C) */}
+            {(type === "oled-ssd1306" || type === "oled-128x64" || type === "oled") && (() => {
+                const pcbW = 176;
+                const pcbH = 128;
+                const hudCmds = Array.isArray(component?.oledHudCmds) ? component.oledHudCmds : null;
+                const drawCmds = hudCmds && hudCmds.length > 0
+                    ? hudCmds
+                    : (Array.isArray(component?.oledDrawCmds) ? component.oledDrawCmds : []);
+                const isInverted = Boolean(component?.oledInverted);
+                const isPowered = Boolean((isSimulating && (simState?.isPowered || drawCmds.length > 0)) || (hudCmds && hudCmds.length > 0));
+                const OLED_PINS = [
+                    { id: "gnd", name: "GND", desc: "Ground (0V)", x: 64 },
+                    { id: "vcc", name: "VCC", desc: "Power (+3.3V / +5V)", x: 80 },
+                    { id: "scl", name: "SCL", desc: "I2C Clock", x: 96 },
+                    { id: "sda", name: "SDA", desc: "I2C Data", x: 112 }
+                ];
+
+                const getColor = (yCoord, colorVal) => {
+                    if (colorVal === 0 || colorVal === "BLACK") return isInverted ? "#38bdf8" : "#050507";
+                    if (isInverted) return "#050507";
+                    return Number(yCoord) < 16 ? "#facc15" : "#38bdf8";
+                };
+
+                return (
+                    <div
+                        className={`oled-module-container ${isPowered ? "powered-on" : ""}`}
+                        style={{ width: pcbW, height: pcbH, position: "relative", userSelect: "none" }}
+                    >
+                        <svg viewBox={`0 0 ${pcbW} ${pcbH}`} width={pcbW} height={pcbH} style={{ display: "block", filter: "drop-shadow(0 10px 22px rgba(0,0,0,0.65))" }}>
+                            <defs>
+                                <linearGradient id={`oled-pcb-${id}`} x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stopColor="#143a73" />
+                                    <stop offset="50%" stopColor="#0f2952" />
+                                    <stop offset="100%" stopColor="#081a38" />
+                                </linearGradient>
+                                <linearGradient id={`oled-glass-${id}`} x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stopColor="rgba(255,255,255,0.09)" />
+                                    <stop offset="45%" stopColor="rgba(255,255,255,0.01)" />
+                                    <stop offset="100%" stopColor="rgba(255,255,255,0.04)" />
+                                </linearGradient>
+                            </defs>
+                            {/* Navy-Blue FR4 PCB with Copper Bevel */}
+                            <rect x="0" y="0" width={pcbW} height={pcbH} rx="6" fill={`url(#oled-pcb-${id})`} stroke="#1e40af" strokeWidth="1.8" />
+                            {/* 4 Corner Brass Mounting Holes */}
+                            {[
+                                [12, 12], [pcbW - 12, 12], [12, pcbH - 12], [pcbW - 12, pcbH - 12]
+                            ].map(([cx, cy], idx) => (
+                                <g key={`mh-${idx}`}>
+                                    <circle cx={cx} cy={cy} r="5.5" fill="#ca8a04" stroke="#fde047" strokeWidth="0.7" />
+                                    <circle cx={cx} cy={cy} r="3" fill="#090d16" />
+                                </g>
+                            ))}
+                            {/* Top SMD Resistors & 3.3V LDO Regulator */}
+                            <rect x="26" y="6" width="12" height="7" rx="1" fill="#18181b" stroke="#3f3f46" strokeWidth="0.5" />
+                            <rect x="130" y="7" width="8" height="4" rx="0.5" fill="#d97706" />
+                            <rect x="142" y="7" width="8" height="4" rx="0.5" fill="#18181b" />
+                            {/* Black Header Shroud + 4 Gold I2C Pin Pads */}
+                            <rect x="56" y="2" width="64" height="12" rx="1.5" fill="#0f172a" stroke="#334155" strokeWidth="0.7" />
+                            {OLED_PINS.map((pin) => (
+                                <g key={pin.id}>
+                                    <circle cx={pin.x} cy="8" r="3.8" fill="#ca8a04" stroke="#fde047" strokeWidth="0.7" />
+                                    <circle cx={pin.x} cy="8" r="1.6" fill="#0f172a" />
+                                    <text x={pin.x} y="21" fill="#e2e8f0" fontSize="5.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">{pin.name}</text>
+                                </g>
+                            ))}
+                            {/* Copper/Amber FPC Flex Ribbon */}
+                            <rect x="64" y="108" width="48" height="18" rx="1" fill="#92400e" stroke="#b45309" strokeWidth="0.6" />
+                            {[70, 76, 82, 88, 94, 100, 106].map(tx => (
+                                <line key={tx} x1={tx} y1="112" x2={tx} y2="124" stroke="#f59e0b" strokeWidth="0.8" opacity="0.75" />
+                            ))}
+                            {/* Glossy Black OLED Glass Panel */}
+                            <rect x="10" y="26" width={pcbW - 20} height="86" rx="4" fill="#07080c" stroke="#27272a" strokeWidth="1.5" />
+                            <rect x="10" y="26" width={pcbW - 20} height="86" rx="4" fill={`url(#oled-glass-${id})`} />
+                            <text x={pcbW / 2} y="122" fill="#93c5fd" fontSize="5.2" fontFamily="monospace" fontWeight="800" textAnchor="middle">0.96&quot; OLED 128x64</text>
+                        </svg>
+
+                        {/* 128x64 Live Pixel/Graphics SVG Screen */}
+                        <svg
+                            viewBox="0 0 128 64"
+                            style={{
+                                position: "absolute",
+                                left: 16,
+                                top: 32,
+                                width: 144,
+                                height: 72,
+                                background: isPowered ? (isInverted ? "#38bdf8" : "#050507") : "#07090e",
+                                borderRadius: 2,
+                                boxShadow: isPowered ? "inset 0 0 10px rgba(56, 189, 248, 0.25)" : "none",
+                                pointerEvents: "none"
+                            }}
+                        >
+                            {isPowered && drawCmds.length === 0 && (
+                                <text x="64" y="34" fill="#38bdf8" fontSize="7" fontFamily="monospace" fontWeight="bold" textAnchor="middle" opacity="0.45">
+                                    SSD1306 READY
+                                </text>
+                            )}
+                            {isPowered && drawCmds.map((cmd, idx) => {
+                                if (cmd.op === "pixel") {
+                                    return <rect key={idx} x={cmd.x} y={cmd.y} width="1.2" height="1.2" fill={getColor(cmd.y, cmd.c)} />;
+                                }
+                                if (cmd.op === "line") {
+                                    return <line key={idx} x1={cmd.x0} y1={cmd.y0} x2={cmd.x1} y2={cmd.y1} stroke={getColor(cmd.y0, cmd.c)} strokeWidth="1" />;
+                                }
+                                if (cmd.op === "rect") {
+                                    return <rect key={idx} x={cmd.x} y={cmd.y} width={cmd.w} height={cmd.h} rx={cmd.r || 0} fill="none" stroke={getColor(cmd.y, cmd.c)} strokeWidth="1" />;
+                                }
+                                if (cmd.op === "fillRect") {
+                                    return <rect key={idx} x={cmd.x} y={cmd.y} width={cmd.w} height={cmd.h} rx={cmd.r || 0} fill={getColor(cmd.y, cmd.c)} />;
+                                }
+                                if (cmd.op === "circle") {
+                                    return <circle key={idx} cx={cmd.x} cy={cmd.y} r={cmd.r} fill="none" stroke={getColor(cmd.y, cmd.c)} strokeWidth="1" />;
+                                }
+                                if (cmd.op === "fillCircle") {
+                                    return <circle key={idx} cx={cmd.x} cy={cmd.y} r={cmd.r} fill={getColor(cmd.y, cmd.c)} />;
+                                }
+                                if (cmd.op === "text") {
+                                    const fSize = Math.max(6, (Number(cmd.size) || 1) * 7.5);
+                                    return (
+                                        <text
+                                            key={idx}
+                                            x={cmd.x}
+                                            y={Number(cmd.y) + fSize * 0.82}
+                                            fill={getColor(cmd.y, cmd.c)}
+                                            fontSize={fSize}
+                                            fontFamily="monospace"
+                                            fontWeight="bold"
+                                        >
+                                            {cmd.text}
+                                        </text>
+                                    );
+                                }
+                                return null;
+                            })}
+                        </svg>
+
+                        {/* Interactive 4-Pin I2C Terminals */}
+                        {OLED_PINS.map((pin, idx) => (
+                            <React.Fragment key={pin.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === `oled_${pin.id}` ? "targeted" : ""}`}
+                                    style={{ left: pin.x, top: 8, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(`oled_${pin.id}`)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, `oled_${pin.id}`, pin.x, 8)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, pin.x, 8)}
+                                    onClick={(e) => handleTerminalPress(e, `oled_${pin.id}`, pin.x, 8)}
+                                    onDoubleClick={(e) => handleTerminalAction(e, pin.x, 8)}
+                                />
+                                {hoveredTerminal === `oled_${pin.id}` && (
+                                    <div
+                                        className="terminal-hover-tooltip"
+                                        style={{
+                                            left: pin.x,
+                                            top: 8,
+                                            transform: `translate(-50%, -100%) translateY(-6px) rotate(${-(rotation || 0)}deg)`,
+                                            zIndex: 60
+                                        }}
+                                    >
+                                        Pin {idx + 1}: {pin.name} ({pin.desc})
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* BRUSHLESS DRONE MOTOR (2205 2300KV BLDC) */}
+            {type === "motor-bldc" && (() => {
+                const isSpinning = Boolean(isSimulating && (simState?.isSpinning || simState?.isPowered || (component?.rpm && component.rpm > 0)));
+                const rpm = isSpinning ? (simState?.rpm || component?.rpm || 18400) : 0;
+                const thrustG = isSpinning ? Math.round((rpm / 22000) * 850) : 0;
+                const pins = [
+                    { id: "phase_u", name: "Phase U (A)", x: 16, y: 96, color: "#ef4444" },
+                    { id: "phase_v", name: "Phase V (B)", x: 48, y: 96, color: "#eab308" },
+                    { id: "phase_w", name: "Phase W (C)", x: 80, y: 96, color: "#3b82f6" }
+                ];
+                return (
+                    <div style={{ width: 96, height: 96, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 96 96" width="96" height="96" style={{ display: "block", filter: "drop-shadow(0 8px 20px rgba(0,0,0,0.65))", overflow: "visible" }}>
+                            <defs>
+                                <radialGradient id={`bldc-bell-${id}`} cx="38%" cy="35%" r="65%">
+                                    <stop offset="0%" stopColor="#ef4444" />
+                                    <stop offset="55%" stopColor="#991b1b" />
+                                    <stop offset="100%" stopColor="#450a0a" />
+                                </radialGradient>
+                                {/* Blade gradient: dark root -> slate mid -> cyan tip */}
+                                <linearGradient id={`bldc-prop-${id}`} x1="0" y1="0" x2="1" y2="0">
+                                    <stop offset="0%" stopColor="#0f172a" />
+                                    <stop offset="40%" stopColor="#1e3a5f" />
+                                    <stop offset="75%" stopColor="#0369a1" />
+                                    <stop offset="100%" stopColor="#38bdf8" />
+                                </linearGradient>
+                                <linearGradient id={`bldc-prop2-${id}`} x1="1" y1="0" x2="0" y2="0">
+                                    <stop offset="0%" stopColor="#0f172a" />
+                                    <stop offset="40%" stopColor="#1e3a5f" />
+                                    <stop offset="75%" stopColor="#0369a1" />
+                                    <stop offset="100%" stopColor="#38bdf8" />
+                                </linearGradient>
+                                <radialGradient id={`bldc-hub-${id}`} cx="45%" cy="38%" r="60%">
+                                    <stop offset="0%" stopColor="#e2e8f0" />
+                                    <stop offset="100%" stopColor="#475569" />
+                                </radialGradient>
+                            </defs>
+
+                            {/* 3 Braided Phase Wire Leads aligned to (16,96), (48,96), (80,96) */}
+                            {pins.map(p => (
+                                <g key={p.id}>
+                                    <line x1={p.x} y1="74" x2={p.x} y2="96" stroke={p.color} strokeWidth="3.2" strokeLinecap="round" />
+                                    <rect x={p.x - 2.5} y="73" width="5" height="6" rx="1" fill="#09090b" />
+                                </g>
+                            ))}
+
+                            {/* Machined Aluminum Stator Base */}
+                            <circle cx="48" cy="44" r="33" fill="#18181b" stroke="#64748b" strokeWidth="1.8" />
+                            {/* Copper Stator Windings Visible Through Cooling Slots */}
+                            <circle cx="48" cy="44" r="24" fill="#92400e" stroke="#f59e0b" strokeWidth="2.5" strokeDasharray="3.5 2.5" />
+                            {/* Anodized CNC Red Outrunner Bell */}
+                            <circle cx="48" cy="44" r="29" fill={`url(#bldc-bell-${id})`} fillOpacity="0.9" stroke="#fca5a5" strokeWidth="0.9" />
+                            {/* Cooling Vents */}
+                            {[0, 60, 120, 180, 240, 300].map(deg => (
+                                <ellipse key={deg} cx="48" cy="24" rx="4" ry="2.2" fill="#09090b" transform={`rotate(${deg}, 48, 44)`} />
+                            ))}
+
+                            {/* Spinning Full-Scale 5045 Drone Propeller (extends realistically beyond motor bell) */}
+                            {isSpinning && rpm > 8000 && (
+                                <circle cx="48" cy="44" r="64"
+                                    fill={`rgba(56,189,248,${Math.min(0.14, rpm / 240000)})`}
+                                />
+                            )}
+                            {isSpinning && (
+                                <circle cx="48" cy="44" r="66" fill="none" stroke="#38bdf8" strokeWidth="1.1" strokeOpacity="0.35">
+                                    <animate attributeName="stroke-opacity" values="0.12;0.48;0.12" dur="0.55s" repeatCount="indefinite" />
+                                </circle>
+                            )}
+
+                            <g style={{ transformOrigin: "48px 44px", transformBox: "view-box", animation: isSpinning ? "bldcPropSpin 0.08s linear infinite" : "none" }}>
+                                {/* Blade 1 — Left */}
+                                <path
+                                    d="M 48 44 C 32 37, 2 30, -20 36 C -20 41, -14 47, -2 49 C 16 51, 34 48, 48 44 Z"
+                                    fill={`url(#bldc-prop-${id})`} stroke="#38bdf8" strokeWidth="0.7" opacity="0.95"
+                                />
+                                {/* Blade 2 — Right */}
+                                <path
+                                    d="M 48 44 C 64 51, 94 58, 116 52 C 116 47, 110 41, 98 39 C 80 37, 62 40, 48 44 Z"
+                                    fill={`url(#bldc-prop2-${id})`} stroke="#38bdf8" strokeWidth="0.7" opacity="0.95"
+                                />
+                                {/* Blade 3 — Up */}
+                                <path
+                                    d="M 48 44 C 41 28, 34 -2, 40 -24 C 45 -24, 51 -18, 53 -6 C 55 12, 52 30, 48 44 Z"
+                                    fill={`url(#bldc-prop-${id})`} stroke="#38bdf8" strokeWidth="0.7" opacity="0.95"
+                                />
+                                {/* Blade 4 — Down */}
+                                <path
+                                    d="M 48 44 C 55 60, 62 90, 56 112 C 51 112, 45 106, 43 94 C 41 76, 44 58, 48 44 Z"
+                                    fill={`url(#bldc-prop2-${id})`} stroke="#38bdf8" strokeWidth="0.7" opacity="0.95"
+                                />
+                                {/* CNC Prop adapter hub */}
+                                <circle cx="48" cy="44" r="8.5" fill={`url(#bldc-hub-${id})`} stroke="#334155" strokeWidth="1.3" />
+                                {/* Centre lock nut */}
+                                <polygon points="48,38.5 52.5,41 52.5,47 48,49.5 43.5,47 43.5,41" fill="#94a3b8" stroke="#1e293b" strokeWidth="0.9" />
+                                <circle cx="48" cy="44" r="2.2" fill="#0f172a" />
+                            </g>
+
+                            <text x="48" y="85" fill="#facc15" fontSize="5.8" fontFamily="monospace" fontWeight="900" textAnchor="middle">2205 2300KV</text>
+                        </svg>
+                        {isSimulating && (
+                            <div style={{ position: "absolute", top: -22, left: "50%", transform: "translateX(-50%)", background: "rgba(15,23,42,0.92)", border: "1px solid #38bdf8", borderRadius: 4, padding: "1px 7px", fontSize: 8.5, fontFamily: "monospace", color: "#38bdf8", whiteSpace: "nowrap", fontWeight: 700, zIndex: 40 }}>
+                                {rpm.toLocaleString()} RPM • {thrustG}g
+                            </div>
+                        )}
+                        {pins.map((p) => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* 30A BLDC ESC (DRONE SPEED CONTROLLER) */}
+            {type === "esc-30a" && (() => {
+                const isPowered = Boolean(isSimulating && simState?.isPowered);
+                const pins = [
+                    { id: "bat_pos", name: "Battery + (11.1V)", x: 0, y: 16 },
+                    { id: "bat_gnd", name: "Battery - (GND)", x: 0, y: 32 },
+                    { id: "pwm_sig", name: "PWM Throttle Signal", x: 0, y: 48 },
+                    { id: "out_u", name: "Motor Phase U", x: 128, y: 16 },
+                    { id: "out_v", name: "Motor Phase V", x: 128, y: 32 },
+                    { id: "out_w", name: "Motor Phase W", x: 128, y: 48 }
+                ];
+                return (
+                    <div style={{ width: 128, height: 64, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 128 64" width="128" height="64" style={{ display: "block", filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.6))" }}>
+                            <defs>
+                                <linearGradient id={`esc-wrap-${id}`} x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor="#27272a" />
+                                    <stop offset="30%" stopColor="#09090b" />
+                                    <stop offset="100%" stopColor="#18181b" />
+                                </linearGradient>
+                            </defs>
+                            {/* Silicone Battery Leads + Twisted PWM Servo Cable */}
+                            <line x1="0" y1="16" x2="20" y2="16" stroke="#ef4444" strokeWidth="4" />
+                            <line x1="0" y1="32" x2="20" y2="32" stroke="#3f3f46" strokeWidth="4" />
+                            <line x1="0" y1="48" x2="20" y2="48" stroke="#f97316" strokeWidth="2.5" />
+                            {/* 3-Phase Solder-Tinned Motor Leads */}
+                            <line x1="108" y1="16" x2="128" y2="16" stroke="#ef4444" strokeWidth="3" />
+                            <line x1="108" y1="32" x2="128" y2="32" stroke="#eab308" strokeWidth="3" />
+                            <line x1="108" y1="48" x2="128" y2="48" stroke="#3b82f6" strokeWidth="3" />
+                            {/* Electrolytic Filter Capacitor Peeking on Left */}
+                            <rect x="13" y="19" width="9" height="10" rx="2" fill="#0f172a" stroke="#64748b" strokeWidth="0.8" />
+                            {/* Glossy Heat-Shrink Body with Shrink Collar Ridges */}
+                            <rect x="18" y="6" width="92" height="52" rx="4" fill={`url(#esc-wrap-${id})`} stroke="#dc2626" strokeWidth="1.5" />
+                            <rect x="24" y="11" width="80" height="42" rx="2.5" fill="#111827" stroke="#374151" strokeWidth="0.7" />
+                            {/* Aluminum Heatsink Plate Inside Shrink Wrap */}
+                            <rect x="28" y="13" width="72" height="6" rx="1" fill="#475569" opacity="0.45" />
+                            <text x="64" y="30" fill="#f8fafc" fontSize="9.5" fontFamily="monospace" fontWeight="900" textAnchor="middle">30A ESC</text>
+                            <text x="64" y="40" fill="#facc15" fontSize="5.8" fontFamily="monospace" fontWeight="700" textAnchor="middle">BLHeli_S • 2-4S BEC</text>
+                            <text x="64" y="49" fill="#94a3b8" fontSize="4.8" fontFamily="monospace" textAnchor="middle">OPTO / 5V 3A</text>
+                            <circle cx="96" cy="18" r="2.5" fill={isPowered ? "#22c55e" : "#450a0a"} />
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, -100%) translateY(-6px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* NEMA 17 STEPPER MOTOR */}
+            {type === "motor-stepper" && (() => {
+                const angle = component?.stepAngle || 0;
+                const pins = [
+                    { id: "coil_1a", name: "Coil A+ (1A)", x: 16, y: 96, color: "#ef4444" },
+                    { id: "coil_1b", name: "Coil A- (1B)", x: 32, y: 96, color: "#3b82f6" },
+                    { id: "coil_2a", name: "Coil B+ (2A)", x: 64, y: 96, color: "#22c55e" },
+                    { id: "coil_2b", name: "Coil B- (2B)", x: 80, y: 96, color: "#eab308" }
+                ];
+                return (
+                    <div style={{ width: 96, height: 96, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 96 96" width="96" height="96" style={{ display: "block", filter: "drop-shadow(0 8px 16px rgba(0,0,0,0.6))" }}>
+                            <defs>
+                                <linearGradient id={`nema-alu-${id}`} x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stopColor="#e2e8f0" />
+                                    <stop offset="50%" stopColor="#94a3b8" />
+                                    <stop offset="100%" stopColor="#64748b" />
+                                </linearGradient>
+                            </defs>
+                            {/* 4-Pin JST-PH Connector Housing + Colored Leads */}
+                            <rect x="12" y="75" width="72" height="7" rx="1.5" fill="#f1f5f9" stroke="#94a3b8" strokeWidth="0.8" />
+                            {pins.map(p => (
+                                <line key={p.id} x1={p.x} y1="81" x2={p.x} y2="96" stroke={p.color} strokeWidth="2.6" strokeLinecap="round" />
+                            ))}
+                            {/* Brushed Aluminum End-Bell + Black Laminated Core */}
+                            <rect x="10" y="4" width="76" height="74" rx="8" fill={`url(#nema-alu-${id})`} stroke="#475569" strokeWidth="1.5" />
+                            <rect x="14" y="8" width="68" height="66" rx="5" fill="#18181b" stroke="#334155" strokeWidth="1.2" />
+                            {/* 4 Chamfered M3 Mounting Holes */}
+                            {[[20, 14], [76, 14], [20, 68], [76, 68]].map(([mx, my], i) => (
+                                <g key={i}>
+                                    <circle cx={mx} cy={my} r="4.2" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                    <circle cx={mx} cy={my} r="2.1" fill="#09090b" />
+                                </g>
+                            ))}
+                            {/* Machined Stepped Aluminum Boss */}
+                            <circle cx="48" cy="41" r="24" fill={`url(#nema-alu-${id})`} stroke="#475569" strokeWidth="1.4" />
+                            <circle cx="48" cy="41" r="18" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.8" />
+                            {/* 5mm Stainless Steel D-Shaft */}
+                            <g transform={`rotate(${angle}, 48, 41)`}>
+                                <circle cx="48" cy="41" r="7.5" fill="#e2e8f0" stroke="#334155" strokeWidth="1.2" />
+                                <rect x="43" y="34" width="10" height="4" fill="#94a3b8" />
+                                <line x1="48" y1="41" x2="48" y2="23" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" />
+                            </g>
+                            <text x="48" y="90" fill="#cbd5e1" fontSize="5.8" fontFamily="monospace" fontWeight="900" textAnchor="middle">NEMA 17</text>
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* A4988 STEPPER MOTOR DRIVER */}
+            {type === "driver-a4988" && (() => {
+                const pins = [
+                    { id: "dir", name: "DIR", x: 8, y: 16 },
+                    { id: "step", name: "STEP", x: 8, y: 32 },
+                    { id: "vdd", name: "VDD (5V)", x: 8, y: 48 },
+                    { id: "gnd", name: "GND", x: 8, y: 64 },
+                    { id: "vmot", name: "VMOT (12V)", x: 88, y: 16 },
+                    { id: "1a", name: "1A", x: 88, y: 32 },
+                    { id: "1b", name: "1B", x: 88, y: 48 },
+                    { id: "2a", name: "2A", x: 88, y: 64 }
+                ];
+                return (
+                    <div style={{ width: 96, height: 80, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 96 80" width="96" height="80" style={{ display: "block", filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.6))" }}>
+                            <defs>
+                                <linearGradient id={`a4988-hs-${id}`} x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stopColor="#e2e8f0" />
+                                    <stop offset="50%" stopColor="#cbd5e1" />
+                                    <stop offset="100%" stopColor="#94a3b8" />
+                                </linearGradient>
+                            </defs>
+                            {/* Crimson StepStick PCB */}
+                            <rect x="4" y="4" width="88" height="72" rx="4" fill="#b91c1c" stroke="#7f1d1d" strokeWidth="1.8" />
+                            {/* Anodized Finned Aluminum Heatsink */}
+                            <rect x="28" y="18" width="40" height="38" rx="2" fill={`url(#a4988-hs-${id})`} stroke="#475569" strokeWidth="1.2" />
+                            {[33, 38, 43, 48, 53, 58, 63].map(lx => (
+                                <line key={lx} x1={lx} y1="18" x2={lx} y2="56" stroke="#475569" strokeWidth="1.6" />
+                            ))}
+                            {/* VREF Brass Trimpot & SMD Caps */}
+                            <circle cx="48" cy="11" r="4" fill="#cbd5e1" stroke="#475569" strokeWidth="0.7" />
+                            <line x1="45.5" y1="11" x2="50.5" y2="11" stroke="#334155" strokeWidth="1" />
+                            <rect x="28" y="8" width="6" height="3" rx="0.5" fill="#d97706" />
+                            <rect x="62" y="8" width="6" height="3" rx="0.5" fill="#d97706" />
+                            <text x="48" y="69" fill="#ffffff" fontSize="6.5" fontFamily="monospace" fontWeight="900" textAnchor="middle">A4988</text>
+                            {pins.map(p => (
+                                <g key={p.id}>
+                                    <circle cx={p.x} cy={p.y} r="3.4" fill="#ca8a04" stroke="#fde047" strokeWidth="0.6" />
+                                    <circle cx={p.x} cy={p.y} r="1.4" fill="#0f172a" />
+                                    <text x={p.x < 48 ? p.x + 6 : p.x - 6} y={p.y + 2} fill="#fecaca" fontSize="4.2" fontFamily="monospace" fontWeight="bold" textAnchor={p.x < 48 ? "start" : "end"}>{p.name.split(" ")[0]}</text>
+                                </g>
+                            ))}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, -100%) translateY(-6px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* 3S 11.1V LIPO BATTERY PACK */}
+            {type === "battery-lipo" && (() => {
+                const isActive = Boolean(isSimulating && (simState?.isPowered || simState?.isDischarging || simState?.voltage > 0));
+                const voltage = component?.voltage || 11.1;
+                const pins = [
+                    { id: "pos", name: `+${voltage.toFixed(1)}V (XT60 +)`, x: 112, y: 16 },
+                    { id: "neg", name: "GND (XT60 -)", x: 112, y: 48 }
+                ];
+                return (
+                    <div style={{ width: 112, height: 64, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 112 64" width="112" height="64" className={isActive ? "lipo-active-anim" : ""} style={{ display: "block", filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.6))" }}>
+                            <defs>
+                                <linearGradient id={`lipo-wrap-${id}`} x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor="#facc15" />
+                                    <stop offset="50%" stopColor="#eab308" />
+                                    <stop offset="100%" stopColor="#a16207" />
+                                </linearGradient>
+                                <linearGradient id={`lipo-flow-${id}`} x1="0" y1="0" x2="1" y2="0">
+                                    <stop offset="0%"   stopColor="rgba(255,255,255,0)" />
+                                    <stop offset="50%"  stopColor="rgba(255,255,220,0.65)" />
+                                    <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+                                </linearGradient>
+                                <clipPath id={`lipo-clip-${id}`}>
+                                    <rect x="10" y="12" width="76" height="40" rx="3" />
+                                </clipPath>
+                            </defs>
+                            {/* XT60 Power Leads & Yellow XT60 Plug */}
+                            <line x1="92" y1="16" x2="112" y2="16" stroke={isActive ? "#f87171" : "#ef4444"} strokeWidth="4.2" strokeLinecap="round" />
+                            <line x1="92" y1="48" x2="112" y2="48" stroke="#3f3f46" strokeWidth="4.2" strokeLinecap="round" />
+                            {/* 4-Pin JST-XH Balance Connector */}
+                            <rect x="88" y="25" width="8" height="14" rx="1" fill="#f8fafc" stroke="#94a3b8" strokeWidth="0.7" />
+                            <line x1="88" y1="28" x2="80" y2="28" stroke="#ef4444" strokeWidth="1" />
+                            <line x1="88" y1="31" x2="80" y2="31" stroke="#3b82f6" strokeWidth="1" />
+                            <line x1="88" y1="34" x2="80" y2="34" stroke="#eab308" strokeWidth="1" />
+                            <line x1="88" y1="37" x2="80" y2="37" stroke="#475569" strokeWidth="1" />
+                            {/* Yellow Kapton-Wrapped 3S LiPo Pack */}
+                            <rect x="4" y="6" width="88" height="52" rx="5" fill={`url(#lipo-wrap-${id})`} stroke={isActive ? "#fde047" : "#ca8a04"} strokeWidth={isActive ? "2.2" : "1.8"} />
+                            <rect x="10" y="12" width="76" height="40" rx="3" fill="#09090b" stroke="#27272a" strokeWidth="0.8" />
+                            {/* Animated charge-flow stripe */}
+                            {isActive && (
+                                <rect className="lipo-charge-stripe" x="10" y="12" width="76" height="40" rx="3" fill={`url(#lipo-flow-${id})`} clipPath={`url(#lipo-clip-${id})`} />
+                            )}
+                            <text x="48" y="26" fill={isActive ? "#fde047" : "#facc15"} fontSize="8" fontFamily="monospace" fontWeight="900" textAnchor="middle">3S {voltage.toFixed(1)}V LiPo</text>
+                            <text x="48" y="36" fill="#e2e8f0" fontSize="5.8" fontFamily="monospace" fontWeight="700" textAnchor="middle">2200mAh • 45C</text>
+                            <text x="48" y="45" fill="#94a3b8" fontSize="4.8" fontFamily="monospace" textAnchor="middle">24.4Wh HIGH DISCHARGE</text>
+                            {/* Active indicator LED */}
+                            <circle cx="17" cy="17" r="2.2" fill={isActive ? "#4ade80" : "#14532d"} stroke={isActive ? "#86efac" : "#052e16"} strokeWidth="0.5">
+                                {isActive && <animate attributeName="opacity" values="1;0.4;1" dur="1.1s" repeatCount="indefinite" />}
+                            </circle>
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, -100%) translateY(-6px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* MPU-6050 6-AXIS GYRO + ACCELEROMETER */}
+            {type === "sensor-mpu6050" && (() => {
+                const pitch = component?.pitch != null ? component.pitch : 0;
+                const roll = component?.roll != null ? component.roll : 0;
+                const isActive = Boolean(isSimulating && (simState?.isPowered || simState?.isActive));
+                const pins = [
+                    { id: "vcc", name: "VCC (3.3V/5V)", x: 16, y: 8 },
+                    { id: "gnd", name: "GND", x: 32, y: 8 },
+                    { id: "scl", name: "SCL (I2C)", x: 48, y: 8 },
+                    { id: "sda", name: "SDA (I2C)", x: 64, y: 8 }
+                ];
+                // Rotate the axis indicator with live pitch/roll
+                const axisRot = `rotate(${roll * 0.3}, 19, 23)`;
+                return (
+                    <div style={{ width: 96, height: 64, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 96 64" width="96" height="64" className={isActive ? "mpu-active-glow" : ""} style={{ display: "block", filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.6))" }}>
+                            <defs>
+                                <linearGradient id={`mpu-pcb-${id}`} x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stopColor="#2563eb" />
+                                    <stop offset="100%" stopColor="#1e3a8a" />
+                                </linearGradient>
+                            </defs>
+                            <rect x="2" y="2" width="92" height="60" rx="4" fill={`url(#mpu-pcb-${id})`} stroke={isActive ? "#38bdf8" : "#1d4ed8"} strokeWidth="1.8" />
+                            {/* Corner Mounting Holes */}
+                            <circle cx="9" cy="54" r="4" fill="#ca8a04" stroke="#fde047" strokeWidth="0.6" />
+                            <circle cx="9" cy="54" r="2.1" fill="#0f172a" />
+                            <circle cx="87" cy="54" r="4" fill="#ca8a04" stroke="#fde047" strokeWidth="0.6" />
+                            <circle cx="87" cy="54" r="2.1" fill="#0f172a" />
+                            {/* QFN-24 InvenSense MPU-6050 Chip */}
+                            <rect x="38" y="27" width="20" height="20" rx="1.5" fill="#09090b" stroke={isActive ? "#38bdf8" : "#475569"} strokeWidth="1">
+                                {isActive && <animate attributeName="stroke-opacity" values="0.5;1;0.5" dur="1.6s" repeatCount="indefinite" />}
+                            </rect>
+                            <circle cx="41" cy="30" r="1.2" fill="#94a3b8" />
+                            <text x="48" y="38.5" fill="#e2e8f0" fontSize="4.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">MPU6050</text>
+                            {/* 3.3V Regulator + Pullup Resistors + PWR LED */}
+                            <rect x="14" y="30" width="10" height="7" rx="1" fill="#18181b" stroke="#3f3f46" strokeWidth="0.5" />
+                            <rect x="66" y="30" width="7" height="4" rx="0.5" fill="#18181b" />
+                            <rect x="66" y="37" width="7" height="4" rx="0.5" fill="#18181b" />
+                            <circle cx="82" cy="24" r="2.2" fill={isActive ? "#22c55e" : "#14532d"} stroke="#86efac" strokeWidth="0.4">
+                                {isActive && <animate attributeName="opacity" values="1;0.3;1" dur="1.0s" repeatCount="indefinite" />}
+                            </circle>
+                            {/* Live 3D Axis Arrows animating with pitch/roll */}
+                            <g transform={axisRot}>
+                                {/* X Axis */}
+                                <path className="mpu-axis-arrow" d="M 10 23 L 23 23 M 21 21 L 23 23 L 21 25" stroke="#ef4444" strokeWidth="1.2" fill="none" />
+                                <text x="26" y="25" fill="#fca5a5" fontSize="4.5" fontWeight="bold">X</text>
+                                {/* Y Axis */}
+                                <path className="mpu-axis-arrow-y" d="M 10 23 L 10 13 M 8 15 L 10 13 L 12 15" stroke="#4ade80" strokeWidth="1.2" fill="none" />
+                                <text x="6" y="12" fill="#86efac" fontSize="4.5" fontWeight="bold">Y</text>
+                                {/* Z Axis (perspective diagonal) */}
+                                <path className="mpu-axis-arrow-z" d="M 10 23 L 5 28 M 6 26 L 5 28 L 7 28" stroke="#38bdf8" strokeWidth="1.0" fill="none" strokeDasharray="1.5 1" />
+                                <text x="2" y="34" fill="#7dd3fc" fontSize="4" fontWeight="bold">Z</text>
+                            </g>
+                            {/* Silkscreen Labels */}
+                            <text x="48" y="57" fill="#bfdbfe" fontSize="5.2" fontFamily="monospace" fontWeight="800" textAnchor="middle">GY-521 • P:{pitch}° R:{roll}°</text>
+                            {pins.map(p => (
+                                <g key={p.id}>
+                                    <circle cx={p.x} cy={p.y} r="3.4" fill="#ca8a04" stroke="#fde047" strokeWidth="0.6" />
+                                    <circle cx={p.x} cy={p.y} r="1.4" fill="#0f172a" />
+                                    <text x={p.x} y="19" fill="#ffffff" fontSize="4.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{p.name.split(" ")[0]}</text>
+                                </g>
+                            ))}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, -100%) translateY(-6px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
                     </div>
                 );
             })()}

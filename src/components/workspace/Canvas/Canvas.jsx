@@ -1641,7 +1641,7 @@ function Canvas({
                                     comp.type?.startsWith("capacitor") ? simulationResult?.capacitorStates?.[comp.id] :
                                     comp.type === "buzzer" ? simulationResult?.buzzerStates?.[comp.id] :
                                     (comp.type === "motor-dc" || comp.type === "motor-geared" || comp.type === "motor-bo") ? simulationResult?.motorStates?.[comp.id] :
-                                    comp.type?.startsWith("lcd") ? simulationResult?.lcdStates?.[comp.id] :
+                                    (comp.type?.startsWith("lcd") || comp.type?.startsWith("oled")) ? simulationResult?.lcdStates?.[comp.id] :
                                     (comp.type === "sensor-pir" || comp.type === "sensor-ultrasonic") ? simulationResult?.sensorStates?.[comp.id] :
                                     (comp.type?.startsWith("ic-") || comp.type === "module-l298n" || comp.type === "shield-l293d") ? simulationResult?.icStates?.[comp.id] :
                                     comp.type === "servo-sg90" ? simulationResult?.servoStates?.[comp.id] :

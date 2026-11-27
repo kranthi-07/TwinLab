@@ -4,9 +4,9 @@
 
 .iot-dashboard-dock {
     position: absolute;
-    top: 68px;
+    top: 14px;
     right: 20px;
-    bottom: 24px;
+    bottom: 14px;
     width: 460px;
     max-width: calc(100vw - 32px);
     background: rgba(9, 13, 22, 0.96);
@@ -365,6 +365,8 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+    flex: 1;
+    min-height: 140px;
 }
 
 .mqtt-term-header {
@@ -390,7 +392,9 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
-    max-height: 110px;
+    min-height: 110px;
+    max-height: 240px;
+    flex: 1;
     overflow-y: auto;
 }
 
@@ -415,6 +419,89 @@
 
 .log-val {
     color: #f1f5f9;
+}
+
+.widget-topic-input {
+    width: 100%;
+    max-width: 150px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid #38bdf8;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 10px;
+    color: #f8fafc;
+    outline: none;
+}
+
+.mqtt-mini-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.mqtt-mini-btn:hover {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #38bdf8;
+}
+
+.mqtt-publish-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 0 4px;
+}
+
+.mqtt-pub-input {
+    flex: 1;
+    min-width: 0;
+    height: 26px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 0 8px;
+    font-size: 10.5px;
+    color: #e2e8f0;
+    outline: none;
+}
+
+.mqtt-pub-input:focus {
+    border-color: #38bdf8;
+}
+
+.mqtt-pub-val {
+    flex: 0 0 72px;
+}
+
+.mqtt-pub-send-btn {
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    background: rgba(16, 185, 129, 0.18);
+    color: #34d399;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.mqtt-pub-send-btn:hover {
+    background: rgba(16, 185, 129, 0.3);
+    color: #6ee7b7;
 }
 
 /* 4. Virtual Browser Window */

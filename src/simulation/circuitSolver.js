@@ -10,7 +10,14 @@ import {
     RPI_PICO_PINS,
     ESP8266_NODEMCU_PINS,
     STM32_NUCLEO_PINS,
-    TEENSY41_PINS
+    TEENSY41_PINS,
+    STM32_BLUEPILL_PINS,
+    ATTINY85_PINS,
+    NXP_LPC1768_PINS,
+    TI_TIVA_C_PINS,
+    TI_MSP430_PINS,
+    PIC18F4550_PINS,
+    NORDIC_NRF52840_PINS
 } from "../components/workspace/components/mcuPins.js";
 import { getComponentTerminalPoints } from "../utils/componentGeometry.js";
 
@@ -118,7 +125,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
     };
 
     const breadboards = components.filter(c => c.type?.startsWith("breadboard"));
-    const isBattery = (c) => ["battery-9v", "battery-aa", "battery-aaa", "battery-coin"].includes(c.type);
+    const isBattery = (c) => ["battery-9v", "battery-aa", "battery-aaa", "battery-coin", "battery-lipo"].includes(c.type);
     const batteries = components.filter(isBattery);
     const arduinoBoards = components.filter(c => ["arduino-uno", "arduino-mega", "arduino-nano"].includes(c.type));
     const esp32Boards = components.filter(c => c.type === "esp32-devkit" || c.type === "esp32" || c.type === "esp32-s3");
@@ -126,6 +133,18 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
     const esp8266Boards = components.filter(c => c.type === "esp8266-nodemcu" || c.type === "esp8266");
     const stm32Boards = components.filter(c => c.type === "stm32-nucleo" || c.type === "stm32-f401re" || c.type?.includes("nucleo"));
     const teensyBoards = components.filter(c => c.type === "teensy-41" || c.type === "teensy41" || c.type?.includes("teensy"));
+    const CUSTOM_BOARD_PIN_MAP = {
+        "nxp-lpc1768": [...NXP_LPC1768_PINS.topRow, ...NXP_LPC1768_PINS.botRow],
+        "ti-tiva-c": [...TI_TIVA_C_PINS.leftCol, ...TI_TIVA_C_PINS.rightCol],
+        "ti-msp430": [...TI_MSP430_PINS.topRow, ...TI_MSP430_PINS.botRow],
+        "pic18f4550": [...PIC18F4550_PINS.topRow, ...PIC18F4550_PINS.botRow],
+        "nordic-nrf52840": [...NORDIC_NRF52840_PINS.topRow, ...NORDIC_NRF52840_PINS.botRow],
+        "stm32-blue-pill": [...STM32_BLUEPILL_PINS.leftCol, ...STM32_BLUEPILL_PINS.rightCol],
+        "stm32-bluepill": [...STM32_BLUEPILL_PINS.leftCol, ...STM32_BLUEPILL_PINS.rightCol],
+        "stm32-black-pill": [...STM32_BLUEPILL_PINS.leftCol, ...STM32_BLUEPILL_PINS.rightCol],
+        "attiny85": [...ATTINY85_PINS.leftCol, ...ATTINY85_PINS.rightCol]
+    };
+    const customMcuBoards = components.filter(c => Boolean(CUSTOM_BOARD_PIN_MAP[c.type]));
 
     // Function to get the electrical node for a physical point
     const getElectricalNode = (x, y) => {
@@ -390,14 +409,17 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                 } else if (pin.is3V3 || pin.name === "3V" || pin.name === "3V3") {
                     pinId = `POWER_SOURCE_POS_esp8266_3V3_${b.id}`;
                 } else if (pin.isD4 || pin.pinNum === 2) {
-                    const isD4High = mcuStates?.[b.id]?.d4High ?? true;
+                    const drivenVal = mcuStates?.[b.id]?.pins?.["2"] ?? mcuStates?.[b.id]?.pins?.["D4"];
+                    const isDrivenHigh = drivenVal === 1;
+                    const isD4High = isDrivenHigh || (mcuStates?.[b.id]?.d4High ?? true);
                     pinId = isD4High ? `POWER_SOURCE_POS_esp8266_D4_${b.id}` : `POWER_SOURCE_GND_esp8266_${b.id}`;
                 } else if (pin.isGpio) {
                     const pinNum = String(pin.pinNum);
-                    const pinMode = mcuStates?.[b.id]?.modes?.[pinNum];
+                    const pinName = pin.name ? String(pin.name) : pinNum;
+                    const pinMode = mcuStates?.[b.id]?.modes?.[pinNum] || mcuStates?.[b.id]?.modes?.[pinName];
                     const isInput = pinMode === "INPUT" || pinMode === "INPUT_PULLUP";
-                    const isPinHigh = !isInput && (mcuStates?.[b.id]?.pins?.[pinNum] === 1);
-                    const isPinLow = !isInput && (mcuStates?.[b.id]?.pins?.[pinNum] === 0);
+                    const isPinHigh = !isInput && (mcuStates?.[b.id]?.pins?.[pinNum] === 1 || mcuStates?.[b.id]?.pins?.[pinName] === 1);
+                    const isPinLow = !isInput && (mcuStates?.[b.id]?.pins?.[pinNum] === 0 || mcuStates?.[b.id]?.pins?.[pinName] === 0);
                     if (isPinHigh) {
                         pinId = `POWER_SOURCE_POS_esp8266_${b.id}_${pinNum}`;
                     } else if (isPinLow) {
@@ -526,6 +548,56 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             }
         }
 
+        // 9. Check Custom Dev Boards (NXP LPC1768, TI Tiva C, TI MSP430, PIC18F4550, Nordic nRF52840, STM32 Blue/Black Pill, ATtiny85)
+        for (const b of customMcuBoards) {
+            const rot = ((b.rotation || 0) * Math.PI) / 180;
+            const cos = Math.cos(rot);
+            const sin = Math.sin(rot);
+            const allPins = CUSTOM_BOARD_PIN_MAP[b.type] || [];
+
+            let closestPin = null;
+            let minDist = 11;
+            for (const pin of allPins) {
+                const wx = b.x + pin.x * cos - pin.y * sin;
+                const wy = b.y + pin.x * sin + pin.y * cos;
+                const d = Math.hypot(x - wx, y - wy);
+                if (d <= minDist) {
+                    minDist = d;
+                    closestPin = pin;
+                }
+            }
+            if (closestPin) {
+                const pin = closestPin;
+                let pinId;
+                if (pin.isGnd) {
+                    pinId = `POWER_SOURCE_GND_custom_${b.id}`;
+                } else if (pin.is5V || pin.name === "5V" || pin.name === "VIN" || pin.name === "VDD") {
+                    pinId = `POWER_SOURCE_POS_custom_5V_${b.id}`;
+                } else if (pin.is3V3 || pin.name === "3V3" || pin.name === "3V" || pin.name === "VOUT") {
+                    pinId = `POWER_SOURCE_POS_custom_3V3_${b.id}`;
+                } else if (pin.isGpio) {
+                    const pinNum = String(pin.pinNum);
+                    const pinName = String(pin.name);
+                    const pinMode = mcuStates?.[b.id]?.modes?.[pinNum] || mcuStates?.[b.id]?.modes?.[pinName];
+                    const isInput = pinMode === "INPUT" || pinMode === "INPUT_PULLUP";
+                    const isPinHigh = !isInput && (mcuStates?.[b.id]?.pins?.[pinNum] === 1 || mcuStates?.[b.id]?.pins?.[pinName] === 1);
+                    const isPinLow = !isInput && (mcuStates?.[b.id]?.pins?.[pinNum] === 0 || mcuStates?.[b.id]?.pins?.[pinName] === 0);
+                    if (isPinHigh) {
+                        pinId = `POWER_SOURCE_POS_custom_${b.id}_${pinNum}`;
+                    } else if (isPinLow) {
+                        pinId = `POWER_SOURCE_GND_custom_${b.id}`;
+                    } else {
+                        pinId = `CUSTOM_PIN_${b.id}_${pinNum}`;
+                    }
+                } else {
+                    pinId = `CUSTOM_PIN_${b.id}_${pin.name}`;
+                }
+                const ptKey = `pt_${Math.round(x / 4) * 4}_${Math.round(y / 4) * 4}`;
+                dsu.union(ptKey, pinId);
+                return dsu.find(pinId);
+            }
+        }
+
         return pointToNode({ x, y });
     };
 
@@ -630,6 +702,11 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             posLocalY = 32;
             negLocalX = 16;
             negLocalY = 32;
+        } else if (c.type === "battery-lipo") {
+            posLocalX = 112;
+            posLocalY = 16;
+            negLocalX = 112;
+            negLocalY = 48;
         }
 
         const posWorldX = c.x + posLocalX * cos - posLocalY * sin;
@@ -664,6 +741,8 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         let v = 9.0;
         if (c.type === "battery-coin") {
             v = 3.0;
+        } else if (c.type === "battery-lipo") {
+            v = 11.1;
         } else if (c.type === "battery-aa" || c.type === "battery-aaa") {
             const cellCount = c.cells || (c.voltage === 1.5 ? 1 : c.voltage === 6 ? 4 : c.voltage === 4.5 ? 3 : 2);
             v = cellCount * 1.5;
@@ -1026,6 +1105,55 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                         posNode: pinPos,
                         gndNode,
                         voltage: 3.3
+                    });
+                }
+            }
+        }
+    });
+
+    // 2f. Add Custom Dev Boards (NXP, TI, PIC, Nordic, Blue/Black Pill, ATtiny85) Power Rails
+    customMcuBoards.forEach((b) => {
+        const gndNode = dsu.find(`POWER_SOURCE_GND_custom_${b.id}`);
+        const pos5V = dsu.find(`POWER_SOURCE_POS_custom_5V_${b.id}`);
+        const pos3V3 = dsu.find(`POWER_SOURCE_POS_custom_3V3_${b.id}`);
+        const is5VBoard = b.type === "pic18f4550" || b.type === "attiny85";
+
+        posNodes.push(pos5V, pos3V3);
+        gndNodes.push(gndNode);
+
+        powerSources.push({
+            id: `custom_5v_${b.id}`,
+            sourceType: b.type,
+            sourceId: b.id,
+            name: `${b.name || b.type} 5V`,
+            posNode: pos5V,
+            gndNode,
+            voltage: 5.0
+        });
+        powerSources.push({
+            id: `custom_3v3_${b.id}`,
+            sourceType: b.type,
+            sourceId: b.id,
+            name: `${b.name || b.type} 3.3V`,
+            posNode: pos3V3,
+            gndNode,
+            voltage: 3.3
+        });
+
+        if (mcuStates?.[b.id]?.pins) {
+            for (const pinNum in mcuStates[b.id].pins) {
+                const mode = mcuStates[b.id]?.modes?.[pinNum];
+                if (mode !== "INPUT" && mode !== "INPUT_PULLUP" && mcuStates[b.id].pins[pinNum] === 1) {
+                    const pinPos = dsu.find(`POWER_SOURCE_POS_custom_${b.id}_${pinNum}`);
+                    posNodes.push(pinPos);
+                    powerSources.push({
+                        id: `custom_pin_${pinNum}_${b.id}`,
+                        sourceType: b.type,
+                        sourceId: b.id,
+                        name: `${b.type} Pin ${pinNum}`,
+                        posNode: pinPos,
+                        gndNode,
+                        voltage: is5VBoard ? 5.0 : 3.3
                     });
                 }
             }
@@ -2986,6 +3114,43 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             }
         }
 
+        // 0.96" OLED Display (SSD1306 128x64 I2C): GND (64,8), VCC (80,8), SCL (96,8), SDA (112,8)
+        if (c.type?.startsWith("oled")) {
+            const pGnd = { x: Math.round(c.x + 64 * cos - 8 * sin), y: Math.round(c.y + 64 * sin + 8 * cos) };
+            const pVcc = { x: Math.round(c.x + 80 * cos - 8 * sin), y: Math.round(c.y + 80 * sin + 8 * cos) };
+            let gndNode = getElectricalNode(pGnd.x, pGnd.y);
+            let vccNode = getElectricalNode(pVcc.x, pVcc.y);
+
+            wires.forEach(w => {
+                if (!w.points || w.points.length < 2) return;
+                [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                    const dV = Math.hypot(p.x - pVcc.x, p.y - pVcc.y);
+                    const dG = Math.hypot(p.x - pGnd.x, p.y - pGnd.y);
+                    if (dV <= 10 && dV < dG) dsu.union(getElectricalNode(p.x, p.y), vccNode);
+                    else if (dG <= 10 && dG < dV) dsu.union(getElectricalNode(p.x, p.y), gndNode);
+                });
+            });
+
+            vccNode = dsu.find(vccNode);
+            gndNode = dsu.find(gndNode);
+            let powerConn = vccNode !== gndNode ? findActivePowerSourceForLoad(vccNode, gndNode) : null;
+
+            if (powerConn && powerConn.polarity === "forward" && powerConn.voltage >= 2.8) {
+                lcdStates[c.id] = {
+                    isPowered: true,
+                    voltage: powerConn.voltage,
+                    currentMa: 15,
+                    powerSourceId: powerConn.powerSource.id,
+                    i2cAddress: c.i2cAddress || "0x3C"
+                };
+            } else {
+                const isOledDriven = Boolean(Array.isArray(c.oledDrawCmds) && c.oledDrawCmds.length > 0);
+                lcdStates[c.id] = isOledDriven
+                    ? { isPowered: true, voltage: 3.3, currentMa: 15, powerSourceId: "mcu_auto", i2cAddress: "0x3C" }
+                    : { isPowered: false, voltage: 0, currentMa: 0 };
+            }
+        }
+
         // SG90 Micro Servo: GND (0, 0), 5V (16, 0), PWM (32, 0)
         if (c.type === "servo-sg90") {
             const pGnd = { x: c.x, y: c.y };
@@ -3744,6 +3909,57 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             isPowered: true,
             d4High: Boolean(isD4High),
             d2High: Boolean(isD4High),
+            pins: raw.pins || {},
+            pinInputs,
+            modes: mcuStates?.[b.id]?.modes || {},
+            txrxActive: Boolean(raw.txrxActive || raw.serialActive)
+        };
+    });
+
+    customMcuBoards.forEach((b) => {
+        const pinInputs = {};
+        const gndNode = dsu.find(`POWER_SOURCE_GND_custom_${b.id}`);
+        const allPins = CUSTOM_BOARD_PIN_MAP[b.type] || [];
+
+        allPins.forEach(pin => {
+            if (!pin.isGpio && !pin.isAnalog && !pin.pinNum) return;
+            const pinNum = String(pin.pinNum || pin.name);
+            const pinName = pin.name ? String(pin.name) : pinNum;
+            const mode = mcuStates?.[b.id]?.modes?.[pinNum] || mcuStates?.[b.id]?.modes?.[pinName];
+            if (mode === "OUTPUT") {
+                const drivenVal = mcuStates?.[b.id]?.pins?.[pinNum] ?? mcuStates?.[b.id]?.pins?.[pinName];
+                const val = drivenVal != null ? (drivenVal ? 1 : 0) : 0;
+                pinInputs[pinNum] = val;
+                if (pinName !== pinNum) pinInputs[pinName] = val;
+                return;
+            }
+
+            const pNode = dsu.find(`CUSTOM_PIN_${b.id}_${pinNum}`);
+            const isPos = posNodes.some(pn => dsu.find(pn) === pNode);
+            const pSrc = !isPos ? findActivePowerSourceForLoad(pNode, gndNode) : null;
+            const hasForwardVoltage = isPos || (pSrc && pSrc.polarity === "forward" && pSrc.voltage >= 1.8);
+            const isGnd = gndNodes.some(gn => dsu.find(gn) === pNode) || pNode === gndNode;
+
+            let level;
+            if (hasForwardVoltage) {
+                level = 1;
+            } else if (isGnd) {
+                level = 0;
+            } else if (mode === "INPUT_PULLUP") {
+                level = 1;
+            } else {
+                level = 0;
+            }
+            pinInputs[pinNum] = level;
+            if (pinName !== pinNum) pinInputs[pinName] = level;
+        });
+
+        const raw = mcuStates?.[b.id] || {};
+        const isD13High = raw.pins?.["13"] === 1 || raw.d13High;
+        resolvedMcuStates[b.id] = {
+            isPowered: true,
+            d13High: Boolean(isD13High),
+            d2High: raw.pins?.["2"] === 1 || raw.d2High,
             pins: raw.pins || {},
             pinInputs,
             modes: mcuStates?.[b.id]?.modes || {},

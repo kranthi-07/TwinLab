@@ -80,17 +80,6 @@ export const COMPONENTS_CATALOG = [
         tag: "IoT"
     },
     {
-        id: "esp32-s3",
-        name: "ESP32-S3 WROOM",
-        type: "esp32-s3",
-        category: "boards",
-        icon: "ri-bluetooth-line",
-        width: 256,
-        height: 144,
-        desc: "Dual-core LX7 processor with vector instructions for AI acceleration and USB-OTG",
-        tag: "IoT"
-    },
-    {
         id: "esp8266-nodemcu",
         name: "ESP8266 NodeMCU",
         type: "esp8266-nodemcu",
@@ -151,8 +140,8 @@ export const COMPONENTS_CATALOG = [
         type: "nxp-lpc1768",
         category: "boards",
         icon: "ri-cpu-line",
-        width: 176,
-        height: 80,
+        width: 352,
+        height: 96,
         desc: "32-bit Arm Cortex-M3 up to 100MHz with Ethernet MAC, CAN, USB, PWM, ADC, and timers",
         tag: "ARM"
     },
@@ -162,8 +151,8 @@ export const COMPONENTS_CATALOG = [
         type: "ti-tiva-c",
         category: "boards",
         icon: "ri-microchip-line",
-        width: 220,
-        height: 140,
+        width: 224,
+        height: 144,
         desc: "TM4C123GH6PM 32-bit Arm Cortex-M4F with floating-point, PWM, ADC, and USB device support",
         tag: "ARM"
     },
@@ -173,8 +162,8 @@ export const COMPONENTS_CATALOG = [
         type: "ti-msp430",
         category: "boards",
         icon: "ri-cpu-line",
-        width: 180,
-        height: 120,
+        width: 208,
+        height: 128,
         desc: "MSP430 family 16-bit low-power RISC architecture for long-life battery sensing & monitoring",
         tag: "RISC"
     },
@@ -184,8 +173,8 @@ export const COMPONENTS_CATALOG = [
         type: "pic18f4550",
         category: "boards",
         icon: "ri-cpu-line",
-        width: 160,
-        height: 100,
+        width: 336,
+        height: 80,
         desc: "8-bit Harvard-architecture MCU with 32KB Flash, 2KB RAM, 10-bit ADC, and USB 2.0 Full-Speed",
         tag: "PIC"
     },
@@ -195,8 +184,8 @@ export const COMPONENTS_CATALOG = [
         type: "nordic-nrf52840",
         category: "boards",
         icon: "ri-bluetooth-line",
-        width: 180,
-        height: 90,
+        width: 224,
+        height: 96,
         desc: "32-bit Arm Cortex-M4F wireless MCU with 1MB Flash, Bluetooth Low Energy, and 2.4GHz radio",
         tag: "BLE"
     },
@@ -392,6 +381,83 @@ export const COMPONENTS_CATALOG = [
         height: 96,
         desc: "HD44780 dot-matrix 16x2 alphanumeric display with integrated PCF8574 I2C backpack",
         tag: "Output"
+    },
+    {
+        id: "oled-ssd1306",
+        name: "0.96\" OLED Display (SSD1306)",
+        type: "oled-ssd1306",
+        category: "devices",
+        icon: "ri-smartphone-line",
+        width: 176,
+        height: 128,
+        desc: "128x64 monochrome graphic OLED display with SSD1306 I2C controller (text, shapes & pixels)",
+        tag: "Output"
+    },
+    {
+        id: "motor-bldc",
+        name: "Brushless Drone Motor (2205 2300KV)",
+        type: "motor-bldc",
+        category: "devices",
+        icon: "ri-flight-takeoff-line",
+        width: 96,
+        height: 96,
+        desc: "3-phase high-RPM outrunner BLDC drone motor with propeller & live thrust telemetry",
+        tag: "Drone"
+    },
+    {
+        id: "esc-30a",
+        name: "30A BLDC ESC (Drone Speed Controller)",
+        type: "esc-30a",
+        category: "devices",
+        icon: "ri-speed-up-line",
+        width: 128,
+        height: 64,
+        desc: "30A Electronic Speed Controller with 5V BEC, PWM throttle input, and 3-phase U/V/W drive",
+        tag: "Drone"
+    },
+    {
+        id: "motor-stepper",
+        name: "NEMA 17 Stepper Motor",
+        type: "motor-stepper",
+        category: "devices",
+        icon: "ri-compass-3-line",
+        width: 96,
+        height: 96,
+        desc: "Bipolar 200-step/rev precision stepper motor (1.8°/step) for CNC, 3D printers & gimbals",
+        tag: "Motor"
+    },
+    {
+        id: "driver-a4988",
+        name: "A4988 Stepper Motor Driver",
+        type: "driver-a4988",
+        category: "devices",
+        icon: "ri-cpu-line",
+        width: 96,
+        height: 80,
+        desc: "Microstepping bipolar stepper driver with STEP/DIR control, heatsink & 2A coil drive",
+        tag: "Driver"
+    },
+    {
+        id: "battery-lipo",
+        name: "3S 11.1V LiPo Battery Pack",
+        type: "battery-lipo",
+        category: "devices",
+        icon: "ri-battery-2-charge-line",
+        width: 112,
+        height: 64,
+        desc: "High-discharge 11.1V 2200mAh 3S LiPo drone battery pack with XT60 power output",
+        tag: "Power"
+    },
+    {
+        id: "sensor-mpu6050",
+        name: "MPU-6050 6-Axis Gyro + Accelerometer",
+        type: "sensor-mpu6050",
+        category: "devices",
+        icon: "ri-compass-line",
+        width: 96,
+        height: 64,
+        desc: "GY-521 6-DOF IMU flight sensor with I2C (SCL/SDA) and real-time Pitch/Roll telemetry",
+        tag: "Drone"
     },
     {
         id: "buzzer",

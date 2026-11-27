@@ -1292,15 +1292,21 @@ function Dashboard({ onOpenWorkspace }) {
             const activeRaw = localStorage.getItem(ACTIVE_STORAGE_KEY);
             if (activeRaw) {
                 const parsed = JSON.parse(activeRaw);
-                if (parsed && ((parsed.components && parsed.components.length > 0) || (parsed.wires && parsed.wires.length > 0) || parsed.name)) {
-                    return parsed;
+                if (parsed && parsed.id) {
+                    // Always reconcile the name from the saved projects list (most up-to-date)
+                    const saved = projects.find(p => p.id === parsed.id);
+                    if (saved) return saved;
+                    if ((parsed.components && parsed.components.length > 0) || (parsed.wires && parsed.wires.length > 0) || parsed.name) {
+                        return parsed;
+                    }
                 }
             }
             const draftRaw = sessionStorage.getItem(DRAFT_STORAGE_KEY);
             if (draftRaw) {
                 const draft = JSON.parse(draftRaw);
                 if (draft && ((draft.components && draft.components.length > 0) || (draft.wires && draft.wires.length > 0))) {
-                    return {
+                    const savedDraft = draft.id ? projects.find(p => p.id === draft.id) : null;
+                    return savedDraft || {
                         id: draft.id || "draft-proj",
                         name: draft.name || (projects[0]?.name) || "Recent Circuit",
                         chip: draft.chip || (projects[0]?.chip) || "ESP32-S3",
@@ -1431,6 +1437,8 @@ function Dashboard({ onOpenWorkspace }) {
     const currentCore = ARCHITECTURE_CORES.find(c => c.id === activeCoreTab) || ARCHITECTURE_CORES[0];
 
     const filteredProjects = projects.filter(p => {
+        // The most-recent project is already shown in the Hero — exclude it from the grid
+        if (activeProject && p.id === activeProject.id) return false;
         if (projectFilter === "all") return true;
         if (projectFilter === "esp32") return p.chip?.includes("ESP32") || p.template === "esp32";
         if (projectFilter === "arduino") return p.chip?.includes("ATmega") || p.template === "arduino";
@@ -1557,7 +1565,7 @@ function Dashboard({ onOpenWorkspace }) {
                                 className={`filter-tab ${projectFilter === "all" ? "active" : ""}`}
                                 onClick={() => setProjectFilter("all")}
                             >
-                                All Circuits ({projects.length})
+                                All Circuits ({projects.length > 1 && activeProject ? projects.length - 1 : projects.length})
                             </button>
                             <button 
                                 type="button" 
