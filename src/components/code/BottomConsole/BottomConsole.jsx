@@ -72,11 +72,20 @@ function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isO
         setUserCleared(false);
     }, [isSimulating]);
 
+    const isSerialLog = (l) =>
+        l?.source === "serial" ||
+        l?.source === "USER_TX" ||
+        l?.source === "MOBILE_TX" ||
+        l?.type === "serial" ||
+        l?.type === "input" ||
+        l?.text?.includes("Serial") ||
+        l?.text?.includes("[UART]");
+
     const displayLogs = useMemo(() => {
         if (userCleared) return [];
         return logs.filter((l) => {
-            if (filterCategory === "serial" && l.source !== "serial" && !l.text?.includes("Serial")) return false;
-            if (filterCategory === "spice" && l.source === "serial") return false;
+            if (filterCategory === "serial" && !isSerialLog(l)) return false;
+            if (filterCategory === "spice" && isSerialLog(l)) return false;
             if (filterCategory === "alerts" && l.type !== "warn" && l.type !== "error") return false;
             if (searchFilter.trim()) {
                 const q = searchFilter.toLowerCase();
@@ -217,7 +226,15 @@ function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isO
                     {displayLogs.length === 0 ? (
                         <div className="console-empty">
                             <i className="ri-terminal-line"></i>
-                            <p>{isSimulating ? "Circuit active. Ready for Serial Monitor and SPICE EDA messages." : "Simulation standby. Click Play in the top bar to run real-time hardware simulation."}</p>
+                            <p>
+                                {!isSimulating
+                                    ? "Simulation standby. Click Play in the top bar to run real-time hardware simulation."
+                                    : filterCategory === "serial"
+                                        ? "No UART / Serial messages yet. Connect an Arduino, ESP32, or Pico and use Serial.print()."
+                                        : filterCategory === "alerts"
+                                            ? "No warnings or errors in the current simulation."
+                                            : "Circuit active. Ready for Serial Monitor and SPICE EDA messages."}
+                            </p>
                         </div>
                     ) : (
                         <div className="console-log-list">

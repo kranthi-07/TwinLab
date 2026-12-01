@@ -125,7 +125,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
     };
 
     const breadboards = components.filter(c => c.type?.startsWith("breadboard"));
-    const isBattery = (c) => ["battery-9v", "battery-aa", "battery-aaa", "battery-coin", "battery-lipo"].includes(c.type);
+    const isBattery = (c) => ["battery-9v", "battery-aa", "battery-aaa", "battery-coin", "battery-lipo", "solar-panel"].includes(c.type);
     const batteries = components.filter(isBattery);
     const arduinoBoards = components.filter(c => ["arduino-uno", "arduino-mega", "arduino-nano"].includes(c.type));
     const esp32Boards = components.filter(c => c.type === "esp32-devkit" || c.type === "esp32" || c.type === "esp32-s3");
@@ -179,6 +179,11 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                 posLocalY = 32;
                 negLocalX = 16;
                 negLocalY = 32;
+            } else if (b.type === "solar-panel") {
+                posLocalX = 96;
+                posLocalY = 0;
+                negLocalX = 128;
+                negLocalY = 0;
             }
 
             const posWx = b.x + posLocalX * cos - posLocalY * sin;
@@ -707,6 +712,11 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             posLocalY = 16;
             negLocalX = 112;
             negLocalY = 48;
+        } else if (c.type === "solar-panel") {
+            posLocalX = 96;
+            posLocalY = 0;
+            negLocalX = 128;
+            negLocalY = 0;
         }
 
         const posWorldX = c.x + posLocalX * cos - posLocalY * sin;
@@ -746,6 +756,9 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         } else if (c.type === "battery-aa" || c.type === "battery-aaa") {
             const cellCount = c.cells || (c.voltage === 1.5 ? 1 : c.voltage === 6 ? 4 : c.voltage === 4.5 ? 3 : 2);
             v = cellCount * 1.5;
+        } else if (c.type === "solar-panel") {
+            const sun = c.sunlight != null ? Number(c.sunlight) : 80;
+            v = Number(((sun / 100) * 6.0).toFixed(2));
         } else if (c.voltage != null) {
             v = Number(c.voltage);
         }
@@ -1241,6 +1254,48 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                 node2: n2,
                 resistance: isClosed ? 0.05 : 10000000
             });
+        }
+
+        if (c.type === "dip-switch-6") {
+            const rotRad = ((c.rotation || 0) * Math.PI) / 180;
+            const cos = Math.cos(rotRad);
+            const sin = Math.sin(rotRad);
+            const states = Array.isArray(c.dipStates) ? c.dipStates : [false, false, false, false, false, false];
+            for (let i = 0; i < 6; i++) {
+                const lx = 8 + i * 16;
+                const p1 = { x: Math.round(c.x + lx * cos), y: Math.round(c.y + lx * sin) };
+                const p2 = { x: Math.round(c.x + lx * cos - 64 * sin), y: Math.round(c.y + lx * sin + 64 * cos) };
+                const n1 = getElectricalNode(p1.x, p1.y);
+                const n2 = getElectricalNode(p2.x, p2.y);
+                wires.forEach(w => {
+                    if (!w.points || w.points.length < 2) return;
+                    [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                        if (Math.hypot(p.x - p1.x, p.y - p1.y) <= 10) dsu.union(getElectricalNode(p.x, p.y), n1);
+                        if (Math.hypot(p.x - p2.x, p.y - p2.y) <= 10) dsu.union(getElectricalNode(p.x, p.y), n2);
+                    });
+                });
+                if (states[i]) {
+                    resistors.push({ id: `${c.id}_dip_${i}`, node1: n1, node2: n2, resistance: 0.05 });
+                }
+            }
+        }
+
+        if (c.type === "inductor") {
+            const rotRad = ((c.rotation || 0) * Math.PI) / 180;
+            const cos = Math.cos(rotRad);
+            const sin = Math.sin(rotRad);
+            const p1 = { x: Math.round(c.x - 12 * sin), y: Math.round(c.y + 12 * cos) };
+            const p2 = { x: Math.round(c.x + 64 * cos - 12 * sin), y: Math.round(c.y + 64 * sin + 12 * cos) };
+            const n1 = getElectricalNode(p1.x, p1.y);
+            const n2 = getElectricalNode(p2.x, p2.y);
+            wires.forEach(w => {
+                if (!w.points || w.points.length < 2) return;
+                [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                    if (Math.hypot(p.x - p1.x, p.y - p1.y) <= 12) dsu.union(getElectricalNode(p.x, p.y), n1);
+                    if (Math.hypot(p.x - p2.x, p.y - p2.y) <= 12) dsu.union(getElectricalNode(p.x, p.y), n2);
+                });
+            });
+            resistors.push({ id: c.id, node1: n1, node2: n2, resistance: 0.05 });
         }
     });
 
@@ -2604,6 +2659,109 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                     text: `⚠️ [REVERSE POLARITY] LED (${c.designator || "LED"}) is reverse-biased! Battery Negative (−) is connected to Anode (+) and Positive (+) to Cathode (−). Swap the wires to light up the LED.`
                 });
             }
+        } else if (c.type === "light-bulb") {
+            const rotRad = ((c.rotation || 0) * Math.PI) / 180;
+            const cos = Math.cos(rotRad);
+            const sin = Math.sin(rotRad);
+            const p1 = { x: Math.round(c.x + 24 * cos - 112 * sin), y: Math.round(c.y + 24 * sin + 112 * cos) };
+            const p2 = { x: Math.round(c.x + 56 * cos - 112 * sin), y: Math.round(c.y + 56 * sin + 112 * cos) };
+
+            let n1 = getElectricalNode(p1.x, p1.y);
+            let n2 = getElectricalNode(p2.x, p2.y);
+
+            wires.forEach(w => {
+                if (!w.points || w.points.length < 2) return;
+                [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                    const d1 = Math.hypot(p.x - p1.x, p.y - p1.y);
+                    const d2 = Math.hypot(p.x - p2.x, p.y - p2.y);
+                    if (d1 <= 12 && d1 < d2) dsu.union(getElectricalNode(p.x, p.y), n1);
+                    else if (d2 <= 12 && d2 < d1) dsu.union(getElectricalNode(p.x, p.y), n2);
+                });
+            });
+
+            n1 = dsu.find(n1);
+            n2 = dsu.find(n2);
+            leds.push({ id: c.id, nodeAnode: n1, nodeCathode: n2 });
+            if (n1 === n2) {
+                ledStates[c.id] = { isOn: false, isLit: false, isPowered: false, voltage: 0, currentMa: 0, status: "shorted_pins" };
+                return;
+            }
+            const powerConn = findActivePowerSourceForLoad(n1, n2);
+            if (powerConn && powerConn.voltage >= 1.5) {
+                const vSupply = powerConn.voltage;
+                const isOverloaded = vSupply > 12.0;
+                const currentMa = Number(((vSupply / 48) * 1000).toFixed(1));
+                ledStates[c.id] = {
+                    isOn: !isOverloaded,
+                    isLit: !isOverloaded,
+                    isOverloaded,
+                    isPowered: true,
+                    voltage: vSupply,
+                    currentMa,
+                    brightness: isOverloaded ? 0 : Math.min(1, vSupply / 9),
+                    powerSourceId: powerConn.powerSource.id,
+                    status: isOverloaded ? "overloaded" : "lit"
+                };
+            } else {
+                ledStates[c.id] = { isOn: false, isLit: false, isOverloaded: false, isPowered: false, voltage: 0, currentMa: 0, status: "unpowered" };
+            }
+        } else if (c.type === "led-rgb") {
+            const rotRad = ((c.rotation || 0) * Math.PI) / 180;
+            const cos = Math.cos(rotRad);
+            const sin = Math.sin(rotRad);
+            const pt = (lx, ly) => ({ x: Math.round(c.x + lx * cos - ly * sin), y: Math.round(c.y + lx * sin + ly * cos) });
+            const pR = pt(0, 48), pGnd = pt(16, 48), pG = pt(32, 48), pB = pt(48, 48);
+            let nR = getElectricalNode(pR.x, pR.y);
+            let nGnd = getElectricalNode(pGnd.x, pGnd.y);
+            let nG = getElectricalNode(pG.x, pG.y);
+            let nB = getElectricalNode(pB.x, pB.y);
+            wires.forEach(w => {
+                if (!w.points || w.points.length < 2) return;
+                [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                    if (Math.hypot(p.x - pR.x, p.y - pR.y) <= 10) dsu.union(getElectricalNode(p.x, p.y), nR);
+                    else if (Math.hypot(p.x - pGnd.x, p.y - pGnd.y) <= 10) dsu.union(getElectricalNode(p.x, p.y), nGnd);
+                    else if (Math.hypot(p.x - pG.x, p.y - pG.y) <= 10) dsu.union(getElectricalNode(p.x, p.y), nG);
+                    else if (Math.hypot(p.x - pB.x, p.y - pB.y) <= 10) dsu.union(getElectricalNode(p.x, p.y), nB);
+                });
+            });
+            nR = dsu.find(nR); nGnd = dsu.find(nGnd); nG = dsu.find(nG); nB = dsu.find(nB);
+            const cR = nR !== nGnd ? findActivePowerSourceForLoad(nR, nGnd) : null;
+            const cG = nG !== nGnd ? findActivePowerSourceForLoad(nG, nGnd) : null;
+            const cB = nB !== nGnd ? findActivePowerSourceForLoad(nB, nGnd) : null;
+            const rOn = Boolean(cR && cR.polarity === "forward" && cR.voltage >= 1.6);
+            const gOn = Boolean(cG && cG.polarity === "forward" && cG.voltage >= 2.0);
+            const bOn = Boolean(cB && cB.polarity === "forward" && cB.voltage >= 2.0);
+            const chLevel = (conn, vf) => {
+                if (!conn || conn.polarity !== "forward" || conn.voltage < vf) return 0;
+                const norm = (conn.voltage - vf) / (5.0 - vf);
+                return Math.max(0.15, Math.min(1, norm));
+            };
+            const rLvl = chLevel(cR, 1.6);
+            const gLvl = chLevel(cG, 2.0);
+            const bLvl = chLevel(cB, 2.0);
+            const maxV = Math.max(rOn ? cR.voltage : 0, gOn ? cG.voltage : 0, bOn ? cB.voltage : 0);
+            const isOverloaded = (rOn && cR.voltage > 3.6 && !cR.seriesResistance) ||
+                (gOn && cG.voltage > 3.8 && !cG.seriesResistance) ||
+                (bOn && cB.voltage > 3.8 && !cB.seriesResistance) ||
+                maxV > 5.5;
+            if (rOn || gOn || bOn) {
+                const rgbColor = `rgb(${Math.round(rLvl * 255)}, ${Math.round(gLvl * 255)}, ${Math.round(bLvl * 255)})`;
+                const intensity = Math.max(rLvl, gLvl, bLvl);
+                ledStates[c.id] = {
+                    isOn: !isOverloaded,
+                    isLit: !isOverloaded,
+                    isOverloaded,
+                    rgbColor,
+                    color: rgbColor,
+                    intensity,
+                    voltage: maxV,
+                    currentMa: Number(((rLvl * 18) + (gLvl * 18) + (bLvl * 18)).toFixed(1)),
+                    powerSourceId: (cR || cG || cB)?.powerSource?.id,
+                    status: isOverloaded ? "overloaded" : "lit"
+                };
+            } else {
+                ledStates[c.id] = { isOn: false, isLit: false, isOverloaded: false, intensity: 0, voltage: 0, currentMa: 0 };
+            }
         }
     });
 
@@ -2671,6 +2829,39 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
     // 4c. Solve DC Motors (130 DC Motor & TT BO Geared Motor)
     const motorStates = {};
     components.forEach((c) => {
+        if (c.type === "motor-vibration") {
+            const rotRad = ((c.rotation || 0) * Math.PI) / 180;
+            const cos = Math.cos(rotRad);
+            const sin = Math.sin(rotRad);
+            const pPos = { x: Math.round(c.x + 16 * cos - 96 * sin), y: Math.round(c.y + 16 * sin + 96 * cos) };
+            const pNeg = { x: Math.round(c.x + 32 * cos - 96 * sin), y: Math.round(c.y + 32 * sin + 96 * cos) };
+            let nPos = getElectricalNode(pPos.x, pPos.y);
+            let nNeg = getElectricalNode(pNeg.x, pNeg.y);
+            wires.forEach(w => {
+                if (!w.points || w.points.length < 2) return;
+                [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                    const d1 = Math.hypot(p.x - pPos.x, p.y - pPos.y);
+                    const d2 = Math.hypot(p.x - pNeg.x, p.y - pNeg.y);
+                    if (d1 <= 10 && d1 < d2) dsu.union(getElectricalNode(p.x, p.y), nPos);
+                    else if (d2 <= 10 && d2 < d1) dsu.union(getElectricalNode(p.x, p.y), nNeg);
+                });
+            });
+            nPos = dsu.find(nPos);
+            nNeg = dsu.find(nNeg);
+            const powerConn = nPos !== nNeg ? findActivePowerSourceForLoad(nPos, nNeg) : null;
+            if (powerConn && powerConn.voltage >= 1.5) {
+                motorStates[c.id] = {
+                    isSpinning: true,
+                    isPowered: true,
+                    voltage: powerConn.voltage,
+                    currentMa: 75,
+                    powerSourceId: powerConn.powerSource.id
+                };
+            } else {
+                motorStates[c.id] = { isSpinning: false, isPowered: false, voltage: 0, currentMa: 0 };
+            }
+        }
+
         if (c.type === "motor-dc" || c.type === "motor-geared" || c.type === "motor-bo") {
             const rotRad = ((c.rotation || 0) * Math.PI) / 180;
             const cos = Math.cos(rotRad);
@@ -3154,6 +3345,66 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             }
         }
 
+        // NeoPixel Ring (12-LED WS2812B): GND (48,160), VCC (80,160), DIN (112,160)
+        if (c.type === "neopixel-ring") {
+            const pGnd = { x: Math.round(c.x + 48 * cos - 160 * sin), y: Math.round(c.y + 48 * sin + 160 * cos) };
+            const pVcc = { x: Math.round(c.x + 80 * cos - 160 * sin), y: Math.round(c.y + 80 * sin + 160 * cos) };
+            let gndNode = getElectricalNode(pGnd.x, pGnd.y);
+            let vccNode = getElectricalNode(pVcc.x, pVcc.y);
+
+            wires.forEach(w => {
+                if (!w.points || w.points.length < 2) return;
+                [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                    const dV = Math.hypot(p.x - pVcc.x, p.y - pVcc.y);
+                    const dG = Math.hypot(p.x - pGnd.x, p.y - pGnd.y);
+                    if (dV <= 12 && dV < dG) dsu.union(getElectricalNode(p.x, p.y), vccNode);
+                    else if (dG <= 12 && dG < dV) dsu.union(getElectricalNode(p.x, p.y), gndNode);
+                });
+            });
+
+            vccNode = dsu.find(vccNode);
+            gndNode = dsu.find(gndNode);
+            const powerConn = vccNode !== gndNode ? findActivePowerSourceForLoad(vccNode, gndNode) : null;
+            if (powerConn && powerConn.polarity === "forward" && powerConn.voltage >= 3.0) {
+                lcdStates[c.id] = { isPowered: true, voltage: powerConn.voltage, currentMa: 120, powerSourceId: powerConn.powerSource.id };
+            } else {
+                const isDriven = Boolean(Array.isArray(c.neopixelColors) && c.neopixelColors.some(Boolean));
+                lcdStates[c.id] = isDriven
+                    ? { isPowered: true, voltage: 5.0, currentMa: 120, powerSourceId: "mcu_auto" }
+                    : { isPowered: false, voltage: 0, currentMa: 0 };
+            }
+        }
+
+        // 4-Digit 7-Segment Display (TM1637): CLK (48,0), DIO (64,0), VCC (80,0), GND (96,0)
+        if (c.type === "seven-seg-4digit") {
+            const pVcc = { x: Math.round(c.x + 80 * cos), y: Math.round(c.y + 80 * sin) };
+            const pGnd = { x: Math.round(c.x + 96 * cos), y: Math.round(c.y + 96 * sin) };
+            let vccNode = getElectricalNode(pVcc.x, pVcc.y);
+            let gndNode = getElectricalNode(pGnd.x, pGnd.y);
+
+            wires.forEach(w => {
+                if (!w.points || w.points.length < 2) return;
+                [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                    const dV = Math.hypot(p.x - pVcc.x, p.y - pVcc.y);
+                    const dG = Math.hypot(p.x - pGnd.x, p.y - pGnd.y);
+                    if (dV <= 10 && dV < dG) dsu.union(getElectricalNode(p.x, p.y), vccNode);
+                    else if (dG <= 10 && dG < dV) dsu.union(getElectricalNode(p.x, p.y), gndNode);
+                });
+            });
+
+            vccNode = dsu.find(vccNode);
+            gndNode = dsu.find(gndNode);
+            const powerConn = vccNode !== gndNode ? findActivePowerSourceForLoad(vccNode, gndNode) : null;
+            if (powerConn && powerConn.polarity === "forward" && powerConn.voltage >= 3.0) {
+                lcdStates[c.id] = { isPowered: true, voltage: powerConn.voltage, currentMa: 30, powerSourceId: powerConn.powerSource.id };
+            } else {
+                const isDriven = Boolean(c.segText);
+                lcdStates[c.id] = isDriven
+                    ? { isPowered: true, voltage: 5.0, currentMa: 30, powerSourceId: "mcu_auto" }
+                    : { isPowered: false, voltage: 0, currentMa: 0 };
+            }
+        }
+
         // SG90 Micro Servo: GND (0, 0), 5V (16, 0), PWM (32, 0)
         if (c.type === "servo-sg90") {
             const pGnd = { x: c.x, y: c.y };
@@ -3230,7 +3481,40 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                         totalDrawnCurrentMa += bz.currentMa;
                     }
                 }
-                if (c.type === "motor-dc" || c.type === "motor-geared" || c.type === "motor-bo") {
+                if (c.type === "motor-vibration") {
+            const rotRad = ((c.rotation || 0) * Math.PI) / 180;
+            const cos = Math.cos(rotRad);
+            const sin = Math.sin(rotRad);
+            const pPos = { x: Math.round(c.x + 16 * cos - 96 * sin), y: Math.round(c.y + 16 * sin + 96 * cos) };
+            const pNeg = { x: Math.round(c.x + 32 * cos - 96 * sin), y: Math.round(c.y + 32 * sin + 96 * cos) };
+            let nPos = getElectricalNode(pPos.x, pPos.y);
+            let nNeg = getElectricalNode(pNeg.x, pNeg.y);
+            wires.forEach(w => {
+                if (!w.points || w.points.length < 2) return;
+                [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                    const d1 = Math.hypot(p.x - pPos.x, p.y - pPos.y);
+                    const d2 = Math.hypot(p.x - pNeg.x, p.y - pNeg.y);
+                    if (d1 <= 10 && d1 < d2) dsu.union(getElectricalNode(p.x, p.y), nPos);
+                    else if (d2 <= 10 && d2 < d1) dsu.union(getElectricalNode(p.x, p.y), nNeg);
+                });
+            });
+            nPos = dsu.find(nPos);
+            nNeg = dsu.find(nNeg);
+            const powerConn = nPos !== nNeg ? findActivePowerSourceForLoad(nPos, nNeg) : null;
+            if (powerConn && powerConn.voltage >= 1.5) {
+                motorStates[c.id] = {
+                    isSpinning: true,
+                    isPowered: true,
+                    voltage: powerConn.voltage,
+                    currentMa: 75,
+                    powerSourceId: powerConn.powerSource.id
+                };
+            } else {
+                motorStates[c.id] = { isSpinning: false, isPowered: false, voltage: 0, currentMa: 0 };
+            }
+        }
+
+        if (c.type === "motor-dc" || c.type === "motor-geared" || c.type === "motor-bo") {
                     const mot = motorStates[c.id];
                     if (mot && mot.isSpinning && mot.currentMa > 0 && isThisBatterySource(mot.powerSourceId)) {
                         totalDrawnCurrentMa += mot.currentMa;
@@ -4007,6 +4291,9 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                 const caseW = count === 1 ? 64 : count === 4 ? 176 : count === 3 ? 140 : 96;
                 p1 = { x: Math.round(b.x + (caseW - 20) * cos - (-14) * sin), y: Math.round(b.y + (caseW - 20) * sin + (-14) * cos) };
                 p2 = { x: Math.round(b.x + 20 * cos - (-14) * sin), y: Math.round(b.y + 20 * sin + (-14) * cos) };
+            } else if (b.type === "solar-panel") {
+                p1 = { x: Math.round(b.x + 96 * cos), y: Math.round(b.y + 96 * sin) };
+                p2 = { x: Math.round(b.x + 128 * cos), y: Math.round(b.y + 128 * sin) };
             } else {
                 p1 = { x: Math.round(b.x + 16 * cos - 32 * sin), y: Math.round(b.y + 16 * sin + 32 * cos) };
                 p2 = { x: Math.round(b.x + 48 * cos - 32 * sin), y: Math.round(b.y + 48 * sin + 32 * cos) };

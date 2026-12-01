@@ -1,0 +1,335 @@
+.wifi-remote-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 250000;
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.wifi-remote-modal {
+    width: 100%;
+    max-width: 720px;
+    background: var(--bg-panel, #0f172a);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+    border-radius: 20px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+    color: var(--text-primary, #f8fafc);
+    overflow: hidden;
+}
+
+.wifi-remote-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.14));
+    background: rgba(15, 23, 42, 0.65);
+}
+
+.wifi-remote-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.wifi-remote-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.2));
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: #34d399;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.wifi-remote-title-wrap h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.wifi-remote-title-wrap p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--text-secondary, #94a3b8);
+}
+
+.wifi-remote-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.wifi-peer-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: rgba(148, 163, 184, 0.14);
+    color: #cbd5e1;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.wifi-peer-pill .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fbbf24;
+}
+
+.wifi-peer-pill.online {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border-color: rgba(16, 185, 129, 0.4);
+}
+
+.wifi-peer-pill.online .dot {
+    background: #10b981;
+    box-shadow: 0 0 8px #10b981;
+}
+
+.wifi-close-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.wifi-close-btn:hover {
+    background: rgba(239, 68, 68, 0.14);
+    color: #f87171;
+    border-color: rgba(239, 68, 68, 0.35);
+}
+
+.wifi-remote-body {
+    display: grid;
+    grid-template-columns: 230px 1fr;
+    gap: 22px;
+    padding: 22px;
+}
+
+@media (max-width: 640px) {
+    .wifi-remote-body {
+        grid-template-columns: 1fr;
+    }
+}
+
+.wifi-qr-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.wifi-qr-card {
+    width: 210px;
+    height: 210px;
+    padding: 10px;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.wifi-qr-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.wifi-session-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: rgba(30, 41, 59, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.wifi-session-badge strong {
+    color: #38bdf8;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.08em;
+}
+
+.wifi-regen-btn {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    padding: 2px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+}
+
+.wifi-regen-btn:hover {
+    color: #38bdf8;
+}
+
+.wifi-info-column {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.wifi-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.wifi-field-group label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #94a3b8;
+}
+
+.wifi-ip-select,
+.wifi-url-input {
+    width: 100%;
+    padding: 8px 11px;
+    border-radius: 9px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(15, 23, 42, 0.9);
+    color: #f8fafc;
+    font-size: 12.5px;
+    outline: none;
+}
+
+.wifi-url-row {
+    display: flex;
+    gap: 8px;
+}
+
+.wifi-url-input {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+}
+
+.wifi-action-btn,
+.wifi-test-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.wifi-action-btn {
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(56, 189, 248, 0.14);
+    color: #38bdf8;
+}
+
+.wifi-action-btn:hover {
+    background: rgba(56, 189, 248, 0.24);
+}
+
+.wifi-test-tab-btn {
+    width: 100%;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    background: rgba(16, 185, 129, 0.14);
+    color: #34d399;
+}
+
+.wifi-test-tab-btn:hover {
+    background: rgba(16, 185, 129, 0.24);
+}
+
+.wifi-activity-box {
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px;
+    background: rgba(2, 6, 23, 0.45);
+    overflow: hidden;
+}
+
+.wifi-activity-head {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.wifi-activity-list {
+    max-height: 115px;
+    overflow-y: auto;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.wifi-activity-empty {
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.45;
+}
+
+.wifi-activity-item {
+    display: flex;
+    gap: 8px;
+    font-size: 11.5px;
+}
+
+.wifi-activity-item .time {
+    color: #64748b;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    flex-shrink: 0;
+}
+
+.wifi-activity-item .msg {
+    color: #e2e8f0;
+}
+
+.wifi-hint-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    font-size: 11.5px;
+    color: #bae6fd;
+}
+
+.wifi-hint-banner.warn {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.3);
+    color: #fde68a;
+}

@@ -2,6 +2,7 @@
 // Supports Arduino Uno R3 (ATmega328P) & ESP32 DevKit V1 (ESP-WROOM-32)
 import { soundManager } from "../utils/audioManager.js";
 import { virtualIotEngine } from "./virtualIotEngine.js";
+import { virtualBluetoothEngine } from "./virtualBluetoothEngine.js";
 import { 
     ARDUINO_PINS, 
     ARDUINO_MEGA_PINS, 
@@ -20,6 +21,161 @@ import {
     NORDIC_NRF52840_PINS
 } from "../components/workspace/components/mcuPins.js";
 import { solveCircuit } from "./circuitSolver.js";
+import { getComponentTerminalPoints } from "../utils/componentGeometry.js";
+
+function getI2cPinSuffixes(boardType, customSda, customScl) {
+    if (customSda != null && customScl != null) {
+        return {
+            sda: [String(customSda), `D${customSda}`, `GP${customSda}`, `GPIO${customSda}`],
+            scl: [String(customScl), `D${customScl}`, `GP${customScl}`, `GPIO${customScl}`]
+        };
+    }
+    const t = String(boardType || "").toLowerCase();
+    if (t.includes("mega")) return { sda: ["20", "SDA"], scl: ["21", "SCL"] };
+    if (t.includes("esp32")) return { sda: ["21", "D21", "GPIO21", "8", "SDA"], scl: ["22", "D22", "GPIO22", "9", "SCL"] };
+    if (t.includes("esp8266")) return { sda: ["D2", "4", "SDA"], scl: ["D1", "5", "SCL"] };
+    if (t.includes("pico")) return { sda: ["GP4", "4", "SDA"], scl: ["GP5", "5", "SCL"] };
+    if (t.includes("stm32")) return { sda: ["PB7", "D14", "SDA"], scl: ["PB6", "D15", "SCL"] };
+    return { sda: ["A4", "18", "SDA"], scl: ["A5", "19", "SCL"] };
+}
+
+function buildWireUnionFind(wires, components) {
+    const nodes = [];
+    const parent = [];
+    const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+    const union = (a, b) => {
+        const ra = find(a);
+        const rb = find(b);
+        if (ra !== rb) parent[ra] = rb;
+    };
+    const getNode = (x, y) => {
+        for (let i = 0; i < nodes.length; i++) {
+            if (Math.hypot(nodes[i].x - x, nodes[i].y - y) <= 10) return i;
+        }
+        const idx = nodes.length;
+        nodes.push({ x, y });
+        parent.push(idx);
+        return idx;
+    };
+
+    (wires || []).forEach((w) => {
+        const pts = w?.points || [];
+        if (pts.length < 2) return;
+        const a = getNode(pts[0].x, pts[0].y);
+        const b = getNode(pts[pts.length - 1].x, pts[pts.length - 1].y);
+        union(a, b);
+    });
+
+    // Include breadboard 5-hole vertical strips if any nodes land on them
+    (components || []).forEach((bb) => {
+        if (!bb.type?.startsWith("breadboard")) return;
+        const bbPts = getComponentTerminalPoints(bb);
+        const strips = new Map();
+        bbPts.forEach((p) => {
+            const termName = p.term || p.pin || "";
+            const key = termName.startsWith("rail_") ? termName : termName.replace(/_r\d+$/, "");
+            if (!key) return;
+            if (!strips.has(key)) strips.set(key, []);
+            strips.get(key).push(p);
+        });
+        strips.forEach((group) => {
+            let first = -1;
+            for (const p of group) {
+                const existing = nodes.findIndex((n) => Math.hypot(n.x - p.x, n.y - p.y) <= 6);
+                if (existing >= 0) {
+                    if (first < 0) first = existing;
+                    else union(first, existing);
+                }
+            }
+        });
+    });
+
+    return { nodes, find };
+}
+
+function verifyI2cBus(boardId, boardType, targetComp, components, wires, customWirePins) {
+    const boardComp = (components || []).find((c) => c.id === boardId);
+    if (!boardComp || !targetComp) return { ok: true };
+
+    const isOled = targetComp.type?.startsWith("oled");
+    const isMpu = targetComp.type === "sensor-mpu6050";
+    const targetPts = getComponentTerminalPoints(targetComp);
+    const sdaPt = targetPts.find((p) => (p.term || p.pin) === (isOled ? "oled_sda" : isMpu ? "sda" : "lcd_3"));
+    const sclPt = targetPts.find((p) => (p.term || p.pin) === (isOled ? "oled_scl" : isMpu ? "scl" : "lcd_4"));
+    if (!sdaPt || !sclPt) return { ok: true };
+
+    const { nodes, find } = buildWireUnionFind(wires, components);
+    const findPtNet = (pt) => {
+        const idx = nodes.findIndex((n) => Math.hypot(n.x - pt.x, n.y - pt.y) <= 10);
+        return idx >= 0 ? find(idx) : -1;
+    };
+
+    const targetSdaNet = findPtNet(sdaPt);
+    const targetSclNet = findPtNet(sclPt);
+    if (targetSdaNet < 0 || targetSclNet < 0) {
+        return { ok: false, reason: `${targetComp.name || "Display"} SDA/SCL pins are not wired to the MCU.` };
+    }
+
+    const { sda: sdaSuffixes, scl: sclSuffixes } = getI2cPinSuffixes(boardType, customWirePins?.sda, customWirePins?.scl);
+    const boardPts = getComponentTerminalPoints(boardComp);
+    const matchesSuffix = (pinName, suffixes) => {
+        if (!pinName) return false;
+        const clean = pinName.replace(/^[a-z0-9]+_/, "").toUpperCase();
+        return suffixes.some((s) => clean === s.toUpperCase());
+    };
+
+    const mcuSdaNets = new Set(boardPts.filter((p) => matchesSuffix(p.term || p.pin, sdaSuffixes)).map(findPtNet).filter((n) => n >= 0));
+    const mcuSclNets = new Set(boardPts.filter((p) => matchesSuffix(p.term || p.pin, sclSuffixes)).map(findPtNet).filter((n) => n >= 0));
+
+    if (mcuSdaNets.has(targetSclNet) && mcuSclNets.has(targetSdaNet)) {
+        return { ok: false, reason: `I2C NACK on ${targetComp.name || "Display"}: SDA and SCL wires are swapped!` };
+    }
+    if (!mcuSdaNets.has(targetSdaNet) || !mcuSclNets.has(targetSclNet)) {
+        return { ok: false, reason: `I2C NACK on ${targetComp.name || "Display"}: wire SDA to ${sdaSuffixes[0]} and SCL to ${sclSuffixes[0]}.` };
+    }
+    return { ok: true };
+}
+
+function verifyBluetoothUartWiring(boardId, btComp, rxPin, txPin, components, wires) {
+    const boardComp = (components || []).find((c) => c.id === boardId);
+    if (!boardComp || !btComp) return { ok: true };
+    const btPts = getComponentTerminalPoints(btComp);
+    const rxdPt = btPts.find((p) => (p.term || p.pin) === "rxd");
+    const txdPt = btPts.find((p) => (p.term || p.pin) === "txd");
+    if (!rxdPt || !txdPt) return { ok: true };
+
+    const { nodes, find } = buildWireUnionFind(wires, components);
+    const findPtNet = (pt) => {
+        const idx = nodes.findIndex((n) => Math.hypot(n.x - pt.x, n.y - pt.y) <= 10);
+        return idx >= 0 ? find(idx) : -1;
+    };
+
+    const btRxdNet = findPtNet(rxdPt);
+    const btTxdNet = findPtNet(txdPt);
+    if (btRxdNet < 0 || btTxdNet < 0) {
+        return { ok: false, reason: "HC-05 RXD/TXD pins are not wired to the MCU." };
+    }
+
+    const boardPts = getComponentTerminalPoints(boardComp);
+    const matchPin = (pinName, target) => {
+        if (!pinName) return false;
+        const clean = pinName.replace(/^[a-z0-9]+_/, "").toUpperCase();
+        const t = String(target).toUpperCase();
+        return clean === t || clean === `D${t}` || clean === `GP${t}` || clean === `GPIO${t}`;
+    };
+
+    const mcuRxNets = new Set(boardPts.filter((p) => matchPin(p.term || p.pin, rxPin)).map(findPtNet).filter((n) => n >= 0));
+    const mcuTxNets = new Set(boardPts.filter((p) => matchPin(p.term || p.pin, txPin)).map(findPtNet).filter((n) => n >= 0));
+
+    // Correct UART crossover: MCU TX -> HC-05 RXD, MCU RX -> HC-05 TXD
+    if (mcuTxNets.has(btTxdNet) && mcuRxNets.has(btRxdNet)) {
+        return { ok: false, reason: "HC-05 TXD/RXD are connected straight instead of crossed (connect MCU TX → HC-05 RXD, MCU RX → HC-05 TXD)." };
+    }
+    if (!mcuTxNets.has(btRxdNet) || !mcuRxNets.has(btTxdNet)) {
+        return { ok: false, reason: `HC-05 UART mismatch: wire MCU pin ${txPin} → RXD and pin ${rxPin} → TXD.` };
+    }
+    return { ok: true };
+}
 
 export const DEFAULT_SKETCHES = {
     blank: `// Clean Empty Arduino Sketch\nvoid setup() {\n  // put your setup code here, to run once:\n\n}\n\nvoid loop() {\n  // put your main code here, to run repeatedly:\n\n}`,
@@ -1486,6 +1642,9 @@ export class McuExecutionSession {
             "14": "D5", "12": "D6", "13": "D7", "15": "D8", "3": "D9", "1": "D10"
         };
 
+        const sessionBoardId = this.boardId;
+        const sessionBoardType = this.boardType;
+
         const context = {
             __delay: (ms) => {
                 const duration = Math.max(1, Number(ms) || 0);
@@ -1572,21 +1731,65 @@ export class McuExecutionSession {
                     const rpm = Math.round(pct * 22000);
 
                     const comps = context.__getComponents ? context.__getComponents() : [];
-                    const pinOrder = { "13": 0, "12": 1, "14": 2, "27": 3 };
-                    const idx = pinOrder[this.pin];
+                    const wires = context.__getWires ? context.__getWires() : [];
+                    const hasLipo = comps.some(c => c.type === "battery-lipo");
                     const escs = comps.filter(c => c.type === "esc-30a");
                     const bldcs = comps.filter(c => c.type === "motor-bldc");
+                    const boardComp = comps.find(c => c.id === sessionBoardId);
 
-                    if (idx !== undefined && escs[idx] && context.__onUpdateComponent) {
-                        context.__onUpdateComponent(escs[idx].id, { throttleUs: clampedUs });
-                    } else {
-                        escs.forEach(e => context.__onUpdateComponent && context.__onUpdateComponent(e.id, { throttleUs: clampedUs }));
-                    }
+                    if (boardComp && this.pin != null && wires.length > 0) {
+                        const { nodes, find } = buildWireUnionFind(wires, comps);
+                        const findPtNet = (pt) => {
+                            const nIdx = nodes.findIndex((n) => Math.hypot(n.x - pt.x, n.y - pt.y) <= 14);
+                            return nIdx >= 0 ? find(nIdx) : -1;
+                        };
+                        const boardPts = getComponentTerminalPoints(boardComp);
+                        const targetStr = String(this.pin).toUpperCase();
+                        const mcuPinNets = new Set(
+                            boardPts
+                                .filter((p) => {
+                                    const clean = (p.term || p.pin || "").replace(/^[a-z0-9]+_/, "").toUpperCase();
+                                    return clean === targetStr || clean === `D${targetStr}` || clean === `GP${targetStr}` || clean === `GPIO${targetStr}`;
+                                })
+                                .map(findPtNet)
+                                .filter((n) => n >= 0)
+                        );
 
-                    if (idx !== undefined && bldcs[idx] && context.__onUpdateComponent) {
-                        context.__onUpdateComponent(bldcs[idx].id, { rpm });
+                        const activeEscs = escs.filter((e) =>
+                            getComponentTerminalPoints(e).some((pt) => mcuPinNets.has(findPtNet(pt)))
+                        );
+                        activeEscs.forEach((e) => {
+                            if (context.__onUpdateComponent) {
+                                context.__onUpdateComponent(e.id, { throttleUs: clampedUs });
+                            }
+                        });
+
+                        const activeEscNets = new Set();
+                        activeEscs.forEach((e) => {
+                            getComponentTerminalPoints(e).forEach((pt) => {
+                                const net = findPtNet(pt);
+                                if (net >= 0) activeEscNets.add(net);
+                            });
+                        });
+
+                        bldcs.forEach((m) => {
+                            if (!context.__onUpdateComponent) return;
+                            const isWiredToActiveEsc = hasLipo && getComponentTerminalPoints(m).some((pt) => activeEscNets.has(findPtNet(pt)));
+                            if (isWiredToActiveEsc) {
+                                context.__onUpdateComponent(m.id, { rpm });
+                            } else {
+                                // Only force 0 if this motor has NO wired ESC at all on the canvas
+                                const hasAnyEsc = hasLipo && escs.some((e) => {
+                                    const eNets = new Set(getComponentTerminalPoints(e).map(findPtNet).filter((n) => n >= 0));
+                                    return getComponentTerminalPoints(m).some((pt) => eNets.has(findPtNet(pt)));
+                                });
+                                if (!hasAnyEsc && (m.rpm || 0) !== 0) {
+                                    context.__onUpdateComponent(m.id, { rpm: 0 });
+                                }
+                            }
+                        });
                     } else {
-                        bldcs.forEach(m => context.__onUpdateComponent && context.__onUpdateComponent(m.id, { rpm }));
+                        bldcs.forEach(m => context.__onUpdateComponent && (m.rpm || 0) !== 0 && context.__onUpdateComponent(m.id, { rpm: 0 }));
                     }
                 }
                 write(angle) {
@@ -1620,12 +1823,15 @@ export class McuExecutionSession {
                         this.address = 0x27;
                         this.cols = 16;
                         this.rows = 2;
+                        this.isI2C = false;
                     } else {
                         const [addrOrRs = 0x27, colsOrEn = 16, rowsOrD4 = 2] = args;
                         this.address = typeof addrOrRs === "number" ? addrOrRs : 0x27;
                         this.cols = Number(colsOrEn) || 16;
                         this.rows = Number(rowsOrD4) || 2;
+                        this.isI2C = true;
                     }
+                    this._busErrorLogged = false;
                     this.cursorCol = 0;
                     this.cursorRow = 0;
                     this.showCursor = false;
@@ -1643,8 +1849,19 @@ export class McuExecutionSession {
                     queueMicrotask(() => {
                         this._notifyScheduled = false;
                         const comps = context.__getComponents ? context.__getComponents() : [];
+                        const wires = context.__getWires ? context.__getWires() : [];
                         const lcds = comps.filter(c => c.type === "lcd-1602" || c.type === "lcd-2004" || c.type?.startsWith("lcd"));
                         lcds.forEach(lcd => {
+                            if (this.isI2C) {
+                                const bus = verifyI2cBus(sessionBoardId, sessionBoardType, lcd, comps, wires, context.__i2cPins);
+                                if (!bus.ok) {
+                                    if (!this._busErrorLogged) {
+                                        this._busErrorLogged = true;
+                                        context.Serial?.println?.(`[I2C Error] ${bus.reason}`);
+                                    }
+                                    return;
+                                }
+                            }
                             if (context.__onUpdateComponent) {
                                 context.__onUpdateComponent(lcd.id, {
                                     textLines: [...this.lines],
@@ -1821,8 +2038,19 @@ export class McuExecutionSession {
                 }
                 display() {
                     const comps = context.__getComponents ? context.__getComponents() : [];
+                    const wires = context.__getWires ? context.__getWires() : [];
                     const oleds = comps.filter(c => c.type?.startsWith("oled"));
                     oleds.forEach(oled => {
+                        if (oled.type !== "oled-spi") {
+                            const bus = verifyI2cBus(sessionBoardId, sessionBoardType, oled, comps, wires, context.__i2cPins);
+                            if (!bus.ok) {
+                                if (!this._busErrorLogged) {
+                                    this._busErrorLogged = true;
+                                    context.Serial?.println?.(`[I2C Error] ${bus.reason}`);
+                                }
+                                return;
+                            }
+                        }
                         if (context.__onUpdateComponent) {
                             context.__onUpdateComponent(oled.id, {
                                 oledDrawCmds: [...this.cmds],
@@ -1865,7 +2093,222 @@ export class McuExecutionSession {
                 width() { return this._width; }
                 height() { return this._height; }
             },
+            __Adafruit_NeoPixel: class {
+                constructor(n = 12, _pin = 6, _type = 0) {
+                    this._count = Math.max(1, Number(n) || 12);
+                    this._pixels = Array(this._count).fill(null);
+                    this._brightness = 255;
+                }
+                begin() { this.clear(); }
+                numPixels() { return this._count; }
+                setBrightness(b = 255) { this._brightness = Math.max(0, Math.min(255, Number(b) || 0)); }
+                Color(r = 0, g = 0, b = 0) {
+                    const rr = Math.max(0, Math.min(255, Number(r) || 0));
+                    const gg = Math.max(0, Math.min(255, Number(g) || 0));
+                    const bb = Math.max(0, Math.min(255, Number(b) || 0));
+                    return ((rr & 0xff) << 16) | ((gg & 0xff) << 8) | (bb & 0xff);
+                }
+                setPixelColor(i, rOrColor, g, b) {
+                    const idx = Number(i);
+                    if (idx < 0 || idx >= this._count) return;
+                    let rr, gg, bb;
+                    if (g !== undefined && b !== undefined) {
+                        rr = Number(rOrColor) || 0; gg = Number(g) || 0; bb = Number(b) || 0;
+                    } else {
+                        const c = Number(rOrColor) || 0;
+                        rr = (c >> 16) & 0xff; gg = (c >> 8) & 0xff; bb = c & 0xff;
+                    }
+                    const scale = this._brightness / 255;
+                    rr = Math.round(rr * scale); gg = Math.round(gg * scale); bb = Math.round(bb * scale);
+                    this._pixels[idx] = (rr === 0 && gg === 0 && bb === 0) ? null : `rgb(${rr}, ${gg}, ${bb})`;
+                }
+                clear() { this._pixels = Array(this._count).fill(null); }
+                show() {
+                    const comps = context.__getComponents ? context.__getComponents() : [];
+                    comps.filter(c => c.type === "neopixel-ring").forEach(np => {
+                        if (context.__onUpdateComponent) {
+                            context.__onUpdateComponent(np.id, { neopixelColors: [...this._pixels] });
+                        }
+                    });
+                }
+            },
+            __TM1637Display: class {
+                constructor(_clk = 2, _dio = 3) {
+                    this._text = "    ";
+                }
+                setBrightness(_b = 7, _on = true) {}
+                clear() {
+                    this._text = "    ";
+                    this._flush();
+                }
+                showNumberDec(num = 0, leadingZero = false) {
+                    const n = Math.trunc(Number(num) || 0);
+                    const s = leadingZero ? String(Math.abs(n)).padStart(4, "0") : String(n).padStart(4, " ");
+                    this._text = s.slice(-4);
+                    this._flush();
+                }
+                showNumberDecEx(num = 0, dots = 0, leadingZero = false) {
+                    const n = Math.trunc(Number(num) || 0);
+                    const raw = (leadingZero ? String(Math.abs(n)).padStart(4, "0") : String(Math.abs(n)).padStart(4, "0")).slice(-4);
+                    this._text = dots ? `${raw.slice(0, 2)}:${raw.slice(2, 4)}` : raw;
+                    this._flush();
+                }
+                _flush() {
+                    const comps = context.__getComponents ? context.__getComponents() : [];
+                    comps.filter(c => c.type === "seven-seg-4digit").forEach(seg => {
+                        if (context.__onUpdateComponent) {
+                            context.__onUpdateComponent(seg.id, { segText: this._text });
+                        }
+                    });
+                }
+            },
+            __LedControl: class {
+                constructor(_din = 11, _clk = 13, _cs = 10, _num = 1) {
+                    this._rows = Array(8).fill(0);
+                }
+                shutdown(_addr = 0, _b = false) {}
+                setIntensity(_addr = 0, _v = 8) {}
+                clearDisplay(_addr = 0) {
+                    this._rows = Array(8).fill(0);
+                    this._flush();
+                }
+                setRow(_addr = 0, row = 0, val = 0) {
+                    const r = Number(row);
+                    if (r >= 0 && r < 8) this._rows[r] = Number(val) & 0xff;
+                    this._flush();
+                }
+                setLed(_addr = 0, row = 0, col = 0, state = true) {
+                    const r = Number(row);
+                    const c = Number(col);
+                    if (r >= 0 && r < 8 && c >= 0 && c < 8) {
+                        if (state) this._rows[r] |= (1 << (7 - c));
+                        else this._rows[r] &= ~(1 << (7 - c));
+                        this._flush();
+                    }
+                }
+                _flush() {
+                    const comps = context.__getComponents ? context.__getComponents() : [];
+                    comps.filter(c => c.type === "led-matrix-max7219").forEach(mat => {
+                        if (context.__onUpdateComponent) {
+                            context.__onUpdateComponent(mat.id, { matrixRows: [...this._rows] });
+                        }
+                    });
+                }
+            },
+            SD: {
+                _files: {},
+                begin(_cs = 10) { return true; },
+                exists(name) { return Boolean(this._files[String(name)]); },
+                open(name, _mode = 0) {
+                    const fname = String(name || "log.txt");
+                    if (!this._files[fname]) this._files[fname] = [];
+                    const fileObj = {
+                        print: (v) => { this._files[fname].push(String(v)); },
+                        println: (v = "") => {
+                            this._files[fname].push(String(v));
+                            const comps = context.__getComponents ? context.__getComponents() : [];
+                            comps.filter(c => c.type === "module-microsd").forEach(sd => {
+                                if (context.__onUpdateComponent) {
+                                    context.__onUpdateComponent(sd.id, { sdLogs: [...this._files[fname].slice(-50)] });
+                                }
+                            });
+                        },
+                        close: () => {}
+                    };
+                    return fileObj;
+                }
+            },
+            __SoftwareSerial: class {
+                constructor(rxPin = 10, txPin = 11) {
+                    this.rxPin = rxPin;
+                    this.txPin = txPin;
+                    this.baud = 9600;
+                    this._errLogged = false;
+                }
+                _checkWiring() {
+                    const comps = context.__getComponents ? context.__getComponents() : [];
+                    const wires = context.__getWires ? context.__getWires() : [];
+                    const bt = comps.find(c => c.type === "module-bluetooth");
+                    if (!bt) return true;
+                    const res = verifyBluetoothUartWiring(sessionBoardId, bt, this.rxPin, this.txPin, comps, wires);
+                    if (!res.ok) {
+                        if (!this._errLogged) {
+                            this._errLogged = true;
+                            context.Serial?.println?.(`[Bluetooth Error] ${res.reason}`);
+                        }
+                        return false;
+                    }
+                    return true;
+                }
+                begin(baud = 9600) {
+                    this.baud = Number(baud) || 9600;
+                    virtualBluetoothEngine.baudRate = this.baud;
+                    this._checkWiring();
+                }
+                available() {
+                    return this._checkWiring() ? virtualBluetoothEngine.available() : 0;
+                }
+                read() {
+                    return this._checkWiring() ? virtualBluetoothEngine.readByte() : -1;
+                }
+                peek() {
+                    return this._checkWiring() ? virtualBluetoothEngine.peekByte() : -1;
+                }
+                readString() {
+                    return this._checkWiring() ? virtualBluetoothEngine.readString() : "";
+                }
+                readStringUntil(term = "\n") {
+                    return this._checkWiring() ? virtualBluetoothEngine.readStringUntil(term) : "";
+                }
+                print(val = "") {
+                    if (!this._checkWiring()) return 0;
+                    const s = String(val != null ? val : "");
+                    virtualBluetoothEngine.mcuTransmit(s, false);
+                    return s.length;
+                }
+                println(val = "") {
+                    if (!this._checkWiring()) return 0;
+                    const s = String(val != null ? val : "");
+                    virtualBluetoothEngine.mcuTransmit(s, true);
+                    return s.length + 1;
+                }
+                write(byteOrStr) {
+                    const s = typeof byteOrStr === "number" ? String.fromCharCode(byteOrStr) : String(byteOrStr ?? "");
+                    return this.print(s);
+                }
+                listen() { return true; }
+                isListening() { return true; }
+            },
+            __BluetoothSerial: class {
+                begin(localName = "ESP32_TwinLab_BT") {
+                    virtualBluetoothEngine.connectVirtual(String(localName || "ESP32_TwinLab_BT"));
+                    return true;
+                }
+                end() { virtualBluetoothEngine.disconnect(); }
+                available() { return virtualBluetoothEngine.available(); }
+                read() { return virtualBluetoothEngine.readByte(); }
+                peek() { return virtualBluetoothEngine.peekByte(); }
+                readString() { return virtualBluetoothEngine.readString(); }
+                readStringUntil(term = "\n") { return virtualBluetoothEngine.readStringUntil(term); }
+                print(val = "") {
+                    const s = String(val != null ? val : "");
+                    virtualBluetoothEngine.mcuTransmit(s, false);
+                    return s.length;
+                }
+                println(val = "") {
+                    const s = String(val != null ? val : "");
+                    virtualBluetoothEngine.mcuTransmit(s, true);
+                    return s.length + 1;
+                }
+                write(byteOrStr) {
+                    const s = typeof byteOrStr === "number" ? String.fromCharCode(byteOrStr) : String(byteOrStr ?? "");
+                    return this.print(s);
+                }
+                connected() { return virtualBluetoothEngine.isConnected; }
+                hasClient() { return virtualBluetoothEngine.isConnected; }
+            },
             __getComponents: () => (this.callbacks.getComponents ? this.callbacks.getComponents() : []),
+            __getWires: () => (this.callbacks.getWires ? this.callbacks.getWires() : []),
             __onUpdateComponent: (id, updates) => {
                 if (this.callbacks.onUpdateComponent) {
                     this.callbacks.onUpdateComponent(id, updates);
@@ -2715,7 +3158,34 @@ export class McuExecutionSession {
         context.WHITE = 1;
         context.BLACK = 0;
         context.INVERSE = 2;
-        context.Wire = { begin: () => {}, beginTransmission: () => {}, write: () => 1, endTransmission: () => 0, requestFrom: () => 0, available: () => 0, read: () => 0 };
+        context.Wire = {
+            _txAddr: null,
+            _checkAddr(addr) {
+                const comps = context.__getComponents ? context.__getComponents() : [];
+                const wires = context.__getWires ? context.__getWires() : [];
+                const a = Number(addr);
+                let target = null;
+                if (a === 0x68 || a === 0x69) target = comps.find(c => c.type === "sensor-mpu6050");
+                else if (a === 0x3c || a === 0x3d) target = comps.find(c => c.type?.startsWith("oled") && c.type !== "oled-spi");
+                else if (a === 0x27 || a === 0x3f) target = comps.find(c => c.type?.startsWith("lcd"));
+                if (!target) return false;
+                return verifyI2cBus(sessionBoardId, sessionBoardType, target, comps, wires, context.__i2cPins).ok;
+            },
+            begin: (sda, scl) => {
+                if (sda != null && scl != null) context.__i2cPins = { sda, scl };
+            },
+            beginTransmission: function(addr) { this._txAddr = addr; },
+            write: () => 1,
+            endTransmission: function() {
+                if (this._txAddr == null) return 0;
+                return this._checkAddr(this._txAddr) ? 0 : 2;
+            },
+            requestFrom: function(addr, qty = 0) {
+                return this._checkAddr(addr) ? Number(qty) || 0 : 0;
+            },
+            available: () => 0,
+            read: () => 0
+        };
 
         return context;
     }
@@ -2844,9 +3314,60 @@ export class McuExecutionSession {
                 });
             };
 
-            const sanitizedCode = stripCommentsSafe(code)
+            // Preprocessor pass: evaluate #define / #ifdef / #ifndef / #else / #endif blocks cleanly
+            const preprocessDirectives = (src) => {
+                const activeMacros = new Set(["ARDUINO", "TWINLAB_SIM"]);
+                if (this.boardType?.includes("esp32")) activeMacros.add("ESP32");
+                if (this.boardType?.includes("esp8266")) activeMacros.add("ESP8266");
+                if (this.boardType?.includes("stm32")) activeMacros.add("STM32");
+                const stack = [];
+                const outLines = [];
+                for (const line of src.split("\n")) {
+                    const trimmed = line.trim();
+                    const defM = trimmed.match(/^#define\s+([A-Za-z0-9_]+)(?:\s+.*)?$/);
+                    const ifdefM = trimmed.match(/^#ifdef\s+([A-Za-z0-9_]+)/);
+                    const ifndefM = trimmed.match(/^#ifndef\s+([A-Za-z0-9_]+)/);
+                    if (ifdefM) {
+                        const parentActive = stack.every(s => s.active);
+                        stack.push({ active: parentActive && activeMacros.has(ifdefM[1]), seenElse: false });
+                        outLines.push("");
+                        continue;
+                    }
+                    if (ifndefM) {
+                        const parentActive = stack.every(s => s.active);
+                        stack.push({ active: parentActive && !activeMacros.has(ifndefM[1]), seenElse: false });
+                        outLines.push("");
+                        continue;
+                    }
+                    if (/^#else\b/.test(trimmed) && stack.length > 0) {
+                        const top = stack[stack.length - 1];
+                        const parentActive = stack.slice(0, -1).every(s => s.active);
+                        if (!top.seenElse) {
+                            top.active = parentActive && !top.active;
+                            top.seenElse = true;
+                        }
+                        outLines.push("");
+                        continue;
+                    }
+                    if (/^#endif\b/.test(trimmed) && stack.length > 0) {
+                        stack.pop();
+                        outLines.push("");
+                        continue;
+                    }
+                    const isActive = stack.every(s => s.active);
+                    if (!isActive) {
+                        outLines.push("");
+                        continue;
+                    }
+                    if (defM) activeMacros.add(defM[1]);
+                    outLines.push(line);
+                }
+                return outLines.join("\n");
+            };
+
+            const sanitizedCode = preprocessDirectives(stripCommentsSafe(code))
                 .replace(/#include\s*["<][^">]+[">]/g, "")
-                .replace(/#(?:pragma|ifdef|ifndef|endif|else|elif)\b[^\n]*/g, "")
+                .replace(/#(?:pragma|elif)\b[^\n]*/g, "")
                 .trim();
 
             // If empty sketch or blank template with no instructions, stay in quiet standby
@@ -2922,6 +3443,56 @@ export class McuExecutionSession {
             // Extract variable declarations outside setup/loop
             // E.g. int counter = 0; float val = 1.0; const int trigPin = 9; const char* ssid = "...";
             const globalVarLines = [];
+
+            // Support C++ enum declarations: enum Mode { IDLE, RUN = 2, STOP };
+            const enumRegex = /\benum\s+(?:class\s+)?(?:[A-Za-z0-9_]+\s*)?\{([^}]+)\}\s*;/g;
+            let enumMatch;
+            while ((enumMatch = enumRegex.exec(outsideCode)) !== null) {
+                let nextVal = 0;
+                const items = enumMatch[1].split(",").map(x => x.trim()).filter(Boolean);
+                items.forEach(item => {
+                    const eqM = item.match(/^([A-Za-z0-9_]+)\s*=\s*(.+)$/);
+                    if (eqM) {
+                        const parsed = Number(eqM[2]);
+                        nextVal = Number.isFinite(parsed) ? parsed : nextVal;
+                        globalVarLines.push(`const ${eqM[1]} = ${eqM[2]};`);
+                        nextVal += 1;
+                    } else if (/^[A-Za-z0-9_]+$/.test(item)) {
+                        globalVarLines.push(`const ${item} = ${nextVal};`);
+                        nextVal += 1;
+                    }
+                });
+            }
+
+            // Support C++ struct definitions: struct Point { int x; float y; };
+            const structNames = [];
+            const structRegex = /\bstruct\s+([A-Za-z0-9_]+)\s*\{([^}]*)\}\s*;/g;
+            let stMatch;
+            while ((stMatch = structRegex.exec(outsideCode)) !== null) {
+                const sName = stMatch[1];
+                structNames.push(sName);
+                const fields = stMatch[2]
+                    .split(";")
+                    .map(f => f.trim())
+                    .filter(Boolean)
+                    .map(f => {
+                        const fm = f.match(/([A-Za-z0-9_]+)(?:\s*=\s*([^;]+))?$/);
+                        return fm ? { name: fm[1], def: fm[2] ? fm[2].trim() : "0" } : null;
+                    })
+                    .filter(Boolean);
+                const ctorParams = fields.map((f, idx) => `a${idx} = ${f.def}`).join(", ");
+                const ctorAssigns = fields.map((f, idx) => `this.${f.name} = a${idx};`).join(" ");
+                globalVarLines.push(`class ${sName} { constructor(${ctorParams}) { ${ctorAssigns} } }`);
+            }
+            if (structNames.length > 0) {
+                const stInstRegex = new RegExp(`\\b(?:${structNames.join("|")})\\s+([A-Za-z0-9_]+)(?:\\s*=\\s*\\{([^}]*)\\})?\\s*;`, "g");
+                let instM;
+                while ((instM = stInstRegex.exec(outsideCode)) !== null) {
+                    const typeName = instM[0].trim().split(/\s+/)[0];
+                    const args = instM[2] ? instM[2].trim() : "";
+                    globalVarLines.push(`let ${instM[1]} = new ${typeName}(${args});`);
+                }
+            }
             const varRegex = /(?:(?:const\s+)?(?:unsigned\s+long|unsigned\s+int|int|float|double|long|byte|bool|boolean|char(?:\s*\*|\s*\[\s*\d*\s*\])?|String|auto)\s+([A-Za-z0-9_]+)(?:\s*\[\s*\d*\s*\])?(?:\s*(?:PROGMEM\s*)?=\s*([^;]+))?;)/g;
             let vMatch;
             while ((vMatch = varRegex.exec(outsideCode)) !== null) {
@@ -2958,6 +3529,43 @@ export class McuExecutionSession {
             let oledMatch;
             while ((oledMatch = oledRegex.exec(outsideCode)) !== null) {
                 globalVarLines.push(`let ${oledMatch[1]} = new __Adafruit_SSD1306(128, 64);`);
+            }
+
+            // Extract global NeoPixel (Adafruit_NeoPixel) instances
+            const neoRegex = /\bAdafruit_NeoPixel\s+([A-Za-z0-9_]+)(?:\s*\(([^)]*)\))?\s*;/g;
+            let neoMatch;
+            while ((neoMatch = neoRegex.exec(outsideCode)) !== null) {
+                const args = neoMatch[2] ? neoMatch[2].trim() : "12, 6";
+                globalVarLines.push(`let ${neoMatch[1]} = new __Adafruit_NeoPixel(${args});`);
+            }
+
+            // Extract global TM1637Display instances
+            const tmRegex = /\bTM1637Display\s+([A-Za-z0-9_]+)(?:\s*\(([^)]*)\))?\s*;/g;
+            let tmMatch;
+            while ((tmMatch = tmRegex.exec(outsideCode)) !== null) {
+                const args = tmMatch[2] ? tmMatch[2].trim() : "2, 3";
+                globalVarLines.push(`let ${tmMatch[1]} = new __TM1637Display(${args});`);
+            }
+
+            // Extract global LedControl (MAX7219) instances
+            const lcRegex = /\bLedControl\s+([A-Za-z0-9_]+)(?:\s*\(([^)]*)\))?\s*;/g;
+            let lcMatch;
+            while ((lcMatch = lcRegex.exec(outsideCode)) !== null) {
+                const args = lcMatch[2] ? lcMatch[2].trim() : "11, 13, 10, 1";
+                globalVarLines.push(`let ${lcMatch[1]} = new __LedControl(${args});`);
+            }
+
+            // Extract global SoftwareSerial & BluetoothSerial instances
+            const ssRegex = /\bSoftwareSerial\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*;/g;
+            let ssMatch;
+            while ((ssMatch = ssRegex.exec(outsideCode)) !== null) {
+                const args = ssMatch[2] ? ssMatch[2].trim() : "10, 11";
+                globalVarLines.push(`let ${ssMatch[1]} = new __SoftwareSerial(${args});`);
+            }
+            const btRegex = /\bBluetoothSerial\s+([A-Za-z0-9_]+)\s*;/g;
+            let btMatch;
+            while ((btMatch = btRegex.exec(outsideCode)) !== null) {
+                globalVarLines.push(`let ${btMatch[1]} = new __BluetoothSerial();`);
             }
 
             // Extract global WebServer instances: WebServer server(80);
@@ -3304,6 +3912,12 @@ export class McuExecutionSession {
                         __Servo,
                         __LiquidCrystal,
                         __Adafruit_SSD1306,
+                        __Adafruit_NeoPixel,
+                        __TM1637Display,
+                        __LedControl,
+                        __SoftwareSerial,
+                        __BluetoothSerial,
+                        SD,
                         SSD1306_SWITCHCAPVCC,
                         SSD1306_EXTERNALVCC,
                         SSD1306_WHITE,

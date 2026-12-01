@@ -424,6 +424,41 @@
     gap: 8px;
 }
 
+/* Categorized Section Groups (Tinkercad "All" view) */
+.sidebar-section-group {
+    display: contents;
+}
+
+.sidebar-section-header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 2px 4px;
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #38bdf8;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+}
+
+.sidebar-section-group:first-child .sidebar-section-header {
+    margin-top: 0;
+}
+
+[data-theme="light"] .sidebar-section-header {
+    color: #0284c7;
+    border-bottom-color: rgba(2, 132, 199, 0.22);
+}
+
+.sidebar-section-count {
+    font-size: 10px;
+    font-family: monospace;
+    font-weight: 600;
+    color: #64748b;
+}
+
 /* Component Cards */
 .component-card {
     border-radius: 10px;

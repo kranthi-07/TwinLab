@@ -2,6 +2,7 @@ import "./CodeEditor.css";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { DEFAULT_SKETCHES } from "../../../simulation/mcuRuntime";
+import { verifyCppWithGcc } from "../../../simulation/gccVerifier";
 import BlockCanvas from "./BlockEditor/BlockCanvas";
 import { copyTextToClipboard } from "../../../utils/clipboard";
 
@@ -227,14 +228,10 @@ function CodeEditor({
                     showToast("Switched to Text Mode. Blocks converted to C++.");
                 }
             } else {
-                // Switching from text to blocks or blocks_text
+                // Switching from text to blocks or blocks_text: preserve current text code so BlockCanvas parses it!
                 if (editorMode === "text" && code) {
                     savedUserTextCodeRef.current = code;
                     try { localStorage.setItem("twinlab_user_text_code", code); } catch (_) {}
-                }
-                if (blockGeneratedCode) {
-                    setCode(blockGeneratedCode);
-                    if (onCodeChange) onCodeChange(blockGeneratedCode);
                 }
                 showToast(targetMode === "blocks_text" ? "Switched to Split View." : "Switched to Blocks Mode.");
             }
@@ -419,6 +416,21 @@ function CodeEditor({
     const [isSavedFilesOpen, setIsSavedFilesOpen] = useState(false);
     const [editorToast, setEditorToast] = useState(null);
     const [isSerialCopied, setIsSerialCopied] = useState(false);
+    const [isGccChecking, setIsGccChecking] = useState(false);
+    const [gccStatus, setGccStatus] = useState(null);
+
+    const handleGccCheck = async () => {
+        if (isGccChecking) return;
+        setIsGccChecking(true);
+        setGccStatus(null);
+        try {
+            const res = await verifyCppWithGcc(code, targetBoard?.type || "arduino-uno");
+            setGccStatus(res);
+            showToast(res.ok ? `✅ ${res.engine}: 0 errors` : `❌ ${res.engine}: ${res.errors[0] || "Syntax error"}`);
+        } finally {
+            setIsGccChecking(false);
+        }
+    };
 
     const showToast = (msg) => {
         setEditorToast(msg);
@@ -796,8 +808,7 @@ function CodeEditor({
                                 <span className={`board-status-dot ${isExecuting ? "executing" : "idle"}`}></span>
                                 <i className={currentBoard.type?.includes("esp") ? "ri-wifi-line board-icon" : currentBoard.type?.includes("pico") ? "ri-computer-line board-icon" : "ri-cpu-line board-icon"}></i>
                                 <span className="board-name">{currentBoard.name}</span>
-                                {currentBoard.designator && <span className="board-des-chip font-mono">[{currentBoard.designator}]</span>}
-                                <span className="board-com-chip font-mono">USB {currentBoard.port}</span>
+                                <span className="board-com-chip font-mono">{currentBoard.port}</span>
                                 <i className="ri-arrow-down-s-line board-chevron"></i>
                             </button>
 
@@ -840,8 +851,7 @@ function CodeEditor({
                             <span className={`board-status-dot ${isExecuting ? "executing" : "idle"}`}></span>
                             <i className={currentBoard.type?.includes("esp") ? "ri-wifi-line board-icon" : currentBoard.type?.includes("pico") ? "ri-computer-line board-icon" : "ri-cpu-line board-icon"}></i>
                             <span className="board-name">{currentBoard.name}</span>
-                            {currentBoard.designator && <span className="board-des-chip font-mono">[{currentBoard.designator}]</span>}
-                            <span className="board-com-chip font-mono">USB {currentBoard.port}</span>
+                            <span className="board-com-chip font-mono">{currentBoard.port}</span>
                         </div>
                     )}
                 </div>
@@ -937,8 +947,23 @@ function CodeEditor({
                     )}
                 </div>
 
-                {/* Right: Upload & Run OR Stop + Re-Upload */}
+                {/* Right: GCC Check + Upload & Run OR Stop + Re-Upload */}
                 <div className="topbar-actions-section">
+                    <button
+                        type="button"
+                        className="ide-topbar-action-btn"
+                        onClick={handleGccCheck}
+                        disabled={isGccChecking}
+                        title="Run Strict C++ / Cloud GCC Syntax Verification"
+                        style={{
+                            background: gccStatus ? (gccStatus.ok ? "rgba(16,185,129,0.16)" : "rgba(239,68,68,0.16)") : "rgba(56,189,248,0.14)",
+                            border: `1px solid ${gccStatus ? (gccStatus.ok ? "#10b981" : "#ef4444") : "rgba(56,189,248,0.35)"}`,
+                            color: gccStatus ? (gccStatus.ok ? "#34d399" : "#fca5a5") : "#38bdf8"
+                        }}
+                    >
+                        <i className={isGccChecking ? "ri-loader-4-line" : "ri-shield-check-line"}></i>
+                        <span>{isGccChecking ? "Checking..." : "GCC Check"}</span>
+                    </button>
                     {!isExecuting ? (
                         <button
                             type="button"
@@ -1167,13 +1192,13 @@ function CodeEditor({
                     {editorMode === "blocks" ? (
                         /* Pure Visual Blocks Mode */
                         <div className={`code-editor-blocks-container ${isInbuiltSerialOpen ? "with-serial-split" : ""}`}>
-                            <BlockCanvas onBlocksCodeChange={handleBlocksCodeChange} />
+                            <BlockCanvas sourceCode={code} onBlocksCodeChange={handleBlocksCodeChange} />
                         </div>
                     ) : editorMode === "blocks_text" ? (
                         /* Split Blocks + Live C++ Preview Mode */
                         <div className={`code-editor-split-body ${isInbuiltSerialOpen ? "with-serial-split" : ""}`}>
                             <div className="split-blocks-pane">
-                                <BlockCanvas onBlocksCodeChange={handleBlocksCodeChange} />
+                                <BlockCanvas sourceCode={code} onBlocksCodeChange={handleBlocksCodeChange} />
                             </div>
                             <div className="split-text-preview-pane">
                                 <div className="split-preview-header">

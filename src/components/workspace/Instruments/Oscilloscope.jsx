@@ -98,6 +98,11 @@ function Oscilloscope({
             list.push({ id: `sensor_${s.id}`, label: `${s.name || "Sensor"} #${idx + 1} Output`, compId: s.id, type: "sensor" });
         });
 
+        // 5. Servos (1000-2000us 50Hz PWM)
+        components.filter(c => c.type === "servo-sg90").forEach((srv, idx) => {
+            list.push({ id: `servo_${srv.id}`, label: `Servo #${idx + 1} (PWM 1000-2000µs)`, compId: srv.id, type: "servo" });
+        });
+
         return list;
     }, [components]);
 
@@ -172,23 +177,44 @@ function Oscilloscope({
 
                 if (src.type === "buzzer") {
                     const bSt = simulationResult?.buzzerStates?.[src.compId] || Object.values(simulationResult?.buzzerStates || {})[0];
-                    const isBeeping = bSt?.isBeeping;
+                    const bComp = components.find(c => c.id === src.compId || c.type === "buzzer");
+                    const isBeeping = Boolean(bSt?.isBeeping || bComp?.isBeeping);
                     if (!isBeeping) return 0.0;
-                    // Acoustic tone sine oscillation
-                    return 2.5 + Math.sin(t * 0.35) * 2.5;
+                    const freqHz = Number(bSt?.freq || bComp?.toneFreq || src.defaultFreq || 880);
+                    const omega = Math.max(0.15, Math.min(1.6, freqHz / 2200));
+                    return 2.5 + Math.sin(t * omega) * 2.5;
                 }
 
-                if (src.type === "mcu_pulse" || srcId === "mcu_d13") {
-                    const vHigh = src.vHigh || 5.0;
-                    // Square wave pulse with realistic edge slew
-                    const cycle = Math.sin(t * 0.05);
-                    return cycle > 0 ? vHigh : 0.0;
+                if (src.type === "servo") {
+                    const srvSt = simulationResult?.servoStates?.[src.compId];
+                    const srvComp = components.find(c => c.id === src.compId);
+                    const angle = Number(srvSt?.angle ?? srvComp?.angle ?? 90);
+                    const duty = (1000 + (Math.max(0, Math.min(180, angle)) / 180) * 1000) / 20000; // 5% to 10% of 20ms frame
+                    const phase = ((t * 0.04) % 1 + 1) % 1;
+                    return phase < duty ? 5.0 : 0.0;
                 }
 
-                if (src.type === "mcu_pwm") {
+                if (src.type === "mcu_pulse" || src.type === "mcu_pwm" || srcId === "mcu_d13") {
                     const vHigh = src.vHigh || 5.0;
-                    const cycle = Math.sin(t * 0.25);
-                    return cycle > 0 ? vHigh : 0.0;
+                    const mState = mcuStates?.[src.mcuId] || Object.values(mcuStates || {})[0] || {};
+                    const pinNum = String(src.pin || "13").replace(/^[DGPA]+/i, "");
+                    const pwmVal = mState?.pwmPins?.[pinNum] ?? mState?.pwmPins?.[src.pin];
+                    if (pwmVal != null) {
+                        const duty = Math.max(0, Math.min(1, Number(pwmVal) / 255));
+                        const phase = ((t * 0.08) % 1 + 1) % 1;
+                        return phase < duty ? vHigh : 0.0;
+                    }
+                    const pinLevel = mState?.pins?.[pinNum] ?? mState?.pins?.[src.pin];
+                    if (pinLevel !== undefined) {
+                        return Number(pinLevel) ? vHigh : 0.0;
+                    }
+                    if (src.pin === "D13" && mState?.d13High !== undefined) {
+                        return mState.d13High ? vHigh : 0.0;
+                    }
+                    if (src.pin === "D2" && mState?.d2High !== undefined) {
+                        return mState.d2High ? vHigh : 0.0;
+                    }
+                    return 0.0;
                 }
 
                 if (src.type === "sensor") {

@@ -1,25 +1,46 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import WorkspaceLayout from "./layouts/WorkspaceLayout";
-import HomepageLayout from "./layouts/HomepageLayout";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import IntroLoadingAnimation from "./components/common/IntroLoadingAnimation";
 import WelcomeOverlay from "./components/common/WelcomeOverlay";
 
+const WorkspaceLayout = lazy(() => import("./layouts/WorkspaceLayout"));
+const HomepageLayout = lazy(() => import("./layouts/HomepageLayout"));
+const MobileRemotePage = lazy(() => import("./pages/remote/MobileRemotePage"));
+
+function parseRemoteSessionFromHash(hash) {
+    if (!hash) return null;
+    const match = hash.match(/^#\/?remote=([A-Za-z0-9_-]+)/);
+    return match ? match[1] : null;
+}
+
 const VIEW_STORAGE_KEY = "twinlab_active_view";
 
 function App() {
-    const [showIntro, setShowIntro] = useState(true);
+    const [remoteSessionId, setRemoteSessionId] = useState(() =>
+        parseRemoteSessionFromHash(window.location.hash)
+    );
+    const [showIntro, setShowIntro] = useState(() => !parseRemoteSessionFromHash(window.location.hash));
     const [welcomeUsername, setWelcomeUsername] = useState(null);
 
-    // Keep user in workspace on page refresh if they were in workspace or opening a shared circuit!
+    // Stay in workspace on page reload (#workspace), but load Homepage on fresh open/reopen
     const [view, setView] = useState(() => {
         const h = window.location.hash;
-        if (h === "#workspace" || h === "#/workspace" || h.startsWith("#share=") || h.startsWith("#/share=")) {
+        if (h.startsWith("#share=") || h.startsWith("#/share=")) {
             return "workspace";
         }
-        const savedView = localStorage.getItem(VIEW_STORAGE_KEY);
-        return savedView === "workspace" ? "workspace" : "home";
+        const navEntry = performance.getEntriesByType?.("navigation")?.[0];
+        const isReload = navEntry?.type === "reload" || performance?.navigation?.type === 1;
+        if (isReload && (h === "#workspace" || h === "#/workspace")) {
+            return "workspace";
+        }
+        if (h === "#workspace" || h === "#/workspace") {
+            window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+        try {
+            localStorage.setItem(VIEW_STORAGE_KEY, "home");
+        } catch {}
+        return "home";
     });
 
     // Sync hash and storage whenever view changes
@@ -39,6 +60,9 @@ function App() {
     useEffect(() => {
         const handleHashChange = () => {
             const h = window.location.hash;
+            const remoteId = parseRemoteSessionFromHash(h);
+            setRemoteSessionId(remoteId);
+            if (remoteId) return;
             const isWorkspace = h === "#workspace" || h === "#/workspace" || h.startsWith("#share=") || h.startsWith("#/share=");
             const targetView = isWorkspace ? "workspace" : "home";
             setView(targetView);
@@ -94,6 +118,16 @@ function App() {
         return () => window.removeEventListener("keydown", handleGlobalShortcuts);
     }, [view]);
 
+    if (remoteSessionId) {
+        return (
+            <ErrorBoundary>
+                <Suspense fallback={<div style={{ width: "100%", height: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", background: "#060b16", color: "#94a3b8", fontSize: 13 }}>Connecting Mobile Remote...</div>}>
+                    <MobileRemotePage sessionId={remoteSessionId} />
+                </Suspense>
+            </ErrorBoundary>
+        );
+    }
+
     return (
         <ErrorBoundary>
             {showIntro && (
@@ -105,31 +139,33 @@ function App() {
                     onComplete={() => setWelcomeUsername(null)} 
                 />
             )}
-            <AnimatePresence mode="wait">
-                {view === "workspace" ? (
-                    <motion.div
-                        key="workspace-view"
-                        initial={{ opacity: 0, scale: 0.98 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.98 }}
-                        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                        style={{ width: "100%", height: "100%", overflow: "hidden" }}
-                    >
-                        <WorkspaceLayout onBackToHome={() => navigateTo("home")} />
-                    </motion.div>
-                ) : (
-                    <motion.div
-                        key="home-view"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0, scale: 0.99 }}
-                        transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                        style={{ width: "100%", height: "100%", overflow: "hidden" }}
-                    >
-                        <HomepageLayout onOpenWorkspace={() => navigateTo("workspace")} />
-                    </motion.div>
-                )}
-            </AnimatePresence>
+            <Suspense fallback={<div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8", fontSize: 13 }}>Loading TwinLab...</div>}>
+                <AnimatePresence mode="wait">
+                    {view === "workspace" ? (
+                        <motion.div
+                            key="workspace-view"
+                            initial={{ opacity: 0, scale: 0.98 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.98 }}
+                            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                            style={{ width: "100%", height: "100%", overflow: "hidden" }}
+                        >
+                            <WorkspaceLayout onBackToHome={() => navigateTo("home")} />
+                        </motion.div>
+                    ) : (
+                        <motion.div
+                            key="home-view"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0, scale: 0.99 }}
+                            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                            style={{ width: "100%", height: "100%", overflow: "hidden" }}
+                        >
+                            <HomepageLayout onOpenWorkspace={() => navigateTo("workspace")} />
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </Suspense>
         </ErrorBoundary>
     );
 }

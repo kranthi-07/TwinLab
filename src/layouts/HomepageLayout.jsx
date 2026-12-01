@@ -1,14 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import "./HomepageLayout.css";
 
 import Sidebar from "../components/sidebar/sidebar";
 import Topbar from "../components/topbar/topbar";
 import Dashboard from "../pages/dashboard/dashboard";
-import ComponentsPage from "../pages/components/ComponentsPage";
-import LearnPage from "../pages/learn/LearnPage";
-import ClassroomsPage from "../pages/classrooms/ClassroomsPage";
-import SettingsPage from "../pages/settings/SettingsPage";
+
+const ComponentsPage = lazy(() => import("../pages/components/ComponentsPage"));
+const LearnPage = lazy(() => import("../pages/learn/LearnPage"));
+const ClassroomsPage = lazy(() => import("../pages/classrooms/ClassroomsPage"));
+const SettingsPage = lazy(() => import("../pages/settings/SettingsPage"));
 
 function HomepageLayout({ onOpenWorkspace }) {
     const [activeTab, setActiveTab] = useState(() => {
@@ -51,7 +52,8 @@ function HomepageLayout({ onOpenWorkspace }) {
                 />
 
                 <main className="page">
-                    <AnimatePresence mode="wait">
+                    <Suspense fallback={<div style={{ padding: 28, color: "#94a3b8" }}>Loading...</div>}>
+                        <AnimatePresence mode="wait">
                         {activeTab === "Dashboard" && (
                             <motion.div
                                 key="page-dashboard"
@@ -116,7 +118,8 @@ function HomepageLayout({ onOpenWorkspace }) {
                                 <SettingsPage />
                             </motion.div>
                         )}
-                    </AnimatePresence>
+                        </AnimatePresence>
+                    </Suspense>
                 </main>
             </div>
         </div>

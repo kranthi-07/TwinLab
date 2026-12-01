@@ -288,6 +288,16 @@ export const BLOCK_TEMPLATES = {
             { name: "text", type: "text", default: "Note: Custom logic here" }
         ],
         toCpp: (b) => `// ${b.text || ""}`
+    },
+    raw_cpp: {
+        type: "raw_cpp",
+        category: "serial",
+        color: "#6366f1",
+        label: "C++ code",
+        fields: [
+            { name: "code", type: "text", default: "// custom C++" }
+        ],
+        toCpp: (b) => b.code || ""
     }
 };
 

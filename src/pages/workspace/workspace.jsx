@@ -1,5 +1,5 @@
 import "./workspace.css";
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
 import { solveCircuit } from "../../simulation/circuitSolver";
 import { getNextComponentDesignator, formatComponentName, isMcuType, getMcuBoardDetails } from "../../utils/componentNaming";
 import { motion, AnimatePresence } from "framer-motion";
@@ -8,20 +8,11 @@ import TopFloatingBar from "../../components/workspace/TopFloatingBar/TopFloatin
 import LeftSidebar from "../../components/workspace/LeftSidebar/LeftSidebar";
 import RightSidebar from "../../components/workspace/RightSidebar/RightSidebar";
 import BottomConsole from "../../components/code/BottomConsole/BottomConsole";
-import CodeEditor from "../../components/workspace/CodeEditor/CodeEditor";
 import Minimap from "../../components/workspace/Minimap/Minimap";
-import SchematicView from "../../components/workspace/SchematicView/SchematicView";
-import Oscilloscope from "../../components/workspace/Instruments/Oscilloscope";
-import ComponentSearchModal from "../../components/workspace/SearchModal/ComponentSearchModal";
-import BomModal from "../../components/workspace/BomModal/BomModal";
-import ShareModal from "../../components/workspace/ShareModal/ShareModal";
-import IotDashboard from "../../components/workspace/IotDashboard/IotDashboard";
-import DroneFlightHud from "../../components/workspace/DroneFlightHud/DroneFlightHud";
-import TroubleshootModal from "../../components/workspace/TroubleshootModal/TroubleshootModal";
+import wifiRemoteBridge from "../../simulation/wifiRemoteBridge";
 import { saveSolvedChallenge } from "../../services/troubleshootingService";
 import LogicProbe from "../../components/workspace/LogicProbe/LogicProbe";
 import CollaborationOverlay from "../../components/workspace/Collaboration/CollaborationOverlay";
-import CollaborationModal from "../../components/workspace/Collaboration/CollaborationModal";
 import collaborationService from "../../services/collaborationService";
 import WorkspaceLoader from "../../components/workspace/WorkspaceLoader";
 import { LoginModal } from "../../components/auth/LoginModal";
@@ -32,6 +23,19 @@ import authService from "../../services/authService";
 import { soundManager } from "../../utils/audioManager";
 import { copyTextToClipboard } from "../../utils/clipboard";
 import { migrateLegacyComponentWires } from "../../utils/componentGeometry";
+
+const CodeEditor = lazy(() => import("../../components/workspace/CodeEditor/CodeEditor"));
+const SchematicView = lazy(() => import("../../components/workspace/SchematicView/SchematicView"));
+const Oscilloscope = lazy(() => import("../../components/workspace/Instruments/Oscilloscope"));
+const ComponentSearchModal = lazy(() => import("../../components/workspace/SearchModal/ComponentSearchModal"));
+const BomModal = lazy(() => import("../../components/workspace/BomModal/BomModal"));
+const ShareModal = lazy(() => import("../../components/workspace/ShareModal/ShareModal"));
+const IotDashboard = lazy(() => import("../../components/workspace/IotDashboard/IotDashboard"));
+const WifiRemoteModal = lazy(() => import("../../components/workspace/WifiRemote/WifiRemoteModal"));
+const BluetoothTerminalModal = lazy(() => import("../../components/workspace/Bluetooth/BluetoothTerminalModal"));
+const DroneFlightHud = lazy(() => import("../../components/workspace/DroneFlightHud/DroneFlightHud"));
+const TroubleshootModal = lazy(() => import("../../components/workspace/TroubleshootModal/TroubleshootModal"));
+const CollaborationModal = lazy(() => import("../../components/workspace/Collaboration/CollaborationModal"));
 
 const STORAGE_KEY = "twinlab_active_project";
 const DRAFT_KEY = "twinlab_workspace_draft";
@@ -463,6 +467,8 @@ function Workspace({ onBackToHome }) {
     }, [isFocusMode, placingComponent, isWireMode]);
 
     const [isSimulating, setIsSimulating] = useState(false);
+    const [isWifiRemoteOpen, setIsWifiRemoteOpen] = useState(false);
+    const [isBtTerminalOpen, setIsBtTerminalOpen] = useState(false);
     const [viewMode, setViewMode] = useState("simulation"); // "simulation" | "schematic"
     const [isOscilloscopeOpen, setIsOscilloscopeOpen] = useState(false);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -753,6 +759,87 @@ function Workspace({ onBackToHome }) {
         const simLogs = simulationResult.logs || [];
         return [...simLogs, ...serialLogs];
     }, [simulationResult.logs, serialLogs]);
+
+    // Mobile Wi-Fi Remote Bridge (LAN QR + live sync)
+    useEffect(() => {
+        wifiRemoteBridge.startHost();
+
+        const onOpenModal = () => setIsWifiRemoteOpen(true);
+        const onOpenBtModal = () => setIsBtTerminalOpen(true);
+        const onRemoteComponent = (e) => {
+            const { componentId, updates } = e.detail || {};
+            if (componentId && updates) {
+                updateComponentDirect(componentId, updates);
+            }
+        };
+        const onRemoteSimToggle = (e) => {
+            const run = e.detail?.run;
+            if (typeof run === "boolean") setIsSimulating(run);
+            else setIsSimulating((prev) => !prev);
+        };
+        const onRemoteSerial = (e) => {
+            const text = String(e.detail?.text || "").trim();
+            if (!text) return;
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
+            setSerialLogs((prev) => [...prev.slice(-150), {
+                id: `serial-mobile-${Date.now()}`,
+                timestamp: timeStr,
+                source: "MOBILE_TX",
+                text: `📱 > ${text}`,
+                type: "input"
+            }]);
+            const board = activeTargetBoard;
+            if (board && mcuSessionsRef.current[board.id]) {
+                try {
+                    mcuSessionsRef.current[board.id].receiveSerialInput?.(text);
+                } catch {}
+            }
+        };
+
+        window.addEventListener("twinlab:open_wifi_remote", onOpenModal);
+        window.addEventListener("twinlab:open_bt_terminal", onOpenBtModal);
+        window.addEventListener("twinlab:remote_component_action", onRemoteComponent);
+        window.addEventListener("twinlab:remote_sim_toggle", onRemoteSimToggle);
+        window.addEventListener("twinlab:remote_serial_send", onRemoteSerial);
+        return () => {
+            window.removeEventListener("twinlab:open_wifi_remote", onOpenModal);
+            window.removeEventListener("twinlab:open_bt_terminal", onOpenBtModal);
+            window.removeEventListener("twinlab:remote_component_action", onRemoteComponent);
+            window.removeEventListener("twinlab:remote_sim_toggle", onRemoteSimToggle);
+            window.removeEventListener("twinlab:remote_serial_send", onRemoteSerial);
+        };
+    }, [updateComponentDirect, activeTargetBoard]);
+
+    useEffect(() => {
+        const board = activeTargetBoard;
+        const boardMcuState = board ? mcuRuntimeStates[board.id] : Object.values(mcuRuntimeStates)[0];
+        const pinEntries = boardMcuState?.pins
+            ? Object.entries(boardMcuState.pins).slice(0, 24).map(([pin, val]) => {
+                const high = typeof val === "object" ? Boolean(val.high ?? val.value > 0) : Boolean(val);
+                const pwm = typeof val === "object" && val.pwm != null ? val.pwm : null;
+                return { pin, high, pwm };
+            })
+            : [];
+
+        wifiRemoteBridge.publishWorkspaceSnapshot({
+            isSimulating,
+            boardName: board?.name || board?.type || "Circuit Studio",
+            components: components.map((c) => ({
+                id: c.id,
+                type: c.type,
+                name: c.name,
+                label: c.label,
+                pressed: c.pressed,
+                isClosed: c.isClosed,
+                wiper: c.wiper,
+                value: c.value,
+                voltage: c.voltage
+            })),
+            pins: pinEntries,
+            serialLogs: serialLogs.slice(-30)
+        });
+    }, [isSimulating, components, mcuRuntimeStates, serialLogs, activeTargetBoard]);
 
     // Sync MCU runtime when simulation starts or stops
     useEffect(() => {
@@ -2192,6 +2279,7 @@ function Workspace({ onBackToHome }) {
             )}
 
             {/* View Mode Toggle: Interactive Canvas vs IEEE Schematic Diagram */}
+            <Suspense fallback={null}>
             {viewMode === "schematic" ? (
                 <SchematicView
                     components={components}
@@ -2491,6 +2579,8 @@ function Workspace({ onBackToHome }) {
             />
 
             {/* Smooth In-App Animated Toast (Ctrl+S / Save feedback) */}
+            <WifiRemoteModal isOpen={isWifiRemoteOpen} onClose={() => setIsWifiRemoteOpen(false)} />
+            <BluetoothTerminalModal isOpen={isBtTerminalOpen} onClose={() => setIsBtTerminalOpen(false)} />
             <AnimatePresence>
                 {toastMessage && (
                     <motion.div 
@@ -2655,7 +2745,15 @@ function Workspace({ onBackToHome }) {
                 isOpen={isDroneLabOpen}
                 onClose={() => setIsDroneLabOpen(false)}
                 components={components}
+                wires={wires}
+                simulationResult={simulationResult}
                 isSimulating={isSimulating}
+                onToggleSimulation={() => {
+                    const next = !isSimulating;
+                    setIsSimulating(next);
+                    setToastMessage(next ? "⚡ Real-Time Circuit Simulation Started" : "⏹ Circuit Simulation Stopped");
+                    setTimeout(() => setToastMessage(""), 2200);
+                }}
                 onUpdateComponent={updateComponentDirect}
                 onAddComponent={handleAddComponent}
                 onSpawnDroneBench={() => {
@@ -2719,7 +2817,10 @@ function Workspace({ onBackToHome }) {
                         { id: `w_scl1_${base}`, color: "#8b5cf6", points: [{ x: fcX + 192, y: fcY + 32 }, { x: 480 + 48, y: 64 + 8 }] },
                         { id: `w_sda1_${base}`, color: "#10b981", points: [{ x: fcX + 192, y: fcY + 80 }, { x: 480 + 64, y: 64 + 8 }] },
                         { id: `w_scl2_${base}`, color: "#8b5cf6", points: [{ x: fcX + 192, y: fcY + 32 }, { x: 672 + 96, y: 224 + 8 }] },
-                        { id: `w_sda2_${base}`, color: "#10b981", points: [{ x: fcX + 192, y: fcY + 80 }, { x: 672 + 112, y: 224 + 8 }] }
+                        { id: `w_sda2_${base}`, color: "#10b981", points: [{ x: fcX + 192, y: fcY + 80 }, { x: 672 + 112, y: 224 + 8 }] },
+                        // ESP32 D26 & GND -> Arming Buzzer (+ at 336,512, - at 352,512)
+                        { id: `w_buzp_${base}`, color: "#eab308", points: [{ x: fcX + 16, y: fcY + 144 }, { x: 336, y: 480 + 32 }] },
+                        { id: `w_buzn_${base}`, color: "#1e293b", points: [{ x: fcX + 16, y: fcY + 224 }, { x: 336 + 16, y: 480 + 32 }] }
                     ];
 
                     setComponents(prev => [...prev, ...benchComps]);
@@ -2839,6 +2940,7 @@ function Workspace({ onBackToHome }) {
                     </button>
                 </div>
             )}
+            </Suspense>
         </section>
     );
 }

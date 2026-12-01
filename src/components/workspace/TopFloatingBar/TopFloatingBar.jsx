@@ -82,6 +82,22 @@ const COMPONENT_META = {
     "nordic-nrf52840": { label: "Nordic nRF52840 (BLE)", icon: "ri-bluetooth-line" },
     "attiny85": { label: "ATtiny85 (DIP-8)", icon: "ri-cpu-fill" },
     "teensy-41": { label: "Teensy 4.1 (600MHz)", icon: "ri-speed-up-line" },
+    "solar-panel": { label: "Solar Panel (6V)", icon: "ri-sun-fill" },
+    "light-bulb": { label: "Light Bulb", icon: "ri-lightbulb-flash-line" },
+    "neopixel-ring": { label: "NeoPixel Ring (12)", icon: "ri-donut-chart-line" },
+    "seven-seg-4digit": { label: "4-Digit 7-Seg", icon: "ri-numbers-line" },
+    "ir-remote": { label: "IR Remote (NEC)", icon: "ri-remote-control-line" },
+    "keypad-4x4": { label: "Keypad 4x4", icon: "ri-grid-line" },
+    "sensor-force": { label: "Force Sensor (FSR)", icon: "ri-hand-coin-line" },
+    "sensor-flex": { label: "Flex Sensor", icon: "ri-contract-left-right-line" },
+    "led-rgb": { label: "RGB LED", icon: "ri-lightbulb-line" },
+    "relay-spdt": { label: "Relay SPDT (5V)", icon: "ri-toggle-fill" },
+    "dip-switch-6": { label: "DIP Switch (6-Pos)", icon: "ri-equalizer-line" },
+    "motor-vibration": { label: "Vibration Motor", icon: "ri-pulse-line" },
+    "inductor": { label: "Inductor (1mH)", icon: "ri-loop-right-line" },
+    "camera-fpv": { label: "FPV / ESP32-CAM", icon: "ri-camera-lens-line" },
+    "module-microsd": { label: "MicroSD Logger", icon: "ri-sd-card-line" },
+    "led-matrix-max7219": { label: "MAX7219 8x8 Matrix", icon: "ri-grid-fill" },
 };
 
 const WIRE_COLORS = [
@@ -2345,8 +2361,30 @@ function TopFloatingBar({
                         title="Toggle Virtual IoT & Network Studio (WiFi, WebServer, MQTT Cloud)"
                     >
                         <i className="ri-wifi-line"></i>
-                        <span>IoT Cloud</span>
+                        <span>IoT</span>
                         <span className="code-badge cyan">NET</span>
+                    </button>
+
+                    {/* Mobile Wi-Fi Remote QR Button */}
+                    <button
+                        type="button"
+                        className="top-icon-btn"
+                        onClick={() => window.dispatchEvent(new CustomEvent("twinlab:open_wifi_remote"))}
+                        title="Mobile Wi-Fi Remote (Control circuit from phone)"
+                        style={{ color: "#34d399" }}
+                    >
+                        <i className="ri-smartphone-line"></i>
+                    </button>
+
+                    {/* Real-Time Bluetooth Terminal Button */}
+                    <button
+                        type="button"
+                        className="top-icon-btn"
+                        onClick={() => window.dispatchEvent(new CustomEvent("twinlab:open_bt_terminal"))}
+                        title="Bluetooth Terminal (HC-05 / ESP32 BluetoothSerial & Web Bluetooth)"
+                        style={{ color: "#38bdf8" }}
+                    >
+                        <i className="ri-bluetooth-line"></i>
                     </button>
 
                     <div className="top-divider"></div>
@@ -2640,6 +2678,24 @@ function TopFloatingBar({
                                                         onChange={(e) => onUpdateComponent && onUpdateComponent(selectedComponent.id, { rpm: Number(e.target.value) })}
                                                         style={{ width: 90 }}
                                                     />
+                                                    <div className="inspector-label-inline">Rotor</div>
+                                                    <div className="motor-mode-toggle-group">
+                                                        {[
+                                                            { id: "propeller", label: "Propeller" },
+                                                            { id: "normal", label: "Normal" },
+                                                            { id: "helicopter", label: "Heli Wing" }
+                                                        ].map(rt => (
+                                                            <button
+                                                                key={rt.id}
+                                                                type="button"
+                                                                className={`motor-mode-btn ${(selectedComponent.rotorType || "propeller") === rt.id ? "active" : ""}`}
+                                                                onClick={() => onUpdateComponent && onUpdateComponent(selectedComponent.id, { rotorType: rt.id })}
+                                                                style={{ padding: "2px 6px", fontSize: 10 }}
+                                                            >
+                                                                {rt.label}
+                                                            </button>
+                                                        ))}
+                                                    </div>
                                                     <span className="specs-subtext">{selectedComponent.rpm || 0} RPM ({Math.round(((selectedComponent.rpm || 0) / 22000) * 850)}g)</span>
                                                 </div>
                                             )}
@@ -2791,11 +2847,34 @@ function TopFloatingBar({
 
                                             {/* DC Motor & Yellow Geared Motor */}
                                             {(selectedComponent.type === "motor-dc" || selectedComponent.type === "motor-geared") && (
-                                                <MotorValueControl 
-                                                    component={selectedComponent}
-                                                    onUpdate={onUpdateComponent}
-                                                    onJoystickDragChange={setIsJoystickDragging}
-                                                />
+                                                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                                                    <MotorValueControl 
+                                                        component={selectedComponent}
+                                                        onUpdate={onUpdateComponent}
+                                                        onJoystickDragChange={setIsJoystickDragging}
+                                                    />
+                                                    <div className="inspector-label-inline">Mount</div>
+                                                    <div className="motor-mode-toggle-group">
+                                                        {[
+                                                            { id: "axle", label: "Axle" },
+                                                            { id: "propeller", label: "Propeller" },
+                                                            { id: "wheel", label: "Wheel" }
+                                                        ].map(mt => {
+                                                            const cur = selectedComponent.attachment || selectedComponent.accessory || (selectedComponent.type === "motor-dc" ? "propeller" : "axle");
+                                                            return (
+                                                                <button
+                                                                    key={mt.id}
+                                                                    type="button"
+                                                                    className={`motor-mode-btn ${cur === mt.id ? "active" : ""}`}
+                                                                    onClick={() => onUpdateComponent && onUpdateComponent(selectedComponent.id, { attachment: mt.id, accessory: mt.id })}
+                                                                    style={{ padding: "2px 6px", fontSize: 10 }}
+                                                                >
+                                                                    {mt.label}
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
                                             )}
 
                                     {/* Micro Servo SG90 */}
@@ -2952,6 +3031,224 @@ function TopFloatingBar({
                                         <div className="inspector-simple-badge-row">
                                             <i className="ri-radio-button-line"></i>
                                             <span>Tactile Momentary SPST</span>
+                                        </div>
+                                    )}
+
+                                    {/* Solar Cell Panel */}
+                                    {selectedComponent.type === "solar-panel" && (() => {
+                                        const sun = selectedComponent.sunlight != null ? Number(selectedComponent.sunlight) : 80;
+                                        const outV = ((sun / 100) * 6.0).toFixed(1);
+                                        return (
+                                            <div className="inspector-inline-control-group" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                                <span style={{ fontSize: 11, color: "#facc15", fontWeight: 700, fontFamily: "monospace" }}>☀️ {sun}% ({outV}V)</span>
+                                                <input
+                                                    type="range" min="0" max="100" value={sun}
+                                                    onChange={(e) => {
+                                                        const pct = Number(e.target.value);
+                                                        onUpdateComponent && onUpdateComponent(selectedComponent.id, { sunlight: pct, voltage: Number(((pct / 100) * 6.0).toFixed(2)) });
+                                                    }}
+                                                    style={{ width: 90, accentColor: "#facc15" }}
+                                                />
+                                            </div>
+                                        );
+                                    })()}
+
+                                    {/* Incandescent Light Bulb */}
+                                    {selectedComponent.type === "light-bulb" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-lightbulb-flash-line"></i>
+                                            <span>6V–12V • 48Ω Filament</span>
+                                        </div>
+                                    )}
+
+                                    {/* NeoPixel Ring 12-LED */}
+                                    {selectedComponent.type === "neopixel-ring" && (
+                                        <div className="inspector-led-controls">
+                                            <div className="inspector-label-inline">Preset</div>
+                                            <div className="wire-color-swatches compact-swatches">
+                                                {[
+                                                    { name: "Red", color: "#ef4444" },
+                                                    { name: "Green", color: "#22c55e" },
+                                                    { name: "Blue", color: "#3b82f6" },
+                                                    { name: "Cyan", color: "#06b6d4" },
+                                                    { name: "Purple", color: "#a855f7" },
+                                                    { name: "White", color: "#ffffff" }
+                                                ].map((c) => (
+                                                    <button
+                                                        key={c.name}
+                                                        type="button"
+                                                        className="color-swatch-btn"
+                                                        style={{ "--swatch-color": c.color }}
+                                                        onClick={() => onUpdateComponent && onUpdateComponent(selectedComponent.id, { neopixelColors: Array(12).fill(c.color) })}
+                                                        title={`Set All ${c.name}`}
+                                                    />
+                                                ))}
+                                            </div>
+                                            <span className="specs-subtext">12× WS2812B</span>
+                                        </div>
+                                    )}
+
+                                    {/* 4-Digit 7-Segment Display */}
+                                    {selectedComponent.type === "seven-seg-4digit" && (
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>Text:</span>
+                                            <input
+                                                type="text"
+                                                maxLength={5}
+                                                className="inspector-name-input"
+                                                style={{ width: 64, textAlign: "center", fontFamily: "monospace" }}
+                                                value={selectedComponent.segText || ""}
+                                                onChange={(e) => onUpdateComponent && onUpdateComponent(selectedComponent.id, { segText: e.target.value })}
+                                                placeholder="12:34"
+                                            />
+                                            <span className="specs-subtext">TM1637</span>
+                                        </div>
+                                    )}
+
+                                    {/* IR Remote Control */}
+                                    {selectedComponent.type === "ir-remote" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-remote-control-line"></i>
+                                            <span>NEC 38kHz • Key: {selectedComponent.lastIrKey || "--"} {selectedComponent.lastIrCode ? `(${selectedComponent.lastIrCode})` : ""}</span>
+                                        </div>
+                                    )}
+
+                                    {/* Keypad 4x4 */}
+                                    {selectedComponent.type === "keypad-4x4" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-grid-line"></i>
+                                            <span>4×4 Matrix • Last Key: {selectedComponent.lastKeypadKey || "--"}</span>
+                                        </div>
+                                    )}
+
+                                    {/* Force Sensor FSR */}
+                                    {selectedComponent.type === "sensor-force" && (() => {
+                                        const f = selectedComponent.force != null ? Number(selectedComponent.force) : 2.5;
+                                        return (
+                                            <div className="inspector-inline-control-group" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                                <span style={{ fontSize: 11, color: "#38bdf8", fontFamily: "monospace", fontWeight: 700 }}>{f.toFixed(1)} N</span>
+                                                <input
+                                                    type="range" min="0" max="10" step="0.5" value={f}
+                                                    onChange={(e) => onUpdateComponent && onUpdateComponent(selectedComponent.id, { force: Number(e.target.value) })}
+                                                    style={{ width: 84, accentColor: "#38bdf8" }}
+                                                />
+                                            </div>
+                                        );
+                                    })()}
+
+                                    {/* Flex Sensor */}
+                                    {selectedComponent.type === "sensor-flex" && (() => {
+                                        const b = selectedComponent.bendAngle != null ? Number(selectedComponent.bendAngle) : 15;
+                                        return (
+                                            <div className="inspector-inline-control-group" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                                <span style={{ fontSize: 11, color: "#fbbf24", fontFamily: "monospace", fontWeight: 700 }}>{b}° flex</span>
+                                                <input
+                                                    type="range" min="0" max="90" step="5" value={b}
+                                                    onChange={(e) => onUpdateComponent && onUpdateComponent(selectedComponent.id, { bendAngle: Number(e.target.value) })}
+                                                    style={{ width: 84, accentColor: "#f59e0b" }}
+                                                />
+                                            </div>
+                                        );
+                                    })()}
+
+                                    {/* RGB LED */}
+                                    {selectedComponent.type === "led-rgb" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-lightbulb-line"></i>
+                                            <span>Common Cathode (R, GND, G, B)</span>
+                                        </div>
+                                    )}
+
+                                    {/* Relay SPDT */}
+                                    {selectedComponent.type === "relay-spdt" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-toggle-fill"></i>
+                                            <span>5V DC Coil • 10A NC/COM/NO</span>
+                                        </div>
+                                    )}
+
+                                    {/* DIP Switch 6-Pos */}
+                                    {selectedComponent.type === "dip-switch-6" && (() => {
+                                        const states = Array.isArray(selectedComponent.dipStates) ? selectedComponent.dipStates : [false, false, false, false, false, false];
+                                        return (
+                                            <div className="inspector-inline-control-group" style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                                {states.map((isOn, idx) => (
+                                                    <button
+                                                        key={idx}
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const next = [...states];
+                                                            next[idx] = !next[idx];
+                                                            onUpdateComponent && onUpdateComponent(selectedComponent.id, { dipStates: next });
+                                                        }}
+                                                        style={{
+                                                            padding: "2px 6px",
+                                                            borderRadius: 4,
+                                                            border: "1px solid rgba(255,255,255,0.18)",
+                                                            background: isOn ? "#dc2626" : "#0f172a",
+                                                            color: "#f8fafc",
+                                                            fontSize: 10,
+                                                            fontWeight: 700,
+                                                            cursor: "pointer"
+                                                        }}
+                                                        title={`Toggle SW${idx + 1}`}
+                                                    >
+                                                        {idx + 1}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        );
+                                    })()}
+
+                                    {/* Vibration Motor */}
+                                    {selectedComponent.type === "motor-vibration" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-pulse-line"></i>
+                                            <span>3V–5V DC • 75mA ERM Haptic</span>
+                                        </div>
+                                    )}
+
+                                    {/* Inductor */}
+                                    {selectedComponent.type === "inductor" && (
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                            {["100µH", "1mH", "10mH", "100mH"].map((val) => {
+                                                const active = (selectedComponent.inductance || "1mH") === val;
+                                                return (
+                                                    <button
+                                                        key={val}
+                                                        type="button"
+                                                        className={`motor-mode-btn ${active ? "active" : ""}`}
+                                                        onClick={() => onUpdateComponent && onUpdateComponent(selectedComponent.id, { inductance: val, name: `Inductor (${val})` })}
+                                                        style={{ padding: "2px 6px", fontSize: 10 }}
+                                                    >
+                                                        {val}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+
+                                    {/* FPV / ESP32-CAM Camera */}
+                                    {selectedComponent.type === "camera-fpv" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-camera-lens-line"></i>
+                                            <span>OV2640 • 120° FPV • 30FPS</span>
+                                        </div>
+                                    )}
+
+                                    {/* MicroSD Logger */}
+                                    {selectedComponent.type === "module-microsd" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-sd-card-line"></i>
+                                            <span>SPI SD • {Array.isArray(selectedComponent.sdLogs) ? selectedComponent.sdLogs.length : 0} logged lines</span>
+                                        </div>
+                                    )}
+
+                                    {/* MAX7219 8x8 Matrix */}
+                                    {selectedComponent.type === "led-matrix-max7219" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-grid-fill"></i>
+                                            <span>SPI 8×8 Red LED • MAX7219</span>
                                         </div>
                                     )}
 

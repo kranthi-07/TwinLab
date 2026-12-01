@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import "./IotDashboard.css";
 import virtualIotEngine from "../../../simulation/virtualIotEngine";
 import { copyTextToClipboard } from "../../../utils/clipboard";
+import WifiRemoteModal from "../WifiRemote/WifiRemoteModal";
 
 const MQTT_STARTER_SNIPPET = `#include <WiFi.h>
 #include <PubSubClient.h>
@@ -57,6 +58,7 @@ export default function IotDashboard({ isOpen, onClose }) {
     const [testTopic, setTestTopic] = useState("device/sensor");
     const [testPayload, setTestPayload] = useState("28");
     const [copiedMqtt, setCopiedMqtt] = useState(false);
+    const [isWifiRemoteOpen, setIsWifiRemoteOpen] = useState(false);
 
     useEffect(() => {
         const unsubscribe = virtualIotEngine.subscribe((snapshot) => {
@@ -116,7 +118,28 @@ export default function IotDashboard({ isOpen, onClose }) {
                     </div>
                 </div>
 
-                <div className="iot-header-right">
+                <div className="iot-header-right" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <button
+                        type="button"
+                        onClick={() => setIsWifiRemoteOpen(true)}
+                        title="Pair Mobile Phone over Wi-Fi (QR Code)"
+                        style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 5,
+                            padding: "5px 10px",
+                            borderRadius: 8,
+                            border: "1px solid rgba(16, 185, 129, 0.4)",
+                            background: "rgba(16, 185, 129, 0.14)",
+                            color: "#34d399",
+                            fontSize: 11.5,
+                            fontWeight: 700,
+                            cursor: "pointer"
+                        }}
+                    >
+                        <i className="ri-qr-code-line"></i>
+                        <span>Phone Remote</span>
+                    </button>
                     <button 
                         type="button" 
                         className="iot-close-btn"
@@ -127,6 +150,7 @@ export default function IotDashboard({ isOpen, onClose }) {
                     </button>
                 </div>
             </div>
+            <WifiRemoteModal isOpen={isWifiRemoteOpen} onClose={() => setIsWifiRemoteOpen(false)} />
 
             {/* ============================================================
                2. WI-FI & WEBSERVER STATUS BAR

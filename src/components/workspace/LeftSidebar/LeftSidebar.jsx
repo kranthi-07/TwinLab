@@ -887,6 +887,89 @@ function LeftSidebar({ onAddComponent, onCloseInspector }) {
         e.dataTransfer.effectAllowed = "copy";
     };
 
+    const getTinkercadSection = (comp) => {
+        const type = (comp.type || "").toLowerCase();
+        const id = (comp.id || "").toLowerCase();
+        if (type.startsWith("breadboard")) return "Breadboards";
+        if (comp.tag === "Passive" || comp.tag === "Discrete" || comp.tag === "Wiring") return "General";
+        if (comp.tag === "Input" || comp.tag === "Sensor") return "Input";
+        if (comp.tag === "Power") return "Power";
+        if (comp.tag === "Meter") return "Instruments";
+        if (comp.tag === "Driver" || id === "esc-30a") return "Power Control";
+        if (comp.tag === "Logic") return "Logic";
+        if (comp.tag === "Output" || comp.tag === "Motor" || comp.tag === "Drone") return "Output";
+        if (comp.category === "boards") return "Microcontrollers";
+        return "Other";
+    };
+
+    const TINKERCAD_SECTION_ORDER = [
+        "General",
+        "Input",
+        "Output",
+        "Power",
+        "Breadboards",
+        "Microcontrollers",
+        "Instruments",
+        "Power Control",
+        "Logic",
+        "Other"
+    ];
+
+    const groupedAllSections = activeTab === "all"
+        ? TINKERCAD_SECTION_ORDER
+            .map((title) => ({
+                title,
+                items: filteredComponents.filter((c) => getTinkercadSection(c) === title)
+            }))
+            .filter((sec) => sec.items.length > 0)
+        : null;
+
+    const renderComponentCard = (component) => (
+        <div
+            key={component.id}
+            className={`component-card card-${viewMode}`}
+            draggable={true}
+            onDragStart={(e) => handleDragStart(e, component)}
+            onDragEnd={() => setOpen(false)}
+            onClick={() => {
+                onAddComponent && onAddComponent(component);
+                setOpen(false);
+            }}
+            title={`Click or drag to add ${component.name}`}
+        >
+            <div className="component-preview">
+                <ComponentCatalogThumbnail component={component} />
+                <span className="drag-pill">Drag</span>
+            </div>
+
+            <div className="component-info">
+                <div className="component-title-row">
+                    <h4>{component.name}</h4>
+                    {component.tag && (
+                        <span className="component-tag">{component.tag}</span>
+                    )}
+                </div>
+                {viewMode === "list" && component.desc && (
+                    <p>{component.desc}</p>
+                )}
+            </div>
+
+            {viewMode === "list" && (
+                <button
+                    className="quick-add-btn"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onAddComponent && onAddComponent(component);
+                        setOpen(false);
+                    }}
+                    title="Quick Add"
+                >
+                    <i className="ri-add-line"></i>
+                </button>
+            )}
+        </div>
+    );
+
     return (
         <aside
             ref={sidebarRef}
@@ -990,51 +1073,19 @@ function LeftSidebar({ onAddComponent, onCloseInspector }) {
                 {/* Component List / Grid */}
                 <div className={`sidebar-content view-${viewMode}`}>
                     {filteredComponents.length > 0 ? (
-                        filteredComponents.map((component) => (
-                            <div
-                                key={component.id}
-                                className={`component-card card-${viewMode}`}
-                                draggable={true}
-                                onDragStart={(e) => handleDragStart(e, component)}
-                                onDragEnd={() => setOpen(false)}
-                                onClick={() => {
-                                    onAddComponent && onAddComponent(component);
-                                    setOpen(false);
-                                }}
-                                title={`Click or drag to add ${component.name}`}
-                            >
-                                <div className="component-preview">
-                                    <ComponentCatalogThumbnail component={component} />
-                                    <span className="drag-pill">Drag</span>
-                                </div>
-
-                                <div className="component-info">
-                                    <div className="component-title-row">
-                                        <h4>{component.name}</h4>
-                                        {component.tag && (
-                                            <span className="component-tag">{component.tag}</span>
-                                        )}
+                        groupedAllSections ? (
+                            groupedAllSections.map((section) => (
+                                <div key={section.title} className="sidebar-section-group">
+                                    <div className="sidebar-section-header">
+                                        <span>{section.title}</span>
+                                        <span className="sidebar-section-count">{section.items.length}</span>
                                     </div>
-                                    {viewMode === "list" && component.desc && (
-                                        <p>{component.desc}</p>
-                                    )}
+                                    {section.items.map(renderComponentCard)}
                                 </div>
-
-                                {viewMode === "list" && (
-                                    <button 
-                                        className="quick-add-btn" 
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            onAddComponent && onAddComponent(component);
-                                            setOpen(false);
-                                        }}
-                                        title="Quick Add"
-                                    >
-                                        <i className="ri-add-line"></i>
-                                    </button>
-                                )}
-                            </div>
-                        ))
+                            ))
+                        ) : (
+                            filteredComponents.map(renderComponentCard)
+                        )
                     ) : (
                         <div className="empty-state">
                             <i className="ri-search-eye-line"></i>

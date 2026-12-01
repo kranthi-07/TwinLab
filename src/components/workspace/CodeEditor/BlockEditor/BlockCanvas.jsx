@@ -5,26 +5,29 @@ import {
     BLOCK_TEMPLATES, 
     BLOCK_PRESETS 
 } from "./blockDefinitions";
-import { generateCppFromBlocks } from "./blockToCpp";
+import { generateCppFromBlocks, parseCppToBlocks } from "./blockToCpp";
 
-export default function BlockCanvas({ onBlocksCodeChange, initialPresetId = "blink" }) {
+export default function BlockCanvas({ onBlocksCodeChange, initialPresetId = "blink", sourceCode = "" }) {
     const [selectedCategory, setSelectedCategory] = useState("output");
     const [targetStack, setTargetStack] = useState("loop"); // "loop" | "setup"
 
-    // Default preset loader
-    const [onStartBlocks, setOnStartBlocks] = useState([]);
+    // Initialize from current C++ sourceCode if available, otherwise fall back to Blink preset
+    const initialParsed = useMemo(() => parseCppToBlocks(sourceCode), []); // eslint-disable-line react-hooks/exhaustive-deps
+    const [preamble, setPreamble] = useState(() => initialParsed?.preamble || "");
+    const [onStartBlocks, setOnStartBlocks] = useState(() => initialParsed ? initialParsed.onStartBlocks : []);
     const [loopBlocks, setLoopBlocks] = useState(() => {
+        if (initialParsed) return initialParsed.loopBlocks;
         const found = BLOCK_PRESETS.find(p => p.id === initialPresetId) || BLOCK_PRESETS[0];
         return JSON.parse(JSON.stringify(found.blocks));
     });
 
     // Notify parent whenever blocks change
     useEffect(() => {
-        const cpp = generateCppFromBlocks(onStartBlocks, loopBlocks);
+        const cpp = generateCppFromBlocks(onStartBlocks, loopBlocks, preamble);
         if (onBlocksCodeChange) {
             onBlocksCodeChange(cpp);
         }
-    }, [onStartBlocks, loopBlocks, onBlocksCodeChange]);
+    }, [onStartBlocks, loopBlocks, preamble, onBlocksCodeChange]);
 
     // Add block from drawer to target stack
     const handleAddBlock = (templateType, stack = targetStack) => {
@@ -108,12 +111,14 @@ export default function BlockCanvas({ onBlocksCodeChange, initialPresetId = "bli
     // Load example preset
     const handleLoadPreset = (preset) => {
         if (!preset) return;
+        setPreamble("");
         setOnStartBlocks([]);
         setLoopBlocks(JSON.parse(JSON.stringify(preset.blocks)));
     };
 
     // Clear all
     const handleClearAll = () => {
+        setPreamble("");
         setOnStartBlocks([]);
         setLoopBlocks([]);
     };

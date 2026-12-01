@@ -710,6 +710,151 @@ function RightSidebar({
                                                 </div>
                                             )}
 
+                                            {/* Solar Cell Panel Details */}
+                                            {selectedComponent.type === "solar-panel" && (() => {
+                                                const sun = selectedComponent.sunlight != null ? Number(selectedComponent.sunlight) : 80;
+                                                const outV = ((sun / 100) * 6.0).toFixed(2);
+                                                return (
+                                                    <div className="inspector-stats-box">
+                                                        <span className="stats-box-title">SOLAR PV PARAMETERS</span>
+                                                        <div className="stats-grid">
+                                                            <div className="stat-pill highlight"><span className="stat-label">Irradiance</span><span className="stat-val">{sun}%</span></div>
+                                                            <div className="stat-pill highlight"><span className="stat-label">PV Output</span><span className="stat-val">{outV} V</span></div>
+                                                        </div>
+                                                        <input
+                                                            type="range" min="0" max="100" value={sun}
+                                                            onChange={(e) => {
+                                                                const pct = Number(e.target.value);
+                                                                onUpdateComponent && onUpdateComponent(selectedComponent.id, { sunlight: pct, voltage: Number(((pct / 100) * 6.0).toFixed(2)) });
+                                                            }}
+                                                            style={{ width: "100%", marginTop: 8, accentColor: "#facc15" }}
+                                                        />
+                                                    </div>
+                                                );
+                                            })()}
+
+                                            {/* Force Sensor FSR Details */}
+                                            {selectedComponent.type === "sensor-force" && (() => {
+                                                const forceN = selectedComponent.force != null ? Number(selectedComponent.force) : 2.5;
+                                                const estR = forceN <= 0 ? "∞ (Open)" : `${Math.max(200, Math.round(10000 / forceN))} Ω`;
+                                                return (
+                                                    <div className="inspector-stats-box">
+                                                        <span className="stats-box-title">FSR-402 FORCE SENSOR</span>
+                                                        <div className="stats-grid">
+                                                            <div className="stat-pill highlight"><span className="stat-label">Applied Force</span><span className="stat-val">{forceN.toFixed(1)} N</span></div>
+                                                            <div className="stat-pill"><span className="stat-label">Est. Resistance</span><span className="stat-val">{estR}</span></div>
+                                                        </div>
+                                                        <input
+                                                            type="range" min="0" max="10" step="0.5" value={forceN}
+                                                            onChange={(e) => onUpdateComponent && onUpdateComponent(selectedComponent.id, { force: Number(e.target.value) })}
+                                                            style={{ width: "100%", marginTop: 8, accentColor: "#38bdf8" }}
+                                                        />
+                                                    </div>
+                                                );
+                                            })()}
+
+                                            {/* Flex Sensor Details */}
+                                            {selectedComponent.type === "sensor-flex" && (() => {
+                                                const bend = selectedComponent.bendAngle != null ? Number(selectedComponent.bendAngle) : 15;
+                                                const estK = Math.round(25 + (bend / 90) * 85);
+                                                return (
+                                                    <div className="inspector-stats-box">
+                                                        <span className="stats-box-title">FLEX / BEND SENSOR</span>
+                                                        <div className="stats-grid">
+                                                            <div className="stat-pill highlight"><span className="stat-label">Bend Angle</span><span className="stat-val">{bend}°</span></div>
+                                                            <div className="stat-pill"><span className="stat-label">Est. Resistance</span><span className="stat-val">{estK} kΩ</span></div>
+                                                        </div>
+                                                        <input
+                                                            type="range" min="0" max="90" step="5" value={bend}
+                                                            onChange={(e) => onUpdateComponent && onUpdateComponent(selectedComponent.id, { bendAngle: Number(e.target.value) })}
+                                                            style={{ width: "100%", marginTop: 8, accentColor: "#f59e0b" }}
+                                                        />
+                                                    </div>
+                                                );
+                                            })()}
+
+                                            {/* DIP Switch 6-Pos Details */}
+                                            {selectedComponent.type === "dip-switch-6" && (() => {
+                                                const states = Array.isArray(selectedComponent.dipStates) ? selectedComponent.dipStates : [false, false, false, false, false, false];
+                                                return (
+                                                    <div className="inspector-stats-box">
+                                                        <span className="stats-box-title">6-POS DIP SWITCHES ({states.map(s => (s ? "1" : "0")).join("")})</span>
+                                                        <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 4, marginTop: 8 }}>
+                                                            {states.map((isOn, idx) => (
+                                                                <button
+                                                                    key={idx}
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        const next = [...states];
+                                                                        next[idx] = !next[idx];
+                                                                        onUpdateComponent && onUpdateComponent(selectedComponent.id, { dipStates: next });
+                                                                    }}
+                                                                    style={{
+                                                                        padding: "6px 2px",
+                                                                        borderRadius: 6,
+                                                                        border: "1px solid rgba(255,255,255,0.15)",
+                                                                        background: isOn ? "#dc2626" : "#0f172a",
+                                                                        color: "#f8fafc",
+                                                                        fontSize: 10,
+                                                                        fontWeight: 700,
+                                                                        cursor: "pointer"
+                                                                    }}
+                                                                >
+                                                                    {idx + 1}:{isOn ? "ON" : "OFF"}
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })()}
+
+                                            {/* 4-Digit 7-Segment Display Details */}
+                                            {selectedComponent.type === "seven-seg-4digit" && (
+                                                <div className="inspector-stats-box">
+                                                    <span className="stats-box-title">TM1637 7-SEGMENT DISPLAY</span>
+                                                    <div className="stats-grid">
+                                                        <div className="stat-pill"><span className="stat-label">Interface</span><span className="stat-val">CLK / DIO</span></div>
+                                                        <div className="stat-pill"><span className="stat-label">Supply</span><span className="stat-val">5.0 V</span></div>
+                                                    </div>
+                                                    <input
+                                                        type="text"
+                                                        maxLength={5}
+                                                        className="inspector-text-input"
+                                                        style={{ marginTop: 8 }}
+                                                        value={selectedComponent.segText || ""}
+                                                        onChange={(e) => onUpdateComponent && onUpdateComponent(selectedComponent.id, { segText: e.target.value })}
+                                                        placeholder="Display text (e.g. 12:34)"
+                                                    />
+                                                </div>
+                                            )}
+
+                                            {/* Technical Specs for New Output / Passive / Control Components */}
+                                            {["light-bulb", "neopixel-ring", "ir-remote", "keypad-4x4", "led-rgb", "relay-spdt", "motor-vibration", "inductor"].includes(selectedComponent.type) && (() => {
+                                                const specs = {
+                                                    "light-bulb": [["Rated Voltage", "6V–12V"], ["Filament", "48 Ω"]],
+                                                    "neopixel-ring": [["LEDs", "12× WS2812B"], ["Logic", "5V DIN"]],
+                                                    "ir-remote": [["Protocol", "NEC 38kHz"], ["Last Key", selectedComponent.lastIrKey || "--"]],
+                                                    "keypad-4x4": [["Matrix", "4×4 (8-Pin)"], ["Last Key", selectedComponent.lastKeypadKey || "--"]],
+                                                    "led-rgb": [["Polarity", "Common GND"], ["Channels", "R / G / B"]],
+                                                    "relay-spdt": [["Coil", "5V DC"], ["Contacts", "10A NC/COM/NO"]],
+                                                    "motor-vibration": [["Supply", "3V–5V DC"], ["Current", "~75 mA"]],
+                                                    "inductor": [["Inductance", "1 mH"], ["DC R", "0.05 Ω"]]
+                                                }[selectedComponent.type];
+                                                return (
+                                                    <div className="inspector-stats-box">
+                                                        <span className="stats-box-title">ELECTRICAL SPECIFICATIONS</span>
+                                                        <div className="stats-grid">
+                                                            {specs.map(([label, val]) => (
+                                                                <div key={label} className="stat-pill">
+                                                                    <span className="stat-label">{label}</span>
+                                                                    <span className="stat-val">{val}</span>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })()}
+
                                             {/* Renaming Input */}
                                             <div className="inspector-field-group">
                                                 <label>Custom Label</label>

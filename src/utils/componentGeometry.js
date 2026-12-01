@@ -104,11 +104,9 @@ export function getComponentTerminalPoints(c) {
     // 16. DC Hobby Motor & Yellow Geared BO Motor (Pos: 0,0, Neg: 48,0, plus alternate pins 16,-6, 32,-6)
     else if (c.type === "motor-dc" || c.type === "motor-geared" || c.type === "motor-bo") {
         pts.push(
-            toWorld(0, 0, "motPos"), 
-            toWorld(48, 0, "motNeg"), 
-            toWorld(0, 0, "gbPos"), 
-            toWorld(48, 0, "gbNeg"), 
-            toWorld(16, -6, "motPosAlt"), 
+            toWorld(0, 0, "motPos"),
+            toWorld(48, 0, "motNeg"),
+            toWorld(16, -6, "motPosAlt"),
             toWorld(32, -6, "motNegAlt")
         );
     }
@@ -150,6 +148,85 @@ export function getComponentTerminalPoints(c) {
             toWorld(120, 8, "oled_dc"),
             toWorld(136, 8, "oled_cs")
         );
+    }
+    // 20d. Solar Panel (6V PV)
+    else if (c.type === "solar-panel") {
+        pts.push(toWorld(96, 0, "pos"), toWorld(128, 0, "neg"));
+    }
+    // 20e. Incandescent Light Bulb
+    else if (c.type === "light-bulb") {
+        pts.push(toWorld(24, 112, "term1"), toWorld(56, 112, "term2"));
+    }
+    // 20f. NeoPixel Ring 12-LED
+    else if (c.type === "neopixel-ring") {
+        pts.push(toWorld(48, 160, "gnd"), toWorld(80, 160, "vcc"), toWorld(112, 160, "din"));
+    }
+    // 20g. 4-Digit 7-Segment Display (TM1637)
+    else if (c.type === "seven-seg-4digit") {
+        pts.push(toWorld(48, 0, "clk"), toWorld(64, 0, "dio"), toWorld(80, 0, "vcc"), toWorld(96, 0, "gnd"));
+    }
+    // 20h. IR Remote Control
+    else if (c.type === "ir-remote") {
+        pts.push(toWorld(32, 240, "vcc"), toWorld(64, 240, "gnd"), toWorld(96, 240, "out"));
+    }
+    // 20i. Keypad 4x4 (8 header pins: R1-R4, C1-C4)
+    else if (c.type === "keypad-4x4") {
+        ["r1", "r2", "r3", "r4", "c1", "c2", "c3", "c4"].forEach((id, idx) => {
+            pts.push(toWorld(40 + idx * 16, 256, id));
+        });
+    }
+    // 20j. Force Sensor (FSR)
+    else if (c.type === "sensor-force") {
+        pts.push(toWorld(16, 176, "term1"), toWorld(32, 176, "term2"));
+    }
+    // 20k. Flex Sensor
+    else if (c.type === "sensor-flex") {
+        pts.push(toWorld(8, 192, "term1"), toWorld(24, 192, "term2"));
+    }
+    // 20l. RGB LED (Common Cathode: R, GND, G, B - compact 48x48)
+    else if (c.type === "led-rgb") {
+        pts.push(toWorld(0, 48, "r"), toWorld(16, 48, "gnd"), toWorld(32, 48, "g"), toWorld(48, 48, "b"));
+    }
+    // 20m. Relay SPDT (5V)
+    else if (c.type === "relay-spdt") {
+        pts.push(
+            toWorld(16, 0, "coil1"),
+            toWorld(64, 0, "coil2"),
+            toWorld(16, 48, "nc"),
+            toWorld(40, 48, "com"),
+            toWorld(64, 48, "no")
+        );
+    }
+    // 20n. DIP Switch 6-Pos
+    else if (c.type === "dip-switch-6") {
+        for (let i = 0; i < 6; i++) {
+            pts.push(toWorld(8 + i * 16, 0, `in${i + 1}`));
+            pts.push(toWorld(8 + i * 16, 64, `out${i + 1}`));
+        }
+    }
+    // 20o. Vibration Motor (Coin)
+    else if (c.type === "motor-vibration") {
+        pts.push(toWorld(16, 96, "pos"), toWorld(32, 96, "neg"));
+    }
+    // 20p. Inductor
+    else if (c.type === "inductor") {
+        pts.push(toWorld(0, 12, "term1"), toWorld(64, 12, "term2"));
+    }
+    // 20q. FPV / ESP32-CAM Camera
+    else if (c.type === "camera-fpv") {
+        pts.push(toWorld(16, 96, "vcc"), toWorld(32, 96, "gnd"), toWorld(48, 96, "tx"), toWorld(64, 96, "rx"));
+    }
+    // 20r. MicroSD Card Logger (SPI)
+    else if (c.type === "module-microsd") {
+        ["cs", "sck", "mosi", "miso", "vcc", "gnd"].forEach((id, idx) => {
+            pts.push(toWorld(8 + idx * 12, 96, id));
+        });
+    }
+    // 20s. MAX7219 8x8 LED Matrix
+    else if (c.type === "led-matrix-max7219") {
+        ["vcc", "gnd", "din", "cs", "clk"].forEach((id, idx) => {
+            pts.push(toWorld(32 + idx * 16, 128, id));
+        });
     }
     // 20c. Brushless Drone Motor (2205 2300KV BLDC)
     else if (c.type === "motor-bldc") {
@@ -219,60 +296,60 @@ export function getComponentTerminalPoints(c) {
             pts.push(toWorld(px, 32, `ic_${botPin}`));
         });
     }
-    // 21B. L298N Dual H-Bridge Motor Driver Module (Matching physical HW-095 board layout)
+    // 21B. L298N Dual H-Bridge Motor Driver Module (210x170 expanded layout, zero pin overlap)
     else if (c.type === "module-l298n" || c.type === "l298n") {
         pts.push(
-            // Top Screw Terminal (Motor A: OUT1, OUT2) - centered on screw contacts
-            toWorld(68, 8, "out1"),
-            toWorld(96, 8, "out2"),
-            // Bottom Screw Terminal (Motor B: OUT3, OUT4) - centered on screw contacts
-            toWorld(68, 152, "out3"),
-            toWorld(96, 152, "out4"),
-            // Left 3-Way Screw Terminal (12V, GND, 5V) - centered on screw contacts
-            toWorld(8, 50, "12v"),
-            toWorld(8, 78, "gnd"),
-            toWorld(8, 106, "5v"),
-            // Bottom-Left 6-Pin Logic Control Header (ENA, IN1, IN2, IN3, IN4, ENB) - centered on pins
-            toWorld(14, 150, "ena"),
-            toWorld(24, 150, "in1"),
-            toWorld(34, 150, "in2"),
-            toWorld(44, 150, "in3"),
-            toWorld(54, 150, "in4"),
-            toWorld(64, 150, "enb")
+            // Top Screw Terminal (Motor A: OUT1, OUT2)
+            toWorld(136, 10, "out1"),
+            toWorld(166, 10, "out2"),
+            // Bottom Screw Terminal (Motor B: OUT3, OUT4)
+            toWorld(136, 160, "out3"),
+            toWorld(166, 160, "out4"),
+            // Left 3-Way Screw Terminal (12V, GND, 5V)
+            toWorld(10, 50, "12v"),
+            toWorld(10, 82, "gnd"),
+            toWorld(10, 114, "5v"),
+            // Bottom-Left 6-Pin Logic Control Header (14px spacing, clear of OUT3)
+            toWorld(16, 158, "ena"),
+            toWorld(30, 158, "in1"),
+            toWorld(44, 158, "in2"),
+            toWorld(58, 158, "in3"),
+            toWorld(72, 158, "in4"),
+            toWorld(86, 158, "enb")
         );
     }
-    // 21C. L293D Arduino Motor Shield (V1 - Matching DK Electronics board layout)
+    // 21C. L293D Arduino Motor Shield (260x175 expanded layout, zero pin overlap)
     else if (c.type === "shield-l293d") {
         pts.push(
-            // Left 5-Way Screw Terminal (M3 & M4) - centered on screw contacts
-            toWorld(8, 48, "m3_pos"),
-            toWorld(8, 68, "m3_neg"),
-            toWorld(8, 88, "gnd_m34"),
-            toWorld(8, 108, "m4_neg"),
-            toWorld(8, 128, "m4_pos"),
-            // Right 5-Way Screw Terminal (M1 & M2) - centered on screw contacts
-            toWorld(212, 48, "m1_pos"),
-            toWorld(212, 68, "m1_neg"),
-            toWorld(212, 88, "gnd_m12"),
-            toWorld(212, 108, "m2_neg"),
-            toWorld(212, 128, "m2_pos"),
-            // Top EXT_PWR 2-Way Screw Terminal - centered on screw contacts
-            toWorld(36, 8, "ext_pwr"),
-            toWorld(56, 8, "ext_gnd"),
-            // Top-Right SERVO 1 & SERVO 2 Headers
-            toWorld(172, 8, "srv1_sig"),
-            toWorld(182, 8, "srv1_5v"),
-            toWorld(192, 8, "srv1_gnd"),
-            toWorld(202, 8, "srv2_sig"),
-            toWorld(212, 8, "srv2_5v"),
-            toWorld(222, 8, "srv2_gnd"),
+            // Left 5-Way Screw Terminal (M3 & M4)
+            toWorld(10, 48, "m3_pos"),
+            toWorld(10, 70, "m3_neg"),
+            toWorld(10, 92, "gnd_m34"),
+            toWorld(10, 114, "m4_neg"),
+            toWorld(10, 136, "m4_pos"),
+            // Right 5-Way Screw Terminal (M1 & M2)
+            toWorld(250, 48, "m1_pos"),
+            toWorld(250, 70, "m1_neg"),
+            toWorld(250, 92, "gnd_m12"),
+            toWorld(250, 114, "m2_neg"),
+            toWorld(250, 136, "m2_pos"),
+            // Top EXT_PWR 2-Way Screw Terminal
+            toWorld(42, 10, "ext_pwr"),
+            toWorld(66, 10, "ext_gnd"),
+            // Top-Right SERVO 1 & SERVO 2 Headers (16px spacing, inside 260px board)
+            toWorld(140, 10, "srv1_sig"),
+            toWorld(156, 10, "srv1_5v"),
+            toWorld(172, 10, "srv1_gnd"),
+            toWorld(196, 10, "srv2_sig"),
+            toWorld(212, 10, "srv2_5v"),
+            toWorld(228, 10, "srv2_gnd"),
             // Bottom Logic & PWM Headers
-            toWorld(48, 156, "sh_5v"),
-            toWorld(64, 156, "sh_gnd"),
-            toWorld(96, 156, "d3"),
-            toWorld(110, 156, "d5"),
-            toWorld(124, 156, "d6"),
-            toWorld(138, 156, "d11")
+            toWorld(44, 165, "sh_5v"),
+            toWorld(62, 165, "sh_gnd"),
+            toWorld(108, 165, "d3"),
+            toWorld(128, 165, "d5"),
+            toWorld(148, 165, "d6"),
+            toWorld(168, 165, "d11")
         );
     }
     // 22. Arduino Uno R3 Header Pins
@@ -360,6 +437,40 @@ export function getComponentTerminalPoints(c) {
         [...(STM32_BLUEPILL_PINS?.leftCol || []), ...(STM32_BLUEPILL_PINS?.rightCol || [])].forEach(p => pts.push(toWorld(p.x, p.y, `bp_${p.name}`)));
     } else if (c.type === "attiny85") {
         [...(ATTINY85_PINS?.leftCol || []), ...(ATTINY85_PINS?.rightCol || [])].forEach(p => pts.push(toWorld(p.x, p.y, `attiny_${p.name}`)));
+    }
+    // 26B. WS2812B NeoPixel Strip (8-LED)
+    else if (c.type === "neopixel-strip") {
+        pts.push(
+            toWorld(8, 13, "gnd"),
+            toWorld(8, 27, "vcc"),
+            toWorld(8, 41, "din"),
+            toWorld(184, 27, "dout")
+        );
+    }
+    // 26C. LoRa SX1278 / RFM95 Transceiver
+    else if (c.type === "module-lora") {
+        ["vcc", "gnd", "nss", "sck", "mosi", "miso", "rst", "dio0"].forEach((pin, idx) => {
+            pts.push(toWorld(12 + idx * 16, 88, pin));
+        });
+    }
+    // 26D. nRF24L01+ 2.4GHz Transceiver
+    else if (c.type === "module-nrf24") {
+        ["vcc", "gnd", "ce", "csn", "sck", "mosi", "miso", "irq"].forEach((pin, idx) => {
+            pts.push(toWorld(10 + idx * 15, 76, pin));
+        });
+    }
+    // 26E. MCP2515 CAN Bus Transceiver
+    else if (c.type === "module-can") {
+        ["vcc", "gnd", "cs", "so", "si", "sck", "int"].forEach((pin, idx) => {
+            pts.push(toWorld(14 + idx * 16, 80, pin));
+        });
+        pts.push(toWorld(134, 28, "canh"), toWorld(134, 56, "canl"));
+    }
+    // 26F. HC-05 Bluetooth Module (6-Pin Header: STATE, RXD, TXD, GND, VCC, EN)
+    else if (c.type === "module-bluetooth") {
+        ["state", "rxd", "txd", "gnd", "vcc", "en"].forEach((pin, idx) => {
+            pts.push(toWorld(18 + idx * 18, 68, pin));
+        });
     }
     // 27. Multimeter Probes
     else if (c.type === "multimeter") {

@@ -24,6 +24,13 @@
     transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.board-pill-btn .board-name {
+    max-width: 112px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* Left edge draggable resize handle */
 .code-editor-resize-handle {
     position: absolute;

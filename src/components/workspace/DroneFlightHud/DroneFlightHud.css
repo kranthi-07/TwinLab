@@ -229,3 +229,334 @@
     background: linear-gradient(90deg, #38bdf8, #f59e0b);
     transition: width 0.08s linear;
 }
+
+
+/* Wide Split Pro Drone Flight Lab */
+.drone-hud-dock.drone-hud-wide {
+    width: 580px;
+    max-width: calc(100vw - 32px);
+}
+
+.drone-sim-run-btn {
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+}
+
+.drone-sim-run-btn.running {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+}
+
+.drone-split-grid {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 10px;
+    align-items: start;
+}
+
+@media (max-width: 700px) {
+    .drone-split-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.drone-left-pane,
+.drone-right-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.drone-map-card,
+.drone-rc-controller,
+.drone-situation-card,
+.drone-diagnostics-card {
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 10px;
+}
+
+.drone-map-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    font-weight: 800;
+    color: #94a3b8;
+    margin-bottom: 6px;
+}
+
+.drone-mini-pill {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 9.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.drone-mini-pill.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: #38bdf8;
+    color: #38bdf8;
+}
+
+.drone-fpv-overlay {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    display: flex;
+    gap: 8px;
+    background: rgba(2, 6, 23, 0.78);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    border-radius: 5px;
+    padding: 2px 6px;
+    font-size: 8.5px;
+    font-family: monospace;
+    color: #f87171;
+    pointer-events: none;
+}
+
+.drone-rc-controller {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.drone-rc-stick-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.drone-rc-label {
+    font-size: 9.5px;
+    font-family: monospace;
+    font-weight: 800;
+    color: #94a3b8;
+}
+
+.drone-gimbal-pad {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #0f172a 0%, #020617 100%);
+    border: 2px solid #334155;
+    box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.8);
+    cursor: grab;
+    touch-action: none;
+}
+
+.drone-gimbal-crosshair-h {
+    position: absolute;
+    top: 50%;
+    left: 10%;
+    right: 10%;
+    height: 1px;
+    background: rgba(148, 163, 184, 0.22);
+    pointer-events: none;
+}
+
+.drone-gimbal-crosshair-v {
+    position: absolute;
+    left: 50%;
+    top: 10%;
+    bottom: 10%;
+    width: 1px;
+    background: rgba(148, 163, 184, 0.22);
+    pointer-events: none;
+}
+
+.drone-gimbal-knob {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle at 35% 35%, #64748b, #1e293b);
+    border: 2px solid #94a3b8;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.7);
+    pointer-events: none;
+}
+
+.drone-dpad-row {
+    display: flex;
+    gap: 4px;
+}
+
+.drone-dpad-row button {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+    border-radius: 5px;
+    padding: 2px 7px;
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.drone-section-label {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #94a3b8;
+    margin-bottom: 6px;
+}
+
+.drone-situation-status {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #38bdf8;
+    font-family: monospace;
+    margin-bottom: 8px;
+}
+
+.drone-situation-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.drone-situation-metrics > div {
+    background: rgba(2, 6, 23, 0.65);
+    border-radius: 8px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.drone-situation-metrics span {
+    font-size: 9px;
+    color: #64748b;
+}
+
+.drone-situation-metrics strong {
+    font-size: 12px;
+    font-family: monospace;
+    color: #f8fafc;
+}
+
+.drone-diag-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.drone-diag-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 10.5px;
+    line-height: 1.35;
+    padding: 6px 8px;
+    border-radius: 8px;
+}
+
+.drone-diag-item.diag-error {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #fca5a5;
+}
+
+.drone-diag-item.diag-warn {
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    color: #fcd34d;
+}
+
+.drone-diag-item.diag-ok {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: #6ee7b7;
+}
+
+
+/* Pro Betaflight-style X-Quad 4-Motor Mixer */
+.pro-mixer-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pro-mixer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.pro-mixer-pwm-pill {
+    font-size: 9.5px;
+    font-family: monospace;
+    font-weight: 800;
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 2px 7px;
+    border-radius: 6px;
+}
+
+.pro-mixer-diagram {
+    background: rgba(2, 6, 23, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    padding: 4px;
+}
+
+.pro-mixer-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pro-motor-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.pro-motor-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+}
+
+.pro-motor-name {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+    color: #e2e8f0;
+    font-family: monospace;
+}
+
+.pro-motor-stats {
+    font-family: monospace;
+    color: #94a3b8;
+    font-size: 9.5px;
+}
+
+.pro-motor-stats strong {
+    color: #f8fafc;
+}
+
+.pro-motor-stats em {
+    font-style: normal;
+    color: #34d399;
+}

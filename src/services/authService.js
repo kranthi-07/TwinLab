@@ -4,6 +4,8 @@ import {
     signInWithEmailAndPassword, 
     createUserWithEmailAndPassword, 
     signInWithPopup, 
+    signInWithRedirect,
+    getRedirectResult,
     signOut, 
     onAuthStateChanged,
     updateProfile 
@@ -41,6 +43,10 @@ function getStoredSession() {
 
 let currentSession = getStoredSession();
 const listeners = new Set();
+
+if (isFirebaseConfigured && auth) {
+    getRedirectResult(auth).catch(() => {});
+}
 
 function notifyListeners() {
     listeners.forEach((fn) => {
@@ -360,17 +366,32 @@ export const authService = {
         return currentSession;
     },
 
-    // 4. Google Sign-In Popup
+    // 4. Google Sign-In Popup (with generous 2-minute timeout & redirect fallback)
     async loginWithGoogle() {
         if (!isFirebaseConfigured || !auth || !googleProvider) {
             throw new Error("Firebase Auth is not configured. Please add your credentials to .env first.");
         }
 
-        const result = await withTimeout(
-            signInWithPopup(auth, googleProvider),
-            12000,
-            "Google sign-in timed out. Please try again."
-        );
+        let result;
+        try {
+            result = await withTimeout(
+                signInWithPopup(auth, googleProvider),
+                120000,
+                "Google sign-in timed out. Please try again."
+            );
+        } catch (err) {
+            if (err?.code === "auth/popup-blocked" || err?.code === "auth/operation-not-supported-in-this-environment") {
+                await signInWithRedirect(auth, googleProvider);
+                return null;
+            }
+            if (err?.code === "auth/popup-closed-by-user") {
+                throw new Error("Google sign-in popup was closed before completing.");
+            }
+            if (err?.code === "auth/unauthorized-domain") {
+                throw new Error("This domain is not authorized for Google Sign-In in Firebase Console.");
+            }
+            throw err;
+        }
         const fbUser = result.user;
 
         currentSession = {

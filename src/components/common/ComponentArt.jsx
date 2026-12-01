@@ -421,7 +421,7 @@ export function ComponentArt({ type, color = "#ef4444", className = "", size: _s
     }
 
     // 10. LED (ALL COLORS)
-    if (t.startsWith("led")) {
+    if (t.startsWith("led") && t !== "led-rgb" && t !== "led-matrix-max7219") {
         const ledColor = t.includes("green") ? "#10b981" : 
                          t.includes("blue") ? "#3b9cff" : 
                          t.includes("yellow") ? "#eab308" : 
@@ -1407,6 +1407,286 @@ export function ComponentArt({ type, color = "#ef4444", className = "", size: _s
                 <text x="18" y="33" fill="#38bdf8" fontSize="4.8" fontFamily="monospace">Real-Time Simulation</text>
                 <text x="18" y="41" fill="#38bdf8" fontSize="4.8" fontFamily="monospace">I2C Address: 0x27</text>
                 <text x="18" y="49" fill="#38bdf8" fontSize="4.8" fontFamily="monospace">Status: Online</text>
+            </svg>
+        );
+    }
+
+    // 38. SOLAR CELL PANEL (6V PV)
+    if (t === "solar-panel") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <line x1="44" y1="2" x2="44" y2="10" stroke="#ef4444" strokeWidth="2.5" strokeLinecap="round" />
+                <line x1="56" y1="2" x2="56" y2="10" stroke="#475569" strokeWidth="2.5" strokeLinecap="round" />
+                <rect x="20" y="9" width="60" height="52" rx="3" fill="#09090b" stroke="#334155" strokeWidth="1.5" />
+                <rect x="24" y="13" width="52" height="20" rx="1" fill="#1e3a8a" />
+                <rect x="24" y="37" width="52" height="20" rx="1" fill="#1e3a8a" />
+                {[32, 41, 50, 59, 68].map(gx => (
+                    <g key={gx}>
+                        <line x1={gx} y1="13" x2={gx} y2="33" stroke="#60a5fa" strokeWidth="0.7" opacity="0.6" />
+                        <line x1={gx} y1="37" x2={gx} y2="57" stroke="#60a5fa" strokeWidth="0.7" opacity="0.6" />
+                    </g>
+                ))}
+            </svg>
+        );
+    }
+
+    // 39. INCANDESCENT LIGHT BULB
+    if (t === "light-bulb") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <circle cx="50" cy="24" r="15" fill="rgba(250,204,21,0.12)" stroke="#cbd5e1" strokeWidth="1.5" />
+                <path d="M 43 36 L 45 48 L 55 48 L 57 36" fill="#475569" stroke="#94a3b8" strokeWidth="1" />
+                <path d="M 46 32 L 46 24 Q 50 18 54 24 L 54 32" fill="none" stroke="#facc15" strokeWidth="1.4" />
+                <rect x="46" y="48" width="8" height="7" rx="1" fill="#94a3b8" />
+                <line x1="47" y1="55" x2="43" y2="62" stroke="#cbd5e1" strokeWidth="2" />
+                <line x1="53" y1="55" x2="57" y2="62" stroke="#cbd5e1" strokeWidth="2" />
+            </svg>
+        );
+    }
+
+    // 40. NEOPIXEL RING (12-LED WS2812B)
+    if (t === "neopixel-ring") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <circle cx="50" cy="34" r="22" fill="none" stroke="#18181b" strokeWidth="9" />
+                <circle cx="50" cy="34" r="26.5" fill="none" stroke="#334155" strokeWidth="1" />
+                <circle cx="50" cy="34" r="17.5" fill="none" stroke="#334155" strokeWidth="1" />
+                {[...Array(12)].map((_, i) => {
+                    const ang = (i * 30 * Math.PI) / 180;
+                    const cx = 50 + Math.cos(ang) * 22;
+                    const cy = 34 + Math.sin(ang) * 22;
+                    const cols = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#3b82f6"];
+                    return <rect key={i} x={cx - 2.2} y={cy - 2.2} width="4.4" height="4.4" rx="0.8" fill={cols[i % cols.length]} />;
+                })}
+            </svg>
+        );
+    }
+
+    // 41. 4-DIGIT 7-SEGMENT DISPLAY (TM1637)
+    if (t === "seven-seg-4digit") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="10" y="16" width="80" height="36" rx="3" fill="#0f172a" stroke="#334155" strokeWidth="1.5" />
+                <rect x="16" y="22" width="68" height="24" rx="2" fill="#09090b" />
+                <text x="50" y="39" fill="#ef4444" fontSize="15" fontFamily="monospace" fontWeight="900" textAnchor="middle" letterSpacing="2">88:88</text>
+            </svg>
+        );
+    }
+
+    // 42. IR REMOTE CONTROL (21-KEY)
+    if (t === "ir-remote") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="33" y="4" width="34" height="60" rx="5" fill="#18181b" stroke="#3f3f46" strokeWidth="1.5" />
+                <circle cx="42" cy="14" r="3.5" fill="#dc2626" />
+                <circle cx="58" cy="14" r="3.5" fill="#475569" />
+                {[0, 1, 2].map(r => [0, 1, 2].map(c => (
+                    <circle key={`${r}-${c}`} cx={41 + c * 9} cy={26 + r * 9} r="2.8" fill="#334155" />
+                )))}
+            </svg>
+        );
+    }
+
+    // 43. KEYPAD 4x4
+    if (t === "keypad-4x4") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="26" y="4" width="48" height="52" rx="4" fill="#18181b" stroke="#3f3f46" strokeWidth="1.5" />
+                {[0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => (
+                    <rect key={`${r}-${c}`} x={31 + c * 10} y={9 + r * 10} width="7.5" height="7.5" rx="1" fill={c === 3 || (r === 3 && (c === 0 || c === 2)) ? "#f87171" : "#60a5fa"} />
+                )))}
+                <rect x="34" y="56" width="32" height="8" rx="1" fill="#0f172a" />
+            </svg>
+        );
+    }
+
+    // 44. FORCE SENSOR (FSR)
+    if (t === "sensor-force") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <circle cx="50" cy="20" r="14" fill="#1e293b" stroke="#64748b" strokeWidth="1.5" />
+                <circle cx="50" cy="20" r="10" fill="none" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="1.5 1.5" />
+                <rect x="45" y="34" width="10" height="24" fill="#99f6e4" opacity="0.65" />
+                <line x1="47" y1="58" x2="47" y2="65" stroke="#cbd5e1" strokeWidth="1.8" />
+                <line x1="53" y1="58" x2="53" y2="65" stroke="#cbd5e1" strokeWidth="1.8" />
+            </svg>
+        );
+    }
+
+    // 45. FLEX SENSOR
+    if (t === "sensor-flex") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="44" y="6" width="12" height="52" rx="2" fill="#d97706" stroke="#92400e" strokeWidth="1" />
+                {[10, 16, 22, 28, 34, 40, 46].map(y => (
+                    <rect key={y} x="46" y={y} width="8" height="3" fill="#09090b" />
+                ))}
+                <line x1="47" y1="58" x2="47" y2="65" stroke="#cbd5e1" strokeWidth="1.8" />
+                <line x1="53" y1="58" x2="53" y2="65" stroke="#cbd5e1" strokeWidth="1.8" />
+            </svg>
+        );
+    }
+
+    // 46. RGB LED (Exact Parabolic Bullet-Dome Workspace Model + 4 Bent Metallic Leads & Colored Nodes, compactly scaled)
+    if (t === "led-rgb") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <defs>
+                    <linearGradient id="rgbArtLead" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#94a3b8" />
+                        <stop offset="40%" stopColor="#f8fafc" />
+                        <stop offset="100%" stopColor="#64748b" />
+                    </linearGradient>
+                    <radialGradient id="rgbArtDome" cx="38%" cy="28%" r="68%">
+                        <stop offset="0%" stopColor="#f8fafc" stopOpacity="0.82" />
+                        <stop offset="45%" stopColor="#e2e8f0" stopOpacity="0.38" />
+                        <stop offset="100%" stopColor="#94a3b8" stopOpacity="0.88" />
+                    </radialGradient>
+                </defs>
+                <g transform="translate(31, 13) scale(0.8)">
+                    <path d="M 15 30 L 15 37 L 3 41 L 3 47" fill="none" stroke="url(#rgbArtLead)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M 21 30 L 21 38 L 17 41 L 17 47" fill="none" stroke="url(#rgbArtLead)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M 27 30 L 27 38 L 31 41 L 31 47" fill="none" stroke="url(#rgbArtLead)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M 33 30 L 33 37 L 45 41 L 45 47" fill="none" stroke="url(#rgbArtLead)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M 15 28 L 17 17 M 21 28 L 21 15 L 27 15 L 27 28 M 33 28 L 31 17" stroke="url(#rgbArtLead)" strokeWidth="1.2" fill="none" opacity="0.7" />
+                    <rect x="19" y="13.5" width="2" height="2" rx="0.3" fill="#ef4444" />
+                    <rect x="23" y="13.5" width="2" height="2" rx="0.3" fill="#22c55e" />
+                    <rect x="27" y="13.5" width="2" height="2" rx="0.3" fill="#3b82f6" />
+                    <path d="M 10 30 L 38 30 L 40 28 L 40 26 L 10 26 Z" fill="url(#rgbArtDome)" stroke="#94a3b8" strokeWidth="0.7" />
+                    <path d="M 11 26 L 11 14 C 11 2 24 0 24 0 C 24 0 37 2 37 14 L 37 26 Z" fill="url(#rgbArtDome)" stroke="#94a3b8" strokeWidth="0.8" />
+                    <path d="M 14 23 L 14 14 C 14 7 19 3 23 2" stroke="rgba(255, 255, 255, 0.78)" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+                    <circle cx="3" cy="47" r="2.8" fill="#ef4444" stroke="#ffffff" strokeWidth="0.7" />
+                    <circle cx="17" cy="47" r="2.8" fill="#1e293b" stroke="#ffffff" strokeWidth="0.7" />
+                    <circle cx="31" cy="47" r="2.8" fill="#22c55e" stroke="#ffffff" strokeWidth="0.7" />
+                    <circle cx="45" cy="47" r="2.8" fill="#3b82f6" stroke="#ffffff" strokeWidth="0.7" />
+                </g>
+            </svg>
+        );
+    }
+
+    // 47. RELAY SPDT
+    if (t === "relay-spdt") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="22" y="16" width="56" height="36" rx="3" fill="#18181b" stroke="#3f3f46" strokeWidth="1.5" />
+                <text x="50" y="32" fill="#e2e8f0" fontSize="8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">LU-5-R</text>
+                <text x="50" y="42" fill="#94a3b8" fontSize="6" fontFamily="monospace" textAnchor="middle">5V SPDT</text>
+            </svg>
+        );
+    }
+
+    // 48. DIP SWITCH 6-POS
+    if (t === "dip-switch-6") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="18" y="18" width="64" height="32" rx="2.5" fill="#dc2626" stroke="#991b1b" strokeWidth="1.5" />
+                {[0, 1, 2, 3, 4, 5].map(i => (
+                    <g key={i}>
+                        <rect x={24 + i * 9.5} y="25" width="6" height="18" rx="1" fill="#7f1d1d" />
+                        <rect x={24 + i * 9.5} y="26" width="6" height="7" rx="0.8" fill="#f8fafc" />
+                    </g>
+                ))}
+            </svg>
+        );
+    }
+
+    // 49. VIBRATION MOTOR
+    if (t === "motor-vibration") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <circle cx="50" cy="26" r="16" fill="#cbd5e1" stroke="#64748b" strokeWidth="1.5" />
+                <circle cx="50" cy="26" r="10" fill="#94a3b8" />
+                <path d="M 46 42 L 44 62" stroke="#ef4444" strokeWidth="2.2" />
+                <path d="M 54 42 L 56 62" stroke="#1e293b" strokeWidth="2.2" />
+            </svg>
+        );
+    }
+
+    // 50. INDUCTOR
+    if (t === "inductor") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <line x1="14" y1="34" x2="86" y2="34" stroke="#cbd5e1" strokeWidth="2.5" />
+                <rect x="28" y="25" width="44" height="18" rx="4" fill="#78350f" stroke="#b45309" strokeWidth="1" />
+                {[32, 38, 44, 50, 56, 62].map(x => (
+                    <line key={x} x1={x} y1="25" x2={x + 3} y2="43" stroke="#f59e0b" strokeWidth="2" />
+                ))}
+            </svg>
+        );
+    }
+
+    // 51. FPV / ESP32-CAM CAMERA
+    if (t === "camera-fpv") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="30" y="10" width="40" height="48" rx="4" fill="#0f172a" stroke="#334155" strokeWidth="1.5" />
+                <circle cx="50" cy="30" r="12" fill="#18181b" stroke="#64748b" strokeWidth="1.5" />
+                <circle cx="50" cy="30" r="7" fill="#0284c7" opacity="0.8" />
+                <circle cx="48" cy="28" r="2" fill="#ffffff" opacity="0.7" />
+                <circle cx="63" cy="17" r="2" fill="#ef4444" />
+            </svg>
+        );
+    }
+
+    // 52. MICROSD CARD LOGGER
+    if (t === "module-microsd") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="28" y="10" width="44" height="48" rx="3" fill="#1d4ed8" stroke="#1e40af" strokeWidth="1.5" />
+                <rect x="34" y="14" width="32" height="24" rx="2" fill="#cbd5e1" stroke="#64748b" strokeWidth="1" />
+                <text x="50" y="49" fill="#ffffff" fontSize="6.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">SD SPI</text>
+            </svg>
+        );
+    }
+
+    // 53. MAX7219 8x8 LED MATRIX
+    if (t === "led-matrix-max7219") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="26" y="10" width="48" height="48" rx="3" fill="#09090b" stroke="#334155" strokeWidth="1.5" />
+                {[0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => (
+                    <circle key={`${r}-${c}`} cx={35 + c * 10} cy={19 + r * 10} r="3" fill={(r === c || r + c === 3) ? "#ef4444" : "#3f1d1d"} />
+                )))}
+            </svg>
+        );
+    }
+
+    if (t === "neopixel-strip") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="8" y="22" width="84" height="24" rx="4" fill="#0f172a" stroke="#334155" strokeWidth="1.5" />
+                {["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#3b82f6", "#a855f7"].map((c, i) => (
+                    <g key={i}>
+                        <rect x={14 + i * 10.5} y="27" width="8" height="14" rx="1.5" fill="#f8fafc" />
+                        <circle cx={18 + i * 10.5} cy="34" r="3" fill={c} />
+                    </g>
+                ))}
+            </svg>
+        );
+    }
+
+    if (t === "module-bluetooth") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="16" y="14" width="68" height="42" rx="4" fill="#15803d" stroke="#166534" strokeWidth="1.5" />
+                <rect x="24" y="18" width="52" height="24" rx="2" fill="#1d4ed8" stroke="#1e40af" strokeWidth="1" />
+                <path d="M 30 24 L 30 20 L 36 20 L 36 26 L 42 26 L 42 20 L 48 20 L 48 24" fill="none" stroke="#fbbf24" strokeWidth="1.6" />
+                <text x="58" y="34" fill="#ffffff" fontSize="6.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">HC-05</text>
+                {[24, 34, 44, 54, 64, 74].map((x, i) => (
+                    <circle key={i} cx={x} cy="51" r="2" fill="#fbbf24" />
+                ))}
+            </svg>
+        );
+    }
+
+    if (t === "module-lora" || t === "module-nrf24" || t === "module-can") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="18" y="14" width="64" height="42" rx="4" fill={t === "module-lora" ? "#312e81" : t === "module-can" ? "#1e3a8a" : "#0f172a"} stroke="#475569" strokeWidth="1.5" />
+                <rect x="30" y="22" width="40" height="22" rx="2" fill={t === "module-lora" ? "#cbd5e1" : "#18181b"} />
+                <text x="50" y="36" fill={t === "module-lora" ? "#1e293b" : "#e2e8f0"} fontSize="7" fontFamily="monospace" fontWeight="bold" textAnchor="middle">
+                    {t === "module-lora" ? "LoRa" : t === "module-can" ? "CAN" : "nRF24"}
+                </text>
             </svg>
         );
     }

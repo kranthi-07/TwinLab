@@ -1,7 +1,7 @@
 import "./SmallComponent.css";
-import React, { useState, useRef, useEffect, Fragment, memo } from "react";
+import React, { useState, useRef, useEffect, Fragment, memo, lazy, Suspense } from "react";
 import { soundManager } from "../../../utils/audioManager";
-import ThreeMotorView from "./ThreeMotorView";
+const ThreeMotorView = lazy(() => import("./ThreeMotorView"));
 
 // Helper to calculate exact realistic dark shades for any LED color hex
 function getLedColors(hex = "#ef4444") {
@@ -254,10 +254,11 @@ function SmallComponent({
     }, [pirBallX, pirBallY]);
 
     // Play/stop electronic chime tone for buzzer
+    const isBuzzerActive = Boolean((isSimulating && simState?.isBeeping) || component?.isBeeping);
     useEffect(() => {
         if (type === "buzzer") {
-            if (isSimulating && simState?.isBeeping) {
-                soundManager.startBuzzer(id, 880);
+            if (isBuzzerActive) {
+                soundManager.startBuzzer(id, component?.toneFreq || 880);
             } else {
                 soundManager.stopBuzzer(id);
             }
@@ -267,7 +268,7 @@ function SmallComponent({
                 soundManager.stopBuzzer(id);
             }
         };
-    }, [type, id, isSimulating, simState?.isBeeping]);
+    }, [type, id, isBuzzerActive, component?.toneFreq]);
 
     // Stop motor sound only when component unmounts
     useEffect(() => {
@@ -1310,11 +1311,11 @@ function SmallComponent({
 
             {/* BUZZER: 16px span. Pins at (0, 32) and (16, 32) */}
             {type === "buzzer" && (
-                <div className={`buzzer-container ${simState?.isBeeping ? "is-beeping" : ""}`}>
+                <div className={`buzzer-container ${isBuzzerActive ? "is-beeping" : ""}`}>
                     <div className="buzzer-cylinder">
                         <div className="buzzer-sound-hole"></div>
                         <span className="plus-mark">+</span>
-                        {simState?.isBeeping && (
+                        {isBuzzerActive && (
                             <div className="buzzer-soundwaves-radiator">
                                 <div className="sonic-ring ring-1"></div>
                                 <div className="sonic-ring ring-2"></div>
@@ -1985,6 +1986,679 @@ function SmallComponent({
                 );
             })()}
 
+
+
+            {/* SOLAR CELL PANEL (6V PV - Realistic 224x224) */}
+            {type === "solar-panel" && (() => {
+                const sunPct = component?.sunlight != null ? Number(component.sunlight) : 80;
+                const outV = ((sunPct / 100) * 6.0).toFixed(1);
+                const sunAlpha = (sunPct / 100).toFixed(2);
+                const isGenerating = isSimulating && sunPct > 0;
+                const pins = [
+                    { id: "pos", name: `+${outV}V (PV +)`, x: 96, y: 0 },
+                    { id: "neg", name: "GND (PV -)", x: 128, y: 0 }
+                ];
+                return (
+                    <div style={{ width: 224, height: 224, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 224 224" width="224" height="224" style={{ display: "block", filter: "drop-shadow(0 8px 16px rgba(0,0,0,0.45))" }}>
+                            <defs>
+                                <linearGradient id={`pv-frame-${id}`} x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stopColor="#334155" />
+                                    <stop offset="50%" stopColor="#0f172a" />
+                                    <stop offset="100%" stopColor="#1e293b" />
+                                </linearGradient>
+                                <linearGradient id={`pv-cell-${id}`} x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stopColor="#172554" />
+                                    <stop offset="50%" stopColor="#1e3a8a" />
+                                    <stop offset="100%" stopColor="#0f172a" />
+                                </linearGradient>
+                                <linearGradient id={`pv-glass-${id}`} x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stopColor="#ffffff" stopOpacity={0.04 + 0.14 * sunAlpha} />
+                                    <stop offset="45%" stopColor="#93c5fd" stopOpacity={0.02 + 0.08 * sunAlpha} />
+                                    <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+                                </linearGradient>
+                            </defs>
+                            {/* Insulated Output Leads */}
+                            <path d="M 96 0 C 96 10, 96 14, 96 20" stroke="#dc2626" strokeWidth="4" strokeLinecap="round" fill="none" />
+                            <path d="M 128 0 C 128 10, 128 14, 128 20" stroke="#1e293b" strokeWidth="4" strokeLinecap="round" fill="none" />
+                            {isGenerating && (
+                                <circle cx="96" cy="10" r="2.2" fill="#fde047">
+                                    <animate attributeName="cy" values="18;2" dur="1.1s" repeatCount="indefinite" />
+                                    <animate attributeName="opacity" values="1;0.2" dur="1.1s" repeatCount="indefinite" />
+                                </circle>
+                            )}
+                            {/* Anodized Aluminum Frame */}
+                            <rect x="6" y="18" width="212" height="200" rx="8" fill={`url(#pv-frame-${id})`} stroke="#475569" strokeWidth="2" />
+                            <rect x="12" y="24" width="200" height="188" rx="4" fill="#090d16" stroke="#1e293b" strokeWidth="1" />
+                            {/* Corner Mounting Screws */}
+                            {[[14, 26], [210, 26], [14, 210], [210, 210]].map(([cx, cy], idx) => (
+                                <circle key={idx} cx={cx} cy={cy} r="2.6" fill="#64748b" stroke="#0f172a" strokeWidth="0.8" />
+                            ))}
+                            {/* 2x6 Monocrystalline Silicon Cell Array */}
+                            {[0, 1].map((row) =>
+                                [0, 1, 2, 3, 4, 5].map((col) => {
+                                    const x = 18 + col * 31.5;
+                                    const y = 32 + row * 84;
+                                    return (
+                                        <g key={`${row}-${col}`}>
+                                            <rect x={x} y={y} width="29" height="78" rx="3" fill={`url(#pv-cell-${id})`} stroke="#3b82f6" strokeWidth="0.6" strokeOpacity="0.55" />
+                                            {/* Silver Busbars */}
+                                            <line x1={x + 9} y1={y + 2} x2={x + 9} y2={y + 76} stroke="#cbd5e1" strokeWidth="1" opacity="0.6" />
+                                            <line x1={x + 20} y1={y + 2} x2={x + 20} y2={y + 76} stroke="#cbd5e1" strokeWidth="1" opacity="0.6" />
+                                            {/* Fine Finger Grid */}
+                                            {[14, 26, 38, 50, 62].map((fy) => (
+                                                <line key={fy} x1={x + 2} y1={y + fy} x2={x + 27} y2={y + fy} stroke="#60a5fa" strokeWidth="0.35" opacity="0.35" />
+                                            ))}
+                                        </g>
+                                    );
+                                })
+                            )}
+                            {/* Tempered Glass Specular Glare */}
+                            <polygon points="14,26 145,26 55,210 14,210" fill={`url(#pv-glass-${id})`} />
+                            {isGenerating && (
+                                <rect x="14" y="26" width="196" height="184" rx="3" fill="none" stroke="#facc15" strokeWidth="1.5" strokeOpacity="0.45">
+                                    <animate attributeName="stroke-opacity" values="0.2;0.65;0.2" dur="2.2s" repeatCount="indefinite" />
+                                </rect>
+                            )}
+                            {/* Bottom Spec Label */}
+                            <rect x="62" y="198" width="100" height="13" rx="3" fill="rgba(9,13,22,0.85)" stroke="#334155" strokeWidth="0.7" />
+                            <text x="112" y="207" fill="#facc15" fontSize="7.5" fontFamily="monospace" fontWeight="900" textAnchor="middle">
+                                PV 6V • {outV}V ({sunPct}%)
+                            </text>
+                        </svg>
+                        <div
+                            style={{ position: "absolute", bottom: -26, left: 26, right: 26, display: "flex", alignItems: "center", gap: 6, background: "rgba(9,13,22,0.92)", padding: "3px 8px", borderRadius: 8, border: "1px solid rgba(250,204,21,0.4)" }}
+                            onClick={(e) => e.stopPropagation()}
+                            onMouseDown={(e) => e.stopPropagation()}
+                        >
+                            <span style={{ fontSize: 11 }}>☀️</span>
+                            <input
+                                type="range"
+                                min="0"
+                                max="100"
+                                value={sunPct}
+                                onChange={(e) => {
+                                    const pct = Number(e.target.value);
+                                    onUpdate && onUpdate({ sunlight: pct, voltage: Number(((pct / 100) * 6.0).toFixed(2)) });
+                                }}
+                                style={{ width: "100%", height: 4, accentColor: "#facc15" }}
+                            />
+                        </div>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, -100%) translateY(-6px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+
+
+            {/* INCANDESCENT LIGHT BULB (Realistic 80x112) */}
+            {type === "light-bulb" && (() => {
+                const isLit = Boolean(isSimulating && (simState?.isLit || simState?.isPowered || (simState?.voltage || 0) >= 1.5));
+                const brightness = isLit ? Math.min(1, Math.max(0.35, (simState?.voltage || 5) / 9)) : 0;
+                const pins = [
+                    { id: "term1", name: "Terminal 1", x: 24, y: 112 },
+                    { id: "term2", name: "Terminal 2", x: 56, y: 112 }
+                ];
+                return (
+                    <div style={{ width: 80, height: 112, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 80 112" width="80" height="112" style={{ display: "block", overflow: "visible" }}>
+                            <defs>
+                                <radialGradient id={`bulb-glow-${id}`} cx="50%" cy="42%" r="55%">
+                                    <stop offset="0%" stopColor="#fef08a" stopOpacity={0.85 * brightness} />
+                                    <stop offset="45%" stopColor="#facc15" stopOpacity={0.35 * brightness} />
+                                    <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+                                </radialGradient>
+                                <linearGradient id={`bulb-brass-${id}`} x1="0" y1="0" x2="1" y2="0">
+                                    <stop offset="0%" stopColor="#64748b" />
+                                    <stop offset="35%" stopColor="#cbd5e1" />
+                                    <stop offset="65%" stopColor="#94a3b8" />
+                                    <stop offset="100%" stopColor="#475569" />
+                                </linearGradient>
+                            </defs>
+                            {isLit && (
+                                <circle cx="40" cy="36" r="42" fill={`url(#bulb-glow-${id})`}>
+                                    <animate attributeName="r" values="40;44;40" dur="1.8s" repeatCount="indefinite" />
+                                </circle>
+                            )}
+                            {/* Glass Globe */}
+                            <path
+                                d="M 24 62 C 13 52, 12 30, 22 17 C 31 6, 49 6, 58 17 C 68 30, 67 52, 56 62 Z"
+                                fill={isLit ? `rgba(254, 249, 195, ${0.42 * brightness})` : "rgba(148, 163, 184, 0.14)"}
+                                stroke={isLit ? "#fde047" : "#94a3b8"}
+                                strokeWidth="1.6"
+                            />
+                            {/* Glass Specular Highlight */}
+                            <path d="M 23 24 C 19 31, 19 42, 24 50" fill="none" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" opacity="0.45" />
+                            {/* Internal Glass Stem & Support Wires */}
+                            <rect x="37" y="47" width="6" height="15" rx="1" fill="rgba(203,213,225,0.28)" />
+                            <path d="M 33 62 L 30 37 M 47 62 L 50 37" stroke="#94a3b8" strokeWidth="1.1" />
+                            {/* Coiled Tungsten Filament */}
+                            <path
+                                d="M 30 37 Q 32.5 29, 35 37 T 40 37 T 45 37 T 50 37"
+                                fill="none"
+                                stroke={isLit ? "#ffffff" : "#64748b"}
+                                strokeWidth={isLit ? "2.4" : "1.3"}
+                                strokeLinecap="round"
+                                style={isLit ? { filter: "drop-shadow(0 0 6px #fde047)" } : undefined}
+                            />
+                            {/* Edison Screw Base */}
+                            <rect x="27" y="62" width="26" height="22" rx="2.5" fill={`url(#bulb-brass-${id})`} stroke="#475569" strokeWidth="1" />
+                            {[66, 71, 76, 81].map(y => (
+                                <line key={y} x1="27" y1={y} x2="53" y2={y - 1.5} stroke="#334155" strokeWidth="1.1" />
+                            ))}
+                            <path d="M 30 84 L 50 84 L 45 90 L 35 90 Z" fill="#09090b" />
+                            {/* Leads */}
+                            <line x1="34" y1="88" x2="24" y2="112" stroke="#cbd5e1" strokeWidth="2.6" strokeLinecap="round" />
+                            <line x1="46" y1="88" x2="56" y2="112" stroke="#cbd5e1" strokeWidth="2.6" strokeLinecap="round" />
+                            {/* Overload Shatter Cracks & Char */}
+                            {isSimulating && simState?.isOverloaded && (
+                                <g className="led-blast-cracks">
+                                    <circle cx="40" cy="36" r="19" fill="rgba(15, 15, 18, 0.72)" />
+                                    <path d="M 32 16 L 38 28 L 28 38 L 40 48 L 35 58" stroke="#71717a" strokeWidth="1.3" strokeLinecap="round" fill="none" />
+                                    <path d="M 38 28 L 50 24 L 54 36" stroke="#52525b" strokeWidth="1" strokeLinecap="round" fill="none" />
+                                </g>
+                            )}
+                        </svg>
+                        {isSimulating && simState?.isOverloaded && (
+                            <div className="led-blast-effects" style={{ left: 40, top: 36 }}>
+                                <div className="blast-flash-starburst"></div>
+                                <div className="blast-smoke-cloud smoke-1"></div>
+                                <div className="blast-smoke-cloud smoke-2"></div>
+                                <div className="blast-smoke-cloud smoke-3"></div>
+                                <div className="blast-sparks-ring"></div>
+                            </div>
+                        )}
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+
+
+            {/* NEOPIXEL RING (12-LED WS2812B - Realistic 160x160) */}
+            {type === "neopixel-ring" && (() => {
+                const pixels = Array.isArray(component?.neopixelColors) ? component.neopixelColors : [];
+                const hasCustomPixels = pixels.some(Boolean);
+                const isPowered = Boolean(isSimulating && (simState?.isPowered || hasCustomPixels));
+                const pins = [
+                    { id: "gnd", name: "GND", x: 48, y: 160 },
+                    { id: "vcc", name: "5V PWR", x: 80, y: 160 },
+                    { id: "din", name: "DIN (Data)", x: 112, y: 160 }
+                ];
+                return (
+                    <div style={{ width: 160, height: 160, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 160 160" width="160" height="160" style={{ display: "block", overflow: "visible", filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.45))" }}>
+                            {pins.map(p => (
+                                <g key={p.id}>
+                                    <line x1={p.x} y1="130" x2={p.x} y2="160" stroke={p.id === "vcc" ? "#ef4444" : p.id === "gnd" ? "#475569" : "#22c55e"} strokeWidth="3.2" strokeLinecap="round" />
+                                    <circle cx={p.x} cy="130" r="3.4" fill="#ca8a04" stroke="#713f12" strokeWidth="0.7" />
+                                </g>
+                            ))}
+                            {/* Matte Black Circular PCB */}
+                            <circle cx="80" cy="74" r="54" fill="none" stroke="#09090b" strokeWidth="22" />
+                            <circle cx="80" cy="74" r="65" fill="none" stroke="#334155" strokeWidth="1.4" />
+                            <circle cx="80" cy="74" r="43" fill="none" stroke="#334155" strokeWidth="1.4" />
+                            {/* 12x 5050 WS2812B SMD Packages + 0805 Decoupling Caps */}
+                            {Array.from({ length: 12 }).map((_, i) => {
+                                const angDeg = i * 30 - 90;
+                                const ang = (angDeg * Math.PI) / 180;
+                                const capAng = ((angDeg + 15) * Math.PI) / 180;
+                                const lx = 80 + Math.cos(ang) * 54;
+                                const ly = 74 + Math.sin(ang) * 54;
+                                const cx = 80 + Math.cos(capAng) * 54;
+                                const cy = 74 + Math.sin(capAng) * 54;
+                                const defaultCols = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#3b82f6"];
+                                const ledCol = isPowered ? (pixels[i] || defaultCols[i % defaultCols.length]) : "#1e293b";
+                                return (
+                                    <g key={i}>
+                                        {/* 0805 SMD Capacitor */}
+                                        <rect x={cx - 2.2} y={cy - 1.3} width="4.4" height="2.6" rx="0.5" fill="#b45309" stroke="#cbd5e1" strokeWidth="0.4" transform={`rotate(${angDeg + 15}, ${cx}, ${cy})`} />
+                                        {/* Glow Halo when Powered */}
+                                        {isPowered && (
+                                            <circle cx={lx} cy={ly} r="10" fill={ledCol} opacity="0.32">
+                                                {!hasCustomPixels && (
+                                                    <animate attributeName="opacity" values="0.18;0.45;0.18" dur="1.6s" begin={`${(i * 0.12).toFixed(2)}s`} repeatCount="indefinite" />
+                                                )}
+                                            </circle>
+                                        )}
+                                        {/* 5050 SMD Body */}
+                                        <g transform={`rotate(${angDeg + 90}, ${lx}, ${ly})`}>
+                                            <rect x={lx - 6} y={ly - 6} width="12" height="12" rx="1.6" fill="#f1f5f9" stroke="#475569" strokeWidth="0.7" />
+                                            <circle cx={lx} cy={ly} r="4.2" fill={ledCol} stroke="#94a3b8" strokeWidth="0.5" />
+                                            {isPowered && <circle cx={lx - 1.2} cy={ly - 1.2} r="1.1" fill="#ffffff" opacity="0.7" />}
+                                        </g>
+                                    </g>
+                                );
+                            })}
+                            <text x="80" y="72" fill="#94a3b8" fontSize="7.5" fontFamily="monospace" fontWeight="900" textAnchor="middle">WS2812B</text>
+                            <text x="80" y="82" fill="#64748b" fontSize="6" fontFamily="monospace" textAnchor="middle">12-LED RING</text>
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+
+
+            {/* 4-DIGIT 7-SEGMENT DISPLAY (TM1637 - Realistic 160x80) */}
+            {type === "seven-seg-4digit" && (() => {
+                const isPowered = Boolean(isSimulating && (simState?.isPowered || component?.segText));
+                const disp = isPowered ? (component?.segText || "12:34") : "88:88";
+                const pins = [
+                    { id: "clk", name: "CLK", x: 48, y: 0 },
+                    { id: "dio", name: "DIO", x: 64, y: 0 },
+                    { id: "vcc", name: "VCC (+5V)", x: 80, y: 0 },
+                    { id: "gnd", name: "GND", x: 96, y: 0 }
+                ];
+                return (
+                    <div style={{ width: 160, height: 80, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 160 80" width="160" height="80" style={{ display: "block", filter: "drop-shadow(0 6px 12px rgba(0,0,0,0.45))" }}>
+                            {/* Blue-Black TM1637 PCB */}
+                            <rect x="2" y="2" width="156" height="76" rx="5" fill="#0f172a" stroke="#334155" strokeWidth="1.6" />
+                            {/* Mounting Holes */}
+                            {[[10, 10], [150, 10], [10, 70], [150, 70]].map(([cx, cy], idx) => (
+                                <circle key={idx} cx={cx} cy={cy} r="3" fill="#020617" stroke="#ca8a04" strokeWidth="1.2" />
+                            ))}
+                            {/* Smoked Acrylic Display Module */}
+                            <rect x="14" y="20" width="132" height="48" rx="3" fill="#050507" stroke="#27272a" strokeWidth="1.2" />
+                            {/* Unlit Ghost Segments */}
+                            <text x="80" y="54" fill="#2a0a0a" fontSize="29" fontFamily="monospace" fontWeight="900" textAnchor="middle" letterSpacing="3">
+                                88:88
+                            </text>
+                            {/* Active Glowing Red LED Digits */}
+                            {isPowered && (
+                                <text
+                                    x="80"
+                                    y="54"
+                                    fill="#ff2d2d"
+                                    fontSize="29"
+                                    fontFamily="monospace"
+                                    fontWeight="900"
+                                    textAnchor="middle"
+                                    letterSpacing="3"
+                                    style={{ filter: "drop-shadow(0 0 6px rgba(239,68,68,0.85))" }}
+                                >
+                                    {disp}
+                                </text>
+                            )}
+                            {pins.map(p => (
+                                <g key={p.id}>
+                                    <circle cx={p.x} cy="6" r="3.2" fill="#ca8a04" stroke="#713f12" strokeWidth="0.7" />
+                                    <text x={p.x} y="16" fill="#94a3b8" fontSize="5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{p.id.toUpperCase()}</text>
+                                </g>
+                            ))}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, -100%) translateY(-6px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+
+
+            {/* IR REMOTE CONTROL (NEC 21-KEY - Realistic Handheld 128x240) */}
+            {type === "ir-remote" && (() => {
+                const lastKey = component?.lastIrKey || "--";
+                const pulseKey = component?.lastIrPulse || 0;
+                const keys = [
+                    { label: "PWR", code: "0xFFA25D", bg: "#dc2626" },
+                    { label: "VOL+", code: "0xFF629D", bg: "#27272a" },
+                    { label: "FUNC", code: "0xFFE21D", bg: "#27272a" },
+                    { label: "|<<", code: "0xFF22DD", bg: "#27272a" },
+                    { label: ">||", code: "0xFF02FD", bg: "#27272a" },
+                    { label: ">>|", code: "0xFFC23D", bg: "#27272a" },
+                    { label: "DOWN", code: "0xFFE01F", bg: "#27272a" },
+                    { label: "VOL-", code: "0xFFA857", bg: "#27272a" },
+                    { label: "UP", code: "0xFF906F", bg: "#27272a" },
+                    { label: "0", code: "0xFF6897", bg: "#18181b" },
+                    { label: "EQ", code: "0xFF9867", bg: "#27272a" },
+                    { label: "REPT", code: "0xFFB04F", bg: "#27272a" },
+                    { label: "1", code: "0xFF30CF", bg: "#18181b" },
+                    { label: "2", code: "0xFF18E7", bg: "#18181b" },
+                    { label: "3", code: "0xFF7A85", bg: "#18181b" },
+                    { label: "4", code: "0xFF10EF", bg: "#18181b" },
+                    { label: "5", code: "0xFF38C7", bg: "#18181b" },
+                    { label: "6", code: "0xFF5AA5", bg: "#18181b" },
+                    { label: "7", code: "0xFF42BD", bg: "#18181b" },
+                    { label: "8", code: "0xFF4AB5", bg: "#18181b" },
+                    { label: "9", code: "0xFF52AD", bg: "#18181b" }
+                ];
+                const pins = [
+                    { id: "vcc", name: "VCC (+5V)", x: 32, y: 240 },
+                    { id: "gnd", name: "GND", x: 64, y: 240 },
+                    { id: "out", name: "IR DATA OUT", x: 96, y: 240 }
+                ];
+                return (
+                    <div style={{
+                        width: 128,
+                        height: 240,
+                        position: "relative",
+                        userSelect: "none",
+                        background: "linear-gradient(165deg, #27272a 0%, #09090b 65%, #18181b 100%)",
+                        border: "2px solid #3f3f46",
+                        borderRadius: 16,
+                        padding: "10px 10px 18px",
+                        boxSizing: "border-box",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 6,
+                        boxShadow: "0 12px 24px rgba(0,0,0,0.55), inset 0 1px 1px rgba(255,255,255,0.12)"
+                    }}>
+                        {/* Top IR Emitter LED + Animated Pulse Waves */}
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 2px" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                                <span
+                                    key={pulseKey}
+                                    style={{
+                                        width: 8,
+                                        height: 8,
+                                        borderRadius: "50%",
+                                        background: pulseKey ? "#ef4444" : "#450a0a",
+                                        boxShadow: pulseKey ? "0 0 10px #ef4444" : "none",
+                                        transition: "all 0.25s ease"
+                                    }}
+                                />
+                                <span style={{ fontSize: 7.5, fontFamily: "monospace", color: "#94a3b8", fontWeight: 700 }}>38kHz IR</span>
+                            </div>
+                            <span style={{ fontSize: 8, fontFamily: "monospace", color: "#38bdf8", fontWeight: 800 }}>
+                                {lastKey}
+                            </span>
+                        </div>
+                        {/* 21-Key NEC Membrane Keypad */}
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4, flex: 1 }}>
+                            {keys.map(k => (
+                                <button
+                                    key={k.label}
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        onUpdate && onUpdate({ lastIrKey: k.label, lastIrCode: k.code, lastIrPulse: Date.now() });
+                                    }}
+                                    onMouseDown={(e) => e.stopPropagation()}
+                                    style={{
+                                        background: k.bg,
+                                        border: "1px solid rgba(255,255,255,0.16)",
+                                        borderRadius: 6,
+                                        color: "#f8fafc",
+                                        fontSize: 7.5,
+                                        fontWeight: 800,
+                                        cursor: "pointer",
+                                        padding: 0,
+                                        boxShadow: "0 2px 4px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12)"
+                                    }}
+                                    title={`Send NEC ${k.code}`}
+                                >
+                                    {k.label}
+                                </button>
+                            ))}
+                        </div>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+
+
+            {/* FPV / ESP32-CAM CAMERA (80x96) */}
+            {type === "camera-fpv" && (() => {
+                const isCamOn = Boolean(isSimulating);
+                const pins = [
+                    { id: "vcc", name: "VCC (+5V)", x: 16, y: 96 },
+                    { id: "gnd", name: "GND", x: 32, y: 96 },
+                    { id: "tx", name: "U0TXD", x: 48, y: 96 },
+                    { id: "rx", name: "U0RXD", x: 64, y: 96 }
+                ];
+                return (
+                    <div style={{ width: 80, height: 96, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 80 96" width="80" height="96" style={{ display: "block", filter: "drop-shadow(0 6px 12px rgba(0,0,0,0.45))" }}>
+                            {pins.map(p => (
+                                <line key={p.id} x1={p.x} y1="78" x2={p.x} y2="96" stroke="#cbd5e1" strokeWidth="2.4" />
+                            ))}
+                            {/* Dark Matte PCB */}
+                            <rect x="6" y="4" width="68" height="76" rx="5" fill="#0f172a" stroke="#334155" strokeWidth="1.6" />
+                            {/* MicroSD Card Slot */}
+                            <rect x="18" y="4" width="44" height="10" rx="1.5" fill="#94a3b8" stroke="#475569" strokeWidth="0.8" />
+                            {/* OV2640 Camera Module Ribbon & Lens */}
+                            <rect x="20" y="18" width="40" height="40" rx="6" fill="#18181b" stroke="#475569" strokeWidth="1.2" />
+                            <circle cx="40" cy="38" r="15" fill="#09090b" stroke="#64748b" strokeWidth="1.6" />
+                            <circle cx="40" cy="38" r="10.5" fill="#0c4a6e" stroke="#38bdf8" strokeWidth="0.8" />
+                            <circle cx="40" cy="38" r="5" fill="#020617" />
+                            <circle cx="36.5" cy="34.5" r="2.2" fill="#ffffff" opacity="0.65" />
+                            {/* Recording / Streaming Status LED */}
+                            <circle cx="64" cy="14" r="3" fill={isCamOn ? "#ef4444" : "#450a0a"}>
+                                {isCamOn && <animate attributeName="opacity" values="1;0.25;1" dur="0.9s" repeatCount="indefinite" />}
+                            </circle>
+                            <text x="40" y="72" fill="#94a3b8" fontSize="6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">
+                                {isCamOn ? "FPV LIVE • 30FPS" : "ESP32-CAM"}
+                            </text>
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* MICROSD CARD LOGGER (80x96) */}
+            {type === "module-microsd" && (() => {
+                const logCount = Array.isArray(component?.sdLogs) ? component.sdLogs.length : 0;
+                const isActive = Boolean(isSimulating && (simState?.isPowered || logCount > 0));
+                const pins = [
+                    { id: "cs", name: "CS (SS)", x: 8, y: 96 },
+                    { id: "sck", name: "SCK", x: 20, y: 96 },
+                    { id: "mosi", name: "MOSI", x: 32, y: 96 },
+                    { id: "miso", name: "MISO", x: 44, y: 96 },
+                    { id: "vcc", name: "VCC (+5V)", x: 56, y: 96 },
+                    { id: "gnd", name: "GND", x: 68, y: 96 }
+                ];
+                return (
+                    <div style={{ width: 80, height: 96, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 80 96" width="80" height="96" style={{ display: "block", filter: "drop-shadow(0 6px 12px rgba(0,0,0,0.45))" }}>
+                            {pins.map(p => (
+                                <line key={p.id} x1={p.x} y1="78" x2={p.x} y2="96" stroke="#cbd5e1" strokeWidth="2.2" />
+                            ))}
+                            <rect x="4" y="6" width="72" height="74" rx="4" fill="#1e3a8a" stroke="#3b82f6" strokeWidth="1.4" />
+                            {/* Stainless Steel MicroSD Push-Push Slot */}
+                            <rect x="14" y="4" width="52" height="40" rx="2" fill="#cbd5e1" stroke="#64748b" strokeWidth="1.2" />
+                            <rect x="22" y="2" width="36" height="10" rx="1.5" fill="#09090b" />
+                            <text x="40" y="9" fill="#facc15" fontSize="5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">32GB SD</text>
+                            <circle cx="66" cy="54" r="3" fill={isActive ? "#22c55e" : "#14532d"}>
+                                {isActive && <animate attributeName="opacity" values="1;0.3;1" dur="0.7s" repeatCount="indefinite" />}
+                            </circle>
+                            <text x="40" y="57" fill="#e2e8f0" fontSize="6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">
+                                {logCount > 0 ? `LOG: ${logCount}` : "SPI SD"}
+                            </text>
+                            <text x="40" y="72" fill="#93c5fd" fontSize="4.2" fontFamily="monospace" textAnchor="middle">CS SCK MOSI MISO</text>
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* MAX7219 8x8 LED MATRIX (128x128) */}
+            {type === "led-matrix-max7219" && (() => {
+                const defaultRows = [0x3C, 0x42, 0xA5, 0x81, 0xA5, 0x99, 0x42, 0x3C];
+                const rows = Array.isArray(component?.matrixRows) ? component.matrixRows : defaultRows;
+                const isLit = Boolean(isSimulating && (simState?.isPowered || Array.isArray(component?.matrixRows)));
+                const pins = [
+                    { id: "vcc", name: "VCC (+5V)", x: 32, y: 128 },
+                    { id: "gnd", name: "GND", x: 48, y: 128 },
+                    { id: "din", name: "DIN", x: 64, y: 128 },
+                    { id: "cs", name: "CS", x: 80, y: 128 },
+                    { id: "clk", name: "CLK", x: 96, y: 128 }
+                ];
+                return (
+                    <div style={{ width: 128, height: 128, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 128 128" width="128" height="128" style={{ display: "block", filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.48))" }}>
+                            {pins.map(p => (
+                                <line key={p.id} x1={p.x} y1="112" x2={p.x} y2="128" stroke="#cbd5e1" strokeWidth="2.4" />
+                            ))}
+                            <rect x="6" y="4" width="116" height="110" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="1.2" />
+                            <rect x="14" y="10" width="100" height="96" rx="3" fill="#09090b" stroke="#334155" strokeWidth="1.2" />
+                            {Array.from({ length: 8 }).map((_, r) =>
+                                Array.from({ length: 8 }).map((__, c) => {
+                                    const on = isLit && Boolean((rows[r] >> (7 - c)) & 1);
+                                    const cx = 23 + c * 11.7;
+                                    const cy = 19 + r * 11.2;
+                                    return (
+                                        <circle
+                                            key={`${r}-${c}`}
+                                            cx={cx}
+                                            cy={cy}
+                                            r="3.9"
+                                            fill={on ? "#ff2e2e" : "#2b0d0d"}
+                                            style={on ? { filter: "drop-shadow(0 0 4px #ef4444)" } : undefined}
+                                        />
+                                    );
+                                })
+                            )}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
             {/* BRUSHLESS DRONE MOTOR (2205 2300KV BLDC) */}
             {type === "motor-bldc" && (() => {
                 const isSpinning = Boolean(isSimulating && (simState?.isSpinning || simState?.isPowered || (component?.rpm && component.rpm > 0)));
@@ -2053,26 +2727,44 @@ function SmallComponent({
                             )}
 
                             <g ref={rotorRef} style={{ willChange: "transform" }}>
-                                {/* Blade 1 — Left */}
-                                <path
-                                    d="M 48 44 C 32 37, 2 30, -20 36 C -20 41, -14 47, -2 49 C 16 51, 34 48, 48 44 Z"
-                                    fill={`url(#bldc-prop-${id})`} stroke="#38bdf8" strokeWidth="0.7" opacity="0.95"
-                                />
-                                {/* Blade 2 — Right */}
-                                <path
-                                    d="M 48 44 C 64 51, 94 58, 116 52 C 116 47, 110 41, 98 39 C 80 37, 62 40, 48 44 Z"
-                                    fill={`url(#bldc-prop2-${id})`} stroke="#38bdf8" strokeWidth="0.7" opacity="0.95"
-                                />
-                                {/* Blade 3 — Up */}
-                                <path
-                                    d="M 48 44 C 41 28, 34 -2, 40 -24 C 45 -24, 51 -18, 53 -6 C 55 12, 52 30, 48 44 Z"
-                                    fill={`url(#bldc-prop-${id})`} stroke="#38bdf8" strokeWidth="0.7" opacity="0.95"
-                                />
-                                {/* Blade 4 — Down */}
-                                <path
-                                    d="M 48 44 C 55 60, 62 90, 56 112 C 51 112, 45 106, 43 94 C 41 76, 44 58, 48 44 Z"
-                                    fill={`url(#bldc-prop2-${id})`} stroke="#38bdf8" strokeWidth="0.7" opacity="0.95"
-                                />
+                                {(component?.rotorType === "helicopter") ? (
+                                    <>
+                                        {/* Long Twin Swept Helicopter Rotor Wings with Yellow Tips */}
+                                        <path d="M 48 44 L -38 38 C -42 38, -42 50, -38 50 L 48 44 Z" fill={`url(#bldc-prop-${id})`} stroke="#38bdf8" strokeWidth="0.8" />
+                                        <rect x="-40" y="39" width="9" height="10" rx="1.5" fill="#facc15" />
+                                        <path d="M 48 44 L 134 50 C 138 50, 138 38, 134 38 L 48 44 Z" fill={`url(#bldc-prop2-${id})`} stroke="#38bdf8" strokeWidth="0.8" />
+                                        <rect x="127" y="39" width="9" height="10" rx="1.5" fill="#facc15" />
+                                    </>
+                                ) : (component?.rotorType === "normal") ? (
+                                    <>
+                                        {/* Classic 2-Blade Normal Fan / Prop */}
+                                        <path d="M 48 44 C 30 35, 2 30, -14 37 C -14 44, -6 49, 10 49 C 26 49, 38 47, 48 44 Z" fill={`url(#bldc-prop-${id})`} stroke="#38bdf8" strokeWidth="0.7" />
+                                        <path d="M 48 44 C 66 53, 94 58, 110 51 C 110 44, 102 39, 86 39 C 70 39, 58 41, 48 44 Z" fill={`url(#bldc-prop2-${id})`} stroke="#38bdf8" strokeWidth="0.7" />
+                                    </>
+                                ) : (
+                                    <>
+                                        {/* Blade 1 — Left */}
+                                        <path
+                                            d="M 48 44 C 32 37, 2 30, -20 36 C -20 41, -14 47, -2 49 C 16 51, 34 48, 48 44 Z"
+                                            fill={`url(#bldc-prop-${id})`} stroke="#38bdf8" strokeWidth="0.7" opacity="0.95"
+                                        />
+                                        {/* Blade 2 — Right */}
+                                        <path
+                                            d="M 48 44 C 64 51, 94 58, 116 52 C 116 47, 110 41, 98 39 C 80 37, 62 40, 48 44 Z"
+                                            fill={`url(#bldc-prop2-${id})`} stroke="#38bdf8" strokeWidth="0.7" opacity="0.95"
+                                        />
+                                        {/* Blade 3 — Up */}
+                                        <path
+                                            d="M 48 44 C 41 28, 34 -2, 40 -24 C 45 -24, 51 -18, 53 -6 C 55 12, 52 30, 48 44 Z"
+                                            fill={`url(#bldc-prop-${id})`} stroke="#38bdf8" strokeWidth="0.7" opacity="0.95"
+                                        />
+                                        {/* Blade 4 — Down */}
+                                        <path
+                                            d="M 48 44 C 55 60, 62 90, 56 112 C 51 112, 45 106, 43 94 C 41 76, 44 58, 48 44 Z"
+                                            fill={`url(#bldc-prop2-${id})`} stroke="#38bdf8" strokeWidth="0.7" opacity="0.95"
+                                        />
+                                    </>
+                                )}
                                 {/* CNC Prop adapter hub */}
                                 <circle cx="48" cy="44" r="8.5" fill={`url(#bldc-hub-${id})`} stroke="#334155" strokeWidth="1.3" />
                                 {/* Centre lock nut */}
@@ -2096,6 +2788,8 @@ function SmallComponent({
                                     onMouseLeave={() => setHoveredTerminal(null)}
                                     onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
                                     onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
                                 />
                                 {hoveredTerminal === p.id && (
                                     <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
@@ -2107,6 +2801,10 @@ function SmallComponent({
                     </div>
                 );
             })()}
+
+
+
+
 
             {/* 30A BLDC ESC (DRONE SPEED CONTROLLER) */}
             {type === "esc-30a" && (() => {
@@ -2158,6 +2856,8 @@ function SmallComponent({
                                     onMouseLeave={() => setHoveredTerminal(null)}
                                     onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
                                     onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
                                 />
                                 {hoveredTerminal === p.id && (
                                     <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, -100%) translateY(-6px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
@@ -2169,6 +2869,10 @@ function SmallComponent({
                     </div>
                 );
             })()}
+
+
+
+
 
             {/* NEMA 17 STEPPER MOTOR */}
             {type === "motor-stepper" && (() => {
@@ -2224,6 +2928,8 @@ function SmallComponent({
                                     onMouseLeave={() => setHoveredTerminal(null)}
                                     onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
                                     onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
                                 />
                                 {hoveredTerminal === p.id && (
                                     <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
@@ -2235,6 +2941,10 @@ function SmallComponent({
                     </div>
                 );
             })()}
+
+
+
+
 
             {/* A4988 STEPPER MOTOR DRIVER */}
             {type === "driver-a4988" && (() => {
@@ -2288,6 +2998,8 @@ function SmallComponent({
                                     onMouseLeave={() => setHoveredTerminal(null)}
                                     onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
                                     onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
                                 />
                                 {hoveredTerminal === p.id && (
                                     <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, -100%) translateY(-6px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
@@ -2299,6 +3011,10 @@ function SmallComponent({
                     </div>
                 );
             })()}
+
+
+
+
 
             {/* 3S 11.1V LIPO BATTERY PACK */}
             {type === "battery-lipo" && (() => {
@@ -2357,6 +3073,8 @@ function SmallComponent({
                                     onMouseLeave={() => setHoveredTerminal(null)}
                                     onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
                                     onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
                                 />
                                 {hoveredTerminal === p.id && (
                                     <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, -100%) translateY(-6px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
@@ -2368,6 +3086,10 @@ function SmallComponent({
                     </div>
                 );
             })()}
+
+
+
+
 
             {/* MPU-6050 6-AXIS GYRO + ACCELEROMETER */}
             {type === "sensor-mpu6050" && (() => {
@@ -2437,6 +3159,8 @@ function SmallComponent({
                                     onMouseLeave={() => setHoveredTerminal(null)}
                                     onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
                                     onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
                                 />
                                 {hoveredTerminal === p.id && (
                                     <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, -100%) translateY(-6px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
@@ -2448,6 +3172,10 @@ function SmallComponent({
                     </div>
                 );
             })()}
+
+
+
+
 
             {/* SPST TOGGLE SWITCH */}
             {type === "switch-spst" && (() => {
@@ -2922,7 +3650,8 @@ function SmallComponent({
                 const actualVoltage = isSpinning ? (motorSim.voltage || 0) : 0;
                 const actualCurrent = isSpinning ? (motorSim.currentMa || 0) : 0;
                 const actualDir = motorSim.direction || direction || "cw";
-                const isAxleOnly = accessory === "axle";
+                const activeMount = component?.attachment || accessory || "propeller";
+                const isAxleOnly = activeMount === "axle";
 
                 // Dynamic spin rotation speed for 2D animation
                 const spinDuration = isSpinning && actualRpm > 0 
@@ -3018,15 +3747,17 @@ function SmallComponent({
                         {/* 3D WEBGL MOTOR (POWERED BY THREE.JS) */}
                         {isMotor3D ? (
                             <div className="motor-3d-webgl-wrapper" style={{ position: "absolute", left: -56, top: -145, width: 160, height: 160, pointerEvents: "auto", cursor: "move" }}>
-                                <ThreeMotorView 
-                                    type="motor-dc"
-                                    rot3D={currentRot}
-                                    pitch3D={currentPitch}
-                                    isSpinning={isSpinning}
-                                    rpm={actualRpm}
-                                    accessory={accessory}
-                                    direction={actualDir}
-                                />
+                                <Suspense fallback={null}>
+                                    <ThreeMotorView 
+                                        type="motor-dc"
+                                        rot3D={currentRot}
+                                        pitch3D={currentPitch}
+                                        isSpinning={isSpinning}
+                                        rpm={actualRpm}
+                                        accessory={accessory}
+                                        direction={actualDir}
+                                    />
+                                </Suspense>
                             </div>
                         ) : (
                             /* 2D HIGH-FIDELITY MABUCHI 130 MOTOR (MATCHING IMAGE 1 WITH ZERO-OFFSET PROPELLER) */
@@ -3103,22 +3834,39 @@ function SmallComponent({
                                     <circle cx="24" cy="-65" r="3.6" fill="#f8fafc" stroke="#334155" strokeWidth="1" />
                                     <circle cx="23" cy="-66" r="1.2" fill="#ffffff" />
 
-                                    {/* 3-Blade Aerofoil Propeller Fan: 100% Centered directly at axle (24, -65) */}
+                                    {/* 3-Blade Aerofoil Propeller Fan or RC Wheel: Centered directly at axle (24, -65) */}
                                     {!isAxleOnly && (
                                         <g transform="translate(24, -65)">
                                             <g ref={rotorRef}>
-                                                <path d="M 0 0 C -6 -16, -11 -32, 0 -42 C 11 -32, 6 -16, 0 0" fill={`url(#prop-blade-grad-${id})`} stroke="#0284c7" strokeWidth="1.2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.4))" />
-                                                <path d="M 0 0 C -6 -16, -11 -32, 0 -42 C 11 -32, 6 -16, 0 0" fill={`url(#prop-blade-grad-${id})`} stroke="#0284c7" strokeWidth="1.2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.4))" transform="rotate(120)" />
-                                                <path d="M 0 0 C -6 -16, -11 -32, 0 -42 C 11 -32, 6 -16, 0 0" fill={`url(#prop-blade-grad-${id})`} stroke="#0284c7" strokeWidth="1.2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.4))" transform="rotate(240)" />
-
-                                                <circle cx="0" cy="0" r="7.5" fill="radial-gradient(circle, #ffffff 0%, #cbd5e1 50%, #0284c7 100%)" stroke="#0369a1" strokeWidth="1.5" />
-                                                <circle cx="0" cy="0" r="3.2" fill="#f8fafc" stroke="#94a3b8" strokeWidth="0.8" />
+                                                {activeMount === "wheel" ? (
+                                                    <>
+                                                        {/* Large 65mm RC Rubber Tire (116px diameter - much larger than motor) */}
+                                                        <circle cx="0" cy="0" r="58" fill="#18181b" stroke="#09090b" strokeWidth="3" />
+                                                        <circle cx="0" cy="0" r="56" fill="none" stroke="#27272a" strokeWidth="4" strokeDasharray="8 4" />
+                                                        <circle cx="0" cy="0" r="44" fill="#27272a" stroke="#475569" strokeWidth="1.5" />
+                                                        <circle cx="0" cy="0" r="36" fill="#eab308" stroke="#ca8a04" strokeWidth="1.6" />
+                                                        <circle cx="0" cy="0" r="31" fill="#facc15" stroke="#a16207" strokeWidth="0.8" />
+                                                        {[0, 72, 144, 216, 288].map(deg => (
+                                                            <rect key={deg} x="-3.5" y="-33" width="7" height="33" rx="2.5" fill="#0f172a" transform={`rotate(${deg})`} />
+                                                        ))}
+                                                        <circle cx="0" cy="0" r="11" fill="#cbd5e1" stroke="#475569" strokeWidth="1.4" />
+                                                        <circle cx="0" cy="0" r="4.5" fill="#334155" />
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <path d="M 0 0 C -6 -16, -11 -32, 0 -42 C 11 -32, 6 -16, 0 0" fill={`url(#prop-blade-grad-${id})`} stroke="#0284c7" strokeWidth="1.2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.4))" />
+                                                        <path d="M 0 0 C -6 -16, -11 -32, 0 -42 C 11 -32, 6 -16, 0 0" fill={`url(#prop-blade-grad-${id})`} stroke="#0284c7" strokeWidth="1.2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.4))" transform="rotate(120)" />
+                                                        <path d="M 0 0 C -6 -16, -11 -32, 0 -42 C 11 -32, 6 -16, 0 0" fill={`url(#prop-blade-grad-${id})`} stroke="#0284c7" strokeWidth="1.2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.4))" transform="rotate(240)" />
+                                                        <circle cx="0" cy="0" r="7.5" fill="radial-gradient(circle, #ffffff 0%, #cbd5e1 50%, #0284c7 100%)" stroke="#0369a1" strokeWidth="1.5" />
+                                                        <circle cx="0" cy="0" r="3.2" fill="#f8fafc" stroke="#94a3b8" strokeWidth="0.8" />
+                                                    </>
+                                                )}
                                             </g>
                                         </g>
                                     )}
 
                                     <text x="24" y="-28" fill="rgba(255,255,255,0.7)" fontSize="4.5" fontWeight="bold" textAnchor="middle">
-                                        {isAxleOnly ? "BARE STEEL AXLE" : "3-BLADE PROPELLER"}
+                                        {isAxleOnly ? "BARE STEEL AXLE" : activeMount === "wheel" ? "RC RUBBER WHEEL" : "3-BLADE PROPELLER"}
                                     </text>
                                 </svg>
                             </div>
@@ -3295,15 +4043,17 @@ function SmallComponent({
                         {/* 3D WEBGL YELLOW BO GEARBOX MOTOR (POWERED BY THREE.JS) */}
                         {isMotor3D ? (
                             <div className="geared-motor-3d-webgl-wrapper" style={{ position: "absolute", left: -56, top: -150, width: 160, height: 160, pointerEvents: "auto", cursor: "move" }}>
-                                <ThreeMotorView 
-                                    type="motor-geared"
-                                    rot3D={currentRot}
-                                    pitch3D={currentPitch}
-                                    isSpinning={isSpinning}
-                                    rpm={actualRpm}
-                                    direction={actualDir}
-                                    gearRatio={currentRatio}
-                                />
+                                <Suspense fallback={null}>
+                                    <ThreeMotorView 
+                                        type="motor-geared"
+                                        rot3D={currentRot}
+                                        pitch3D={currentPitch}
+                                        isSpinning={isSpinning}
+                                        rpm={actualRpm}
+                                        direction={actualDir}
+                                        gearRatio={currentRatio}
+                                    />
+                                </Suspense>
                             </div>
                         ) : (
                             /* 2D HIGH-FIDELITY TT BO GEARED MOTOR (MATCHING USER PHOTO EXACT PROPORTIONS) */
@@ -3456,6 +4206,29 @@ function SmallComponent({
                                             <circle cx="0" cy="0" r="5.5" fill={`url(#nylon-dshaft-grad-${id})`} stroke="#94a3b8" strokeWidth="0.8" />
                                             <path d="M -2.5 -4.8 L 2.5 -4.8 L 4.8 -1.8 L 4.8 1.8 L 2.5 4.8 L -2.5 4.8 L -4.8 1.8 L -4.8 -1.8 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="0.5" />
                                             <circle cx="0" cy="0" r="1.5" fill="#64748b" />
+                                            {component?.attachment === "wheel" && (
+                                                <g>
+                                                    {/* Large 65mm TT Robot Wheel (124px diameter - much larger than BO motor) */}
+                                                    <circle cx="0" cy="0" r="62" fill="#18181b" stroke="#09090b" strokeWidth="3" opacity="0.96" />
+                                                    <circle cx="0" cy="0" r="60" fill="none" stroke="#27272a" strokeWidth="4.5" strokeDasharray="9 4.5" />
+                                                    <circle cx="0" cy="0" r="47" fill="#27272a" stroke="#475569" strokeWidth="1.5" />
+                                                    <circle cx="0" cy="0" r="38" fill="#eab308" stroke="#ca8a04" strokeWidth="1.6" />
+                                                    <circle cx="0" cy="0" r="33" fill="#facc15" stroke="#a16207" strokeWidth="0.8" />
+                                                    {[0, 72, 144, 216, 288].map(deg => (
+                                                        <rect key={deg} x="-3.8" y="-35" width="7.6" height="35" rx="2.5" fill="#0f172a" transform={`rotate(${deg})`} />
+                                                    ))}
+                                                    <circle cx="0" cy="0" r="10" fill="#f8fafc" stroke="#64748b" strokeWidth="1.2" />
+                                                    <circle cx="0" cy="0" r="4" fill="#334155" />
+                                                </g>
+                                            )}
+                                            {component?.attachment === "propeller" && (
+                                                <g>
+                                                    {[0, 120, 240].map(deg => (
+                                                        <path key={deg} d="M 0 0 C -5 -14, -9 -28, 0 -36 C 9 -28, 5 -14, 0 0" fill="#0284c7" stroke="#38bdf8" strokeWidth="1" opacity="0.9" transform={`rotate(${deg})`} />
+                                                    ))}
+                                                    <circle cx="0" cy="0" r="5" fill="#f8fafc" stroke="#0284c7" strokeWidth="1" />
+                                                </g>
+                                            )}
                                         </g>
                                     </g>
 
@@ -3627,6 +4400,10 @@ function SmallComponent({
                     </div>
                 );
             })()}
+
+
+
+
 
             {/* TINKERCAD DIP-14 LOGIC GATES (74HC08 AND, 74HC00 NAND, 74HC32 OR, 74HC04 NOT, 74HC02 NOR, 74HC86 XOR, 74HC132) */}
             {type?.startsWith("ic-") && (() => {
@@ -3982,6 +4759,10 @@ function SmallComponent({
                 );
             })()}
 
+
+
+
+
             {/* HC-SR04 ULTRASONIC DISTANCE SENSOR (HUGE REALISTIC FULL-SCALE SVG): Pins VCC (0, 0), Trig (16, 0), Echo (32, 0), GND (48, 0) */}
             {type === "sensor-ultrasonic" && (() => {
                 const coneRangeCm = component?.rangeCm ?? component?.maxRangeCm ?? rangeCm ?? maxRangeCm ?? (component?.distanceCm && component.distanceCm >= 10 ? component.distanceCm : 200);
@@ -4328,6 +5109,10 @@ function SmallComponent({
                 );
             })()}
 
+
+
+
+
             {/* PIR MOTION SENSOR (HUGE REALISTIC FULL-SCALE SVG): Pins VCC (0, 0), OUT (16, 0), GND (32, 0) */}
             {type === "sensor-pir" && (() => {
                 const isPowered = Boolean(isSimulating && simState?.isPowered);
@@ -4653,6 +5438,10 @@ function SmallComponent({
                 );
             })()}
 
+
+
+
+
             {/* PRECISION TEMPERATURE SENSOR (TMP36 TO-92): Pins at (0, 0) VCC, (16, 0) VOUT, (32, 0) GND */}
             {(type === "sensor-temp" || type === "sensor-temperature" || type === "sensor-tmp36") && (() => {
                 const isPowered = Boolean(isSimulating && simState?.isPowered);
@@ -4922,30 +5711,30 @@ function SmallComponent({
                 const isRevB = isSimulating && simState?.directionB === "rev";
 
                 const terminals = [
-                    { id: "out1", label: "OUT1 (Motor A +)", x: 68, y: 8 },
-                    { id: "out2", label: "OUT2 (Motor A -)", x: 96, y: 8 },
-                    { id: "out3", label: "OUT3 (Motor B +)", x: 68, y: 152 },
-                    { id: "out4", label: "OUT4 (Motor B -)", x: 96, y: 152 },
-                    { id: "12v", label: "12V / VCC (+5V~35V Motor Power)", x: 8, y: 50 },
-                    { id: "gnd", label: "GND (Common Ground 0V)", x: 8, y: 78 },
-                    { id: "5v", label: "5V (Logic Supply In / Regulated +5V Out)", x: 8, y: 106 },
-                    { id: "ena", label: "ENA (Motor A Speed PWM / Enable)", x: 14, y: 150 },
-                    { id: "in1", label: "IN1 (Motor A Direction 1)", x: 24, y: 150 },
-                    { id: "in2", label: "IN2 (Motor A Direction 2)", x: 34, y: 150 },
-                    { id: "in3", label: "IN3 (Motor B Direction 1)", x: 44, y: 150 },
-                    { id: "in4", label: "IN4 (Motor B Direction 2)", x: 54, y: 150 },
-                    { id: "enb", label: "ENB (Motor B Speed PWM / Enable)", x: 64, y: 150 }
+                    { id: "out1", label: "OUT1 (Motor A +)", x: 136, y: 10 },
+                    { id: "out2", label: "OUT2 (Motor A -)", x: 166, y: 10 },
+                    { id: "out3", label: "OUT3 (Motor B +)", x: 136, y: 160 },
+                    { id: "out4", label: "OUT4 (Motor B -)", x: 166, y: 160 },
+                    { id: "12v", label: "12V / VCC (+5V~35V Motor Power)", x: 10, y: 50 },
+                    { id: "gnd", label: "GND (Common Ground 0V)", x: 10, y: 82 },
+                    { id: "5v", label: "5V (Logic Supply In / Regulated +5V Out)", x: 10, y: 114 },
+                    { id: "ena", label: "ENA (Motor A Speed PWM / Enable)", x: 16, y: 158 },
+                    { id: "in1", label: "IN1 (Motor A Direction 1)", x: 30, y: 158 },
+                    { id: "in2", label: "IN2 (Motor A Direction 2)", x: 44, y: 158 },
+                    { id: "in3", label: "IN3 (Motor B Direction 1)", x: 58, y: 158 },
+                    { id: "in4", label: "IN4 (Motor B Direction 2)", x: 72, y: 158 },
+                    { id: "enb", label: "ENB (Motor B Speed PWM / Enable)", x: 86, y: 158 }
                 ];
 
                 return (
                     <div
                         className={`l298n-module-container ${isPowered ? "is-powered" : ""}`}
-                        style={{ position: "relative", width: 160, height: 160, userSelect: "none" }}
+                        style={{ position: "relative", width: 210, height: 170, userSelect: "none" }}
                     >
                         <svg
-                            viewBox="-10 -10 180 180"
-                            width="180"
-                            height="180"
+                            viewBox="-10 -10 230 190"
+                            width="230"
+                            height="190"
                             style={{ position: "absolute", left: -10, top: -10, pointerEvents: "auto", cursor: "move" }}
                         >
                             <defs>
@@ -4987,113 +5776,97 @@ function SmallComponent({
                                 </filter>
                             </defs>
 
-                            {/* Drop shadow & Red PCB Board */}
-                            <rect x="0" y="0" width="160" height="160" rx="7" fill="url(#l298n-pcb-grad)" stroke="#7f1d1d" strokeWidth="1.5" filter="url(#l298n-shadow)" />
+                            {/* Drop shadow & Red PCB Board (210x170) */}
+                            <rect x="0" y="0" width="210" height="170" rx="7" fill="url(#l298n-pcb-grad)" stroke="#7f1d1d" strokeWidth="1.5" filter="url(#l298n-shadow)" />
 
                             {/* 4 Silver Annular Corner Mounting Holes */}
                             <g>
                                 <circle cx="12" cy="12" r="5.5" fill="#7f1d1d" stroke="#e2e8f0" strokeWidth="1.2" />
                                 <circle cx="12" cy="12" r="3.2" fill="#09090b" />
-                                <circle cx="148" cy="12" r="5.5" fill="#7f1d1d" stroke="#e2e8f0" strokeWidth="1.2" />
-                                <circle cx="148" cy="12" r="3.2" fill="#09090b" />
-                                <circle cx="12" cy="148" r="5.5" fill="#7f1d1d" stroke="#e2e8f0" strokeWidth="1.2" />
-                                <circle cx="12" cy="148" r="3.2" fill="#09090b" />
-                                <circle cx="148" cy="148" r="5.5" fill="#7f1d1d" stroke="#e2e8f0" strokeWidth="1.2" />
-                                <circle cx="148" cy="148" r="3.2" fill="#09090b" />
+                                <circle cx="198" cy="12" r="5.5" fill="#7f1d1d" stroke="#e2e8f0" strokeWidth="1.2" />
+                                <circle cx="198" cy="12" r="3.2" fill="#09090b" />
+                                <circle cx="12" cy="158" r="5.5" fill="#7f1d1d" stroke="#e2e8f0" strokeWidth="1.2" />
+                                <circle cx="12" cy="158" r="3.2" fill="#09090b" />
+                                <circle cx="198" cy="158" r="5.5" fill="#7f1d1d" stroke="#e2e8f0" strokeWidth="1.2" />
+                                <circle cx="198" cy="158" r="3.2" fill="#09090b" />
                             </g>
 
                             {/* Silkscreen Board Trace Borders & Model Info */}
-                            <rect x="5" y="5" width="150" height="150" rx="5" fill="none" stroke="#fca5a5" strokeWidth="0.75" strokeDasharray="3 3" opacity="0.65" />
-                            <text x="32" y="138" fill="#fecaca" fontSize="6.5" fontFamily="monospace" fontWeight="bold" letterSpacing="0.5">HW-095</text>
-                            <text x="82" y="80" fill="#ffffff" fontSize="6" fontFamily="monospace" fontWeight="bold" textAnchor="middle" opacity="0.85">L298N</text>
+                            <rect x="5" y="5" width="200" height="160" rx="5" fill="none" stroke="#fca5a5" strokeWidth="0.75" strokeDasharray="3 3" opacity="0.65" />
+                            <text x="26" y="22" fill="#fecaca" fontSize="6.5" fontFamily="monospace" fontWeight="bold" letterSpacing="0.5">HW-095 L298N</text>
+                            <text x="108" y="88" fill="#ffffff" fontSize="6.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle" opacity="0.9">DUAL H-BRIDGE</text>
 
                             {/* Top Blue Screw Terminal (Motor A: OUT1, OUT2) */}
                             <g>
-                                <rect x="54" y="-3" width="56" height="20" rx="2.5" fill="url(#l298n-screw-terminal)" stroke="#172554" strokeWidth="1" />
-                                <rect x="56" y="2" width="24" height="13" rx="1.5" fill="#1e3a8a" />
-                                <rect x="84" y="2" width="24" height="13" rx="1.5" fill="#1e3a8a" />
-                                {/* Screw OUT1 */}
-                                <circle cx="68" cy="8" r="4.8" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
-                                <line x1="64.5" y1="8" x2="71.5" y2="8" stroke="#1e293b" strokeWidth="1.5" />
-                                {/* Screw OUT2 */}
-                                <circle cx="96" cy="8" r="4.8" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
-                                <line x1="92.5" y1="8" x2="99.5" y2="8" stroke="#1e293b" strokeWidth="1.5" />
-                                {/* Silkscreen labels */}
-                                <text x="68" y="27" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">OUT1</text>
-                                <text x="96" y="27" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">OUT2</text>
+                                <rect x="121" y="-2" width="60" height="22" rx="2.5" fill="url(#l298n-screw-terminal)" stroke="#172554" strokeWidth="1" />
+                                <rect x="124" y="3" width="24" height="14" rx="1.5" fill="#1e3a8a" />
+                                <rect x="154" y="3" width="24" height="14" rx="1.5" fill="#1e3a8a" />
+                                <circle cx="136" cy="10" r="4.8" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="132.5" y1="10" x2="139.5" y2="10" stroke="#1e293b" strokeWidth="1.5" />
+                                <circle cx="166" cy="10" r="4.8" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="162.5" y1="10" x2="169.5" y2="10" stroke="#1e293b" strokeWidth="1.5" />
+                                <text x="136" y="29" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">OUT1</text>
+                                <text x="166" y="29" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">OUT2</text>
                             </g>
 
                             {/* Bottom Blue Screw Terminal (Motor B: OUT3, OUT4) */}
                             <g>
-                                <rect x="54" y="143" width="56" height="20" rx="2.5" fill="url(#l298n-screw-terminal)" stroke="#172554" strokeWidth="1" />
-                                <rect x="56" y="145" width="24" height="13" rx="1.5" fill="#1e3a8a" />
-                                <rect x="84" y="145" width="24" height="13" rx="1.5" fill="#1e3a8a" />
-                                {/* Screw OUT3 */}
-                                <circle cx="68" cy="152" r="4.8" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
-                                <line x1="64.5" y1="152" x2="71.5" y2="152" stroke="#1e293b" strokeWidth="1.5" />
-                                {/* Screw OUT4 */}
-                                <circle cx="96" cy="152" r="4.8" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
-                                <line x1="92.5" y1="152" x2="99.5" y2="152" stroke="#1e293b" strokeWidth="1.5" />
-                                {/* Silkscreen labels */}
-                                <text x="68" y="137" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">OUT3</text>
-                                <text x="96" y="137" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">OUT4</text>
+                                <rect x="121" y="150" width="60" height="22" rx="2.5" fill="url(#l298n-screw-terminal)" stroke="#172554" strokeWidth="1" />
+                                <rect x="124" y="153" width="24" height="14" rx="1.5" fill="#1e3a8a" />
+                                <rect x="154" y="153" width="24" height="14" rx="1.5" fill="#1e3a8a" />
+                                <circle cx="136" cy="160" r="4.8" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="132.5" y1="160" x2="139.5" y2="160" stroke="#1e293b" strokeWidth="1.5" />
+                                <circle cx="166" cy="160" r="4.8" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="162.5" y1="160" x2="169.5" y2="160" stroke="#1e293b" strokeWidth="1.5" />
+                                <text x="136" y="145" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">OUT3</text>
+                                <text x="166" y="145" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">OUT4</text>
                             </g>
 
                             {/* Left 3-Way Blue Screw Terminal (12V, GND, 5V) */}
                             <g>
-                                <rect x="-3" y="36" width="20" height="86" rx="2.5" fill="url(#l298n-screw-terminal-h)" stroke="#172554" strokeWidth="1" />
-                                <rect x="2" y="38" width="13" height="24" rx="1.5" fill="#1e3a8a" />
-                                <rect x="2" y="66" width="13" height="24" rx="1.5" fill="#1e3a8a" />
-                                <rect x="2" y="94" width="13" height="24" rx="1.5" fill="#1e3a8a" />
-                                {/* Screws at 12V, GND, 5V */}
-                                <circle cx="8" cy="50" r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
-                                <line x1="4.5" y1="50" x2="11.5" y2="50" stroke="#1e293b" strokeWidth="1.5" />
-                                <circle cx="8" cy="78" r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
-                                <line x1="4.5" y1="78" x2="11.5" y2="78" stroke="#1e293b" strokeWidth="1.5" />
-                                <circle cx="8" cy="106" r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
-                                <line x1="4.5" y1="106" x2="11.5" y2="106" stroke="#1e293b" strokeWidth="1.5" />
-                                {/* Silkscreen labels */}
-                                <text x="22" y="52" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">12V</text>
-                                <text x="22" y="80" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">GND</text>
-                                <text x="22" y="108" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">5V</text>
+                                <rect x="-2" y="34" width="22" height="96" rx="2.5" fill="url(#l298n-screw-terminal-h)" stroke="#172554" strokeWidth="1" />
+                                <rect x="3" y="37" width="14" height="26" rx="1.5" fill="#1e3a8a" />
+                                <rect x="3" y="69" width="14" height="26" rx="1.5" fill="#1e3a8a" />
+                                <rect x="3" y="101" width="14" height="26" rx="1.5" fill="#1e3a8a" />
+                                <circle cx="10" cy="50" r="4.6" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="6.5" y1="50" x2="13.5" y2="50" stroke="#1e293b" strokeWidth="1.5" />
+                                <circle cx="10" cy="82" r="4.6" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="6.5" y1="82" x2="13.5" y2="82" stroke="#1e293b" strokeWidth="1.5" />
+                                <circle cx="10" cy="114" r="4.6" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="6.5" y1="114" x2="13.5" y2="114" stroke="#1e293b" strokeWidth="1.5" />
+                                <text x="24" y="52" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">12V</text>
+                                <text x="24" y="84" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">GND</text>
+                                <text x="24" y="116" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">5V</text>
                             </g>
 
-                            {/* 5V Enable Jumper right beside 3-pin terminal */}
+                            {/* 5V Enable Jumper */}
                             <g>
-                                <rect x="24" y="68" width="7" height="14" rx="1.5" fill="#09090b" stroke="#27272a" strokeWidth="0.8" />
-                                <circle cx="27.5" cy="72" r="1.2" fill="#fbbf24" />
-                                <circle cx="27.5" cy="78" r="1.2" fill="#fbbf24" />
-                                {/* Black Jumper Cap */}
-                                <rect x="23.5" y="67" width="8" height="16" rx="1.5" fill="#18181b" stroke="#3f3f46" strokeWidth="0.8" />
-                                <line x1="25" y1="71" x2="30" y2="71" stroke="#71717a" strokeWidth="0.8" />
-                                <line x1="25" y1="75" x2="30" y2="75" stroke="#71717a" strokeWidth="0.8" />
-                                <line x1="25" y1="79" x2="30" y2="79" stroke="#71717a" strokeWidth="0.8" />
-                                <text x="27.5" y="90" fill="#fecaca" fontSize="3.5" fontFamily="monospace" textAnchor="middle">5V-EN</text>
+                                <rect x="44" y="72" width="8" height="16" rx="1.5" fill="#18181b" stroke="#3f3f46" strokeWidth="0.8" />
+                                <circle cx="48" cy="76" r="1.2" fill="#fbbf24" />
+                                <circle cx="48" cy="84" r="1.2" fill="#fbbf24" />
+                                <text x="48" y="96" fill="#fecaca" fontSize="4" fontFamily="monospace" textAnchor="middle">5V-EN</text>
                             </g>
 
-                            {/* Right Side: Massive Black Heatsink with 6 vertical cooling fins facing right */}
+                            {/* Right Side: Massive Black Heatsink with 6 cooling fins */}
                             <g>
-                                <rect x="108" y="26" width="46" height="106" rx="3" fill="url(#l298n-heatsink-grad)" stroke="#09090b" strokeWidth="1.2" />
-                                {/* 6 cooling fins facing right */}
+                                <rect x="148" y="34" width="50" height="102" rx="3" fill="url(#l298n-heatsink-grad)" stroke="#09090b" strokeWidth="1.2" />
                                 {[...Array(6)].map((_, i) => (
                                     <g key={i}>
-                                        <rect x="110" y={29 + i * 17} width="42" height="12" rx="1.5" fill="#27272a" stroke="#18181b" strokeWidth="0.8" />
-                                        <line x1="152" y1={35 + i * 17} x2="114" y2={35 + i * 17} stroke="#3f3f46" strokeWidth="2.2" strokeLinecap="round" />
+                                        <rect x="150" y={37 + i * 16} width="46" height="11" rx="1.5" fill="#27272a" stroke="#18181b" strokeWidth="0.8" />
+                                        <line x1="196" y1={42.5 + i * 16} x2="154" y2={42.5 + i * 16} stroke="#3f3f46" strokeWidth="2.2" strokeLinecap="round" />
                                     </g>
                                 ))}
-                                {/* L298N Multiwatt-15 IC clamped to heatsink */}
-                                <rect x="114" y="56" width="16" height="46" rx="2" fill="#3f3f46" stroke="#27272a" strokeWidth="1" />
-                                <circle cx="122" cy="79" r="4.5" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.9" />
-                                <line x1="119" y1="79" x2="125" y2="79" stroke="#334155" strokeWidth="1.4" />
-                                <line x1="122" y1="76" x2="122" y2="82" stroke="#334155" strokeWidth="1.4" />
-                                {/* 15 Staggered Silver Leads bending from IC to PCB */}
+                                <rect x="154" y="62" width="16" height="46" rx="2" fill="#3f3f46" stroke="#27272a" strokeWidth="1" />
+                                <circle cx="162" cy="85" r="4.5" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.9" />
+                                <line x1="159" y1="85" x2="165" y2="85" stroke="#334155" strokeWidth="1.4" />
+                                <line x1="162" y1="82" x2="162" y2="88" stroke="#334155" strokeWidth="1.4" />
                                 {[...Array(15)].map((_, i) => (
                                     <line
                                         key={i}
-                                        x1="112"
-                                        y1={32 + i * 6.7}
-                                        x2={i % 2 === 0 ? "100" : "103"}
-                                        y2={32 + i * 6.7}
+                                        x1="152"
+                                        y1={38 + i * 6.5}
+                                        x2={i % 2 === 0 ? "140" : "143"}
+                                        y2={38 + i * 6.5}
                                         stroke="#e2e8f0"
                                         strokeWidth="1.5"
                                         strokeLinecap="round"
@@ -5101,80 +5874,74 @@ function SmallComponent({
                                 ))}
                             </g>
 
-                            {/* Center Dual 220uF 35V Electrolytic Filter Capacitors (Silver Disc with score lines) */}
+                            {/* Center Dual 220uF 35V Electrolytic Filter Capacitors */}
                             <g>
-                                {/* Top Capacitor */}
-                                <circle cx="58" cy="46" r="14" fill="#09090b" stroke="#71717a" strokeWidth="1.2" />
-                                <circle cx="58" cy="46" r="11" fill="url(#l298n-cap-disc)" />
-                                <line x1="51" y1="46" x2="65" y2="46" stroke="#475569" strokeWidth="1.2" />
-                                <line x1="58" y1="39" x2="58" y2="53" stroke="#475569" strokeWidth="1.2" />
-                                <text x="58" y="44" fill="#1e293b" fontSize="4.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">220</text>
-                                <text x="58" y="50" fill="#1e293b" fontSize="3.8" fontFamily="monospace" textAnchor="middle">35V VT</text>
+                                <circle cx="76" cy="48" r="14" fill="#09090b" stroke="#71717a" strokeWidth="1.2" />
+                                <circle cx="76" cy="48" r="11" fill="url(#l298n-cap-disc)" />
+                                <line x1="69" y1="48" x2="83" y2="48" stroke="#475569" strokeWidth="1.2" />
+                                <line x1="76" y1="41" x2="76" y2="55" stroke="#475569" strokeWidth="1.2" />
+                                <text x="76" y="46" fill="#1e293b" fontSize="4.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">220</text>
+                                <text x="76" y="52" fill="#1e293b" fontSize="3.8" fontFamily="monospace" textAnchor="middle">35V</text>
 
-                                {/* Bottom Capacitor */}
-                                <circle cx="58" cy="112" r="14" fill="#09090b" stroke="#71717a" strokeWidth="1.2" />
-                                <circle cx="58" cy="112" r="11" fill="url(#l298n-cap-disc)" />
-                                <line x1="51" y1="112" x2="65" y2="112" stroke="#475569" strokeWidth="1.2" />
-                                <line x1="58" y1="105" x2="58" y2="119" stroke="#475569" strokeWidth="1.2" />
-                                <text x="58" y="110" fill="#1e293b" fontSize="4.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">220</text>
-                                <text x="58" y="116" fill="#1e293b" fontSize="3.8" fontFamily="monospace" textAnchor="middle">35V VT</text>
+                                <circle cx="76" cy="114" r="14" fill="#09090b" stroke="#71717a" strokeWidth="1.2" />
+                                <circle cx="76" cy="114" r="11" fill="url(#l298n-cap-disc)" />
+                                <line x1="69" y1="114" x2="83" y2="114" stroke="#475569" strokeWidth="1.2" />
+                                <line x1="76" y1="107" x2="76" y2="121" stroke="#475569" strokeWidth="1.2" />
+                                <text x="76" y="112" fill="#1e293b" fontSize="4.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">220</text>
+                                <text x="76" y="118" fill="#1e293b" fontSize="3.8" fontFamily="monospace" textAnchor="middle">35V</text>
                             </g>
 
-                            {/* 78M05 SMD 5V Voltage Regulator with Heatsink Tab */}
+                            {/* 78M05 SMD 5V Voltage Regulator */}
                             <g>
-                                <rect x="76" y="70" width="18" height="20" rx="1.5" fill="#18181b" stroke="#27272a" strokeWidth="1" />
-                                <rect x="78" y="67" width="14" height="4.5" rx="0.8" fill="#94a3b8" />
-                                <text x="85" y="82" fill="#a1a1aa" fontSize="4" fontFamily="monospace" textAnchor="middle">78M05</text>
+                                <rect x="98" y="62" width="18" height="20" rx="1.5" fill="#18181b" stroke="#27272a" strokeWidth="1" />
+                                <rect x="100" y="59" width="14" height="4.5" rx="0.8" fill="#94a3b8" />
+                                <text x="107" y="74" fill="#a1a1aa" fontSize="4" fontFamily="monospace" textAnchor="middle">78M05</text>
                             </g>
 
-                            {/* 8x SMD Flyback Diodes (4 on top, 4 on bottom) */}
+                            {/* 8x SMD Flyback Diodes */}
                             <g>
                                 {[...Array(4)].map((_, i) => (
                                     <g key={`d-top-${i}`}>
-                                        <rect x={112 + i * 10} y="11" width="8" height="5" rx="1" fill="#18181b" stroke="#3f3f46" strokeWidth="0.6" />
-                                        <line x1={114 + i * 10} y1="11" x2={114 + i * 10} y2="16" stroke="#ffffff" strokeWidth="1.2" />
+                                        <rect x={100 + i * 10} y="34" width="8" height="5" rx="1" fill="#18181b" stroke="#3f3f46" strokeWidth="0.6" />
+                                        <line x1={102 + i * 10} y1="34" x2={102 + i * 10} y2="39" stroke="#ffffff" strokeWidth="1.2" />
                                     </g>
                                 ))}
                                 {[...Array(4)].map((_, i) => (
                                     <g key={`d-bot-${i}`}>
-                                        <rect x={112 + i * 10} y="142" width="8" height="5" rx="1" fill="#18181b" stroke="#3f3f46" strokeWidth="0.6" />
-                                        <line x1={114 + i * 10} y1="142" x2={114 + i * 10} y2="147" stroke="#ffffff" strokeWidth="1.2" />
+                                        <rect x={100 + i * 10} y="124" width="8" height="5" rx="1" fill="#18181b" stroke="#3f3f46" strokeWidth="0.6" />
+                                        <line x1={102 + i * 10} y1="124" x2={102 + i * 10} y2="129" stroke="#ffffff" strokeWidth="1.2" />
                                     </g>
                                 ))}
                             </g>
 
-                            {/* Power LED Indicator (Red) */}
+                            {/* Power LED Indicator */}
                             <g>
-                                <circle cx="92" cy="74" r="3.6" fill="#450a0a" stroke="#7f1d1d" strokeWidth="0.8" />
+                                <circle cx="126" cy="82" r="3.8" fill="#450a0a" stroke="#7f1d1d" strokeWidth="0.8" />
                                 <circle
-                                    cx="92"
-                                    cy="74"
-                                    r={isPowered ? 3.4 : 2.5}
+                                    cx="126"
+                                    cy="82"
+                                    r={isPowered ? 3.5 : 2.6}
                                     fill={isPowered ? "#ef4444" : "#991b1b"}
                                     filter={isPowered ? "url(#l298n-led-glow)" : "none"}
                                 />
-                                <text x="92" y="85" fill={isPowered ? "#fca5a5" : "#71717a"} fontSize="4" fontFamily="monospace" textAnchor="middle">PWR</text>
+                                <text x="126" y="93" fill={isPowered ? "#fca5a5" : "#71717a"} fontSize="4.2" fontFamily="monospace" textAnchor="middle">PWR</text>
                             </g>
 
-                            {/* Bottom-Left 6-Pin Male Header Strip (ENA, IN1, IN2, IN3, IN4, ENB) */}
+                            {/* Bottom-Left 6-Pin Male Header Strip (ENA, IN1, IN2, IN3, IN4, ENB - 14px spacing) */}
                             <g>
-                                <rect x="8" y="144" width="62" height="12" rx="1.5" fill="#09090b" stroke="#27272a" strokeWidth="0.8" />
-                                {[14, 24, 34, 44, 54, 64].map((hx, idx) => (
+                                <rect x="8" y="151" width="86" height="14" rx="2" fill="#09090b" stroke="#27272a" strokeWidth="0.8" />
+                                {[16, 30, 44, 58, 72, 86].map((hx, idx) => (
                                     <g key={idx}>
-                                        <rect x={hx - 2.5} y="148" width="5" height="5" fill="#fbbf24" stroke="#d97706" strokeWidth="0.6" />
-                                        <circle cx={hx} cy="150" r="1.4" fill="#78350f" />
+                                        <rect x={hx - 2.8} y="155" width="5.6" height="5.6" fill="#fbbf24" stroke="#d97706" strokeWidth="0.6" />
+                                        <circle cx={hx} cy="158" r="1.5" fill="#78350f" />
                                     </g>
                                 ))}
-                                {/* Jumper Caps on ENA (x=14) and ENB (x=64) */}
-                                <rect x="11.5" y="144" width="5" height="12" rx="1" fill="#18181b" stroke="#3f3f46" strokeWidth="0.7" />
-                                <rect x="61.5" y="144" width="5" height="12" rx="1" fill="#18181b" stroke="#3f3f46" strokeWidth="0.7" />
-                                {/* Header Silkscreen Labels */}
-                                <text x="14" y="140" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">ENA</text>
-                                <text x="24" y="140" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">IN1</text>
-                                <text x="34" y="140" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">IN2</text>
-                                <text x="44" y="140" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">IN3</text>
-                                <text x="54" y="140" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">IN4</text>
-                                <text x="64" y="140" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">ENB</text>
+                                <text x="16" y="147" fill="#ffffff" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">ENA</text>
+                                <text x="30" y="147" fill="#ffffff" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">IN1</text>
+                                <text x="44" y="147" fill="#ffffff" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">IN2</text>
+                                <text x="58" y="147" fill="#ffffff" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">IN3</text>
+                                <text x="72" y="147" fill="#ffffff" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">IN4</text>
+                                <text x="86" y="147" fill="#ffffff" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">ENB</text>
                             </g>
 
                             {/* Active Motion Badges */}
@@ -5231,6 +5998,8 @@ function SmallComponent({
                 );
             })()}
 
+
+
             {/* L293D Arduino Motor Driver Shield (V1 / DK Electronics) */}
             {type === "shield-l293d" && (() => {
                 const isPowered = isSimulating && Boolean(simState?.isPowered);
@@ -5240,41 +6009,41 @@ function SmallComponent({
                 const isM4 = isSimulating && Boolean(simState?.m4);
 
                 const terminals = [
-                    { id: "m3_pos", label: "M3+ (Motor 3 +)", x: 8, y: 48 },
-                    { id: "m3_neg", label: "M3- (Motor 3 -)", x: 8, y: 68 },
-                    { id: "gnd_m34", label: "GND (M3/M4 Ground)", x: 8, y: 88 },
-                    { id: "m4_neg", label: "M4- (Motor 4 -)", x: 8, y: 108 },
-                    { id: "m4_pos", label: "M4+ (Motor 4 +)", x: 8, y: 128 },
-                    { id: "m1_pos", label: "M1+ (Motor 1 +)", x: 212, y: 48 },
-                    { id: "m1_neg", label: "M1- (Motor 1 -)", x: 212, y: 68 },
-                    { id: "gnd_m12", label: "GND (M1/M2 Ground)", x: 212, y: 88 },
-                    { id: "m2_neg", label: "M2- (Motor 2 -)", x: 212, y: 108 },
-                    { id: "m2_pos", label: "M2+ (Motor 2 +)", x: 212, y: 128 },
-                    { id: "ext_pwr", label: "EXT_PWR (+4.5V~25V Motor Supply)", x: 36, y: 8 },
-                    { id: "ext_gnd", label: "GND (External Ground 0V)", x: 56, y: 8 },
-                    { id: "srv1_sig", label: "SERVO_1 Signal (Arduino D10)", x: 172, y: 8 },
-                    { id: "srv1_5v", label: "SERVO_1 +5V", x: 182, y: 8 },
-                    { id: "srv1_gnd", label: "SERVO_1 GND", x: 192, y: 8 },
-                    { id: "srv2_sig", label: "SERVO_2 Signal (Arduino D9)", x: 202, y: 8 },
-                    { id: "srv2_5v", label: "SERVO_2 +5V", x: 212, y: 8 },
-                    { id: "srv2_gnd", label: "SERVO_2 GND", x: 222, y: 8 },
-                    { id: "sh_5v", label: "5V (Logic Power In)", x: 48, y: 156 },
-                    { id: "sh_gnd", label: "GND (Logic Ground 0V)", x: 64, y: 156 },
-                    { id: "d3", label: "D3 (Motor 2 PWM Speed)", x: 96, y: 156 },
-                    { id: "d5", label: "D5 (Motor 4 PWM Speed)", x: 110, y: 156 },
-                    { id: "d6", label: "D6 (Motor 3 PWM Speed)", x: 124, y: 156 },
-                    { id: "d11", label: "D11 (Motor 1 PWM Speed)", x: 138, y: 156 }
+                    { id: "m3_pos", label: "M3+ (Motor 3 +)", x: 10, y: 48 },
+                    { id: "m3_neg", label: "M3- (Motor 3 -)", x: 10, y: 70 },
+                    { id: "gnd_m34", label: "GND (M3/M4 Ground)", x: 10, y: 92 },
+                    { id: "m4_neg", label: "M4- (Motor 4 -)", x: 10, y: 114 },
+                    { id: "m4_pos", label: "M4+ (Motor 4 +)", x: 10, y: 136 },
+                    { id: "m1_pos", label: "M1+ (Motor 1 +)", x: 250, y: 48 },
+                    { id: "m1_neg", label: "M1- (Motor 1 -)", x: 250, y: 70 },
+                    { id: "gnd_m12", label: "GND (M1/M2 Ground)", x: 250, y: 92 },
+                    { id: "m2_neg", label: "M2- (Motor 2 -)", x: 250, y: 114 },
+                    { id: "m2_pos", label: "M2+ (Motor 2 +)", x: 250, y: 136 },
+                    { id: "ext_pwr", label: "EXT_PWR (+4.5V~25V Motor Supply)", x: 42, y: 10 },
+                    { id: "ext_gnd", label: "GND (External Ground 0V)", x: 66, y: 10 },
+                    { id: "srv1_sig", label: "SERVO_1 Signal (Arduino D10)", x: 140, y: 10 },
+                    { id: "srv1_5v", label: "SERVO_1 +5V", x: 156, y: 10 },
+                    { id: "srv1_gnd", label: "SERVO_1 GND", x: 172, y: 10 },
+                    { id: "srv2_sig", label: "SERVO_2 Signal (Arduino D9)", x: 196, y: 10 },
+                    { id: "srv2_5v", label: "SERVO_2 +5V", x: 212, y: 10 },
+                    { id: "srv2_gnd", label: "SERVO_2 GND", x: 228, y: 10 },
+                    { id: "sh_5v", label: "5V (Logic Power In)", x: 44, y: 165 },
+                    { id: "sh_gnd", label: "GND (Logic Ground 0V)", x: 62, y: 165 },
+                    { id: "d3", label: "D3 (Motor 2 PWM Speed)", x: 108, y: 165 },
+                    { id: "d5", label: "D5 (Motor 4 PWM Speed)", x: 128, y: 165 },
+                    { id: "d6", label: "D6 (Motor 3 PWM Speed)", x: 148, y: 165 },
+                    { id: "d11", label: "D11 (Motor 1 PWM Speed)", x: 168, y: 165 }
                 ];
 
                 return (
                     <div
                         className={`l293d-shield-container ${isPowered ? "is-powered" : ""}`}
-                        style={{ position: "relative", width: 220, height: 160, userSelect: "none" }}
+                        style={{ position: "relative", width: 260, height: 175, userSelect: "none" }}
                     >
                         <svg
-                            viewBox="-10 -10 240 180"
-                            width="240"
-                            height="180"
+                            viewBox="-10 -10 280 195"
+                            width="280"
+                            height="195"
                             style={{ position: "absolute", left: -10, top: -10, pointerEvents: "auto", cursor: "move" }}
                         >
                             <defs>
@@ -5305,9 +6074,9 @@ function SmallComponent({
                                 </filter>
                             </defs>
 
-                            {/* Royal Blue Arduino Shield PCB Profile */}
+                            {/* Royal Blue Arduino Shield PCB Profile (260x175) */}
                             <path
-                                d="M 12 0 L 208 0 Q 220 0 220 12 L 220 148 Q 220 160 208 160 L 12 160 Q 0 160 0 148 L 0 12 Q 0 0 12 0 Z"
+                                d="M 12 0 L 248 0 Q 260 0 260 12 L 260 163 Q 260 175 248 175 L 12 175 Q 0 175 0 163 L 0 12 Q 0 0 12 0 Z"
                                 fill="url(#shield-pcb-grad)"
                                 stroke="#172554"
                                 strokeWidth="1.5"
@@ -5317,192 +6086,181 @@ function SmallComponent({
                             {/* Corner Mounting Holes with Solder Rings */}
                             <circle cx="14" cy="14" r="5.5" fill="#1e3a8a" stroke="#cbd5e1" strokeWidth="1.2" />
                             <circle cx="14" cy="14" r="3.2" fill="#0f172a" />
-                            <circle cx="206" cy="14" r="5.5" fill="#1e3a8a" stroke="#cbd5e1" strokeWidth="1.2" />
-                            <circle cx="206" cy="14" r="3.2" fill="#0f172a" />
-                            <circle cx="14" cy="146" r="5.5" fill="#1e3a8a" stroke="#cbd5e1" strokeWidth="1.2" />
-                            <circle cx="14" cy="146" r="3.2" fill="#0f172a" />
-                            <circle cx="206" cy="146" r="5.5" fill="#1e3a8a" stroke="#cbd5e1" strokeWidth="1.2" />
-                            <circle cx="206" cy="146" r="3.2" fill="#0f172a" />
+                            <circle cx="246" cy="14" r="5.5" fill="#1e3a8a" stroke="#cbd5e1" strokeWidth="1.2" />
+                            <circle cx="246" cy="14" r="3.2" fill="#0f172a" />
+                            <circle cx="14" cy="161" r="5.5" fill="#1e3a8a" stroke="#cbd5e1" strokeWidth="1.2" />
+                            <circle cx="14" cy="161" r="3.2" fill="#0f172a" />
+                            <circle cx="246" cy="161" r="5.5" fill="#1e3a8a" stroke="#cbd5e1" strokeWidth="1.2" />
+                            <circle cx="246" cy="161" r="3.2" fill="#0f172a" />
 
                             {/* Silkscreen Borders & DK Electronics Typography */}
-                            <rect x="6" y="6" width="208" height="148" rx="4" fill="none" stroke="#93c5fd" strokeWidth="0.75" strokeDasharray="3 3" opacity="0.6" />
-                            <text x="110" y="134" fill="#ffffff" fontSize="7.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle" letterSpacing="0.8">DK Electronics</text>
-                            <text x="110" y="144" fill="#bfdbfe" fontSize="5.5" fontFamily="monospace" textAnchor="middle">Motor Control Shield v1.0</text>
+                            <rect x="6" y="6" width="248" height="163" rx="4" fill="none" stroke="#93c5fd" strokeWidth="0.75" strokeDasharray="3 3" opacity="0.6" />
+                            <text x="130" y="136" fill="#ffffff" fontSize="7.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle" letterSpacing="0.8">DK Electronics</text>
+                            <text x="130" y="146" fill="#bfdbfe" fontSize="5.5" fontFamily="monospace" textAnchor="middle">L293D Motor Control Shield v1.0</text>
 
                             {/* Left Blue Screw Terminal (5-way: M3+, M3-, GND, M4-, M4+) */}
                             <g>
-                                <rect x="-3" y="38" width="20" height="100" rx="2" fill="url(#shield-screw-terminal-v)" stroke="#1e3a8a" strokeWidth="1" />
-                                {[48, 68, 88, 108, 128].map((ty, idx) => (
+                                <rect x="-2" y="36" width="22" height="112" rx="2" fill="url(#shield-screw-terminal-v)" stroke="#1e3a8a" strokeWidth="1" />
+                                {[48, 70, 92, 114, 136].map((ty, idx) => (
                                     <g key={idx}>
-                                        <rect x="2" y={ty - 8} width="13" height="16" rx="1.2" fill="#1e3a8a" />
-                                        <circle cx="8" cy={ty} r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
-                                        <line x1="4.5" y1={ty} x2="11.5" y2={ty} stroke="#1e293b" strokeWidth="1.4" />
+                                        <rect x="3" y={ty - 8} width="14" height="16" rx="1.2" fill="#1e3a8a" />
+                                        <circle cx="10" cy={ty} r="4.6" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                        <line x1="6.5" y1={ty} x2="13.5" y2={ty} stroke="#1e293b" strokeWidth="1.4" />
                                     </g>
                                 ))}
-                                <text x="22" y="51" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">M3+</text>
-                                <text x="22" y="71" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">M3-</text>
-                                <text x="22" y="91" fill="#cbd5e1" fontSize="4.8" fontFamily="monospace" fontWeight="bold">GND</text>
-                                <text x="22" y="111" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">M4-</text>
-                                <text x="22" y="131" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">M4+</text>
+                                <text x="24" y="51" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">M3+</text>
+                                <text x="24" y="73" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">M3-</text>
+                                <text x="24" y="95" fill="#cbd5e1" fontSize="4.8" fontFamily="monospace" fontWeight="bold">GND</text>
+                                <text x="24" y="117" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">M4-</text>
+                                <text x="24" y="139" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">M4+</text>
                             </g>
 
                             {/* Right Blue Screw Terminal (5-way: M1+, M1-, GND, M2-, M2+) */}
                             <g>
-                                <rect x="203" y="38" width="20" height="100" rx="2" fill="url(#shield-screw-terminal-v)" stroke="#1e3a8a" strokeWidth="1" />
-                                {[48, 68, 88, 108, 128].map((ty, idx) => (
+                                <rect x="240" y="36" width="22" height="112" rx="2" fill="url(#shield-screw-terminal-v)" stroke="#1e3a8a" strokeWidth="1" />
+                                {[48, 70, 92, 114, 136].map((ty, idx) => (
                                     <g key={idx}>
-                                        <rect x="205" y={ty - 8} width="13" height="16" rx="1.2" fill="#1e3a8a" />
-                                        <circle cx="212" cy={ty} r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
-                                        <line x1="208.5" y1={ty} x2="215.5" y2={ty} stroke="#1e293b" strokeWidth="1.4" />
+                                        <rect x="243" y={ty - 8} width="14" height="16" rx="1.2" fill="#1e3a8a" />
+                                        <circle cx="250" cy={ty} r="4.6" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                        <line x1="246.5" y1={ty} x2="253.5" y2={ty} stroke="#1e293b" strokeWidth="1.4" />
                                     </g>
                                 ))}
-                                <text x="198" y="51" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="end">M1+</text>
-                                <text x="198" y="71" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="end">M1-</text>
-                                <text x="198" y="91" fill="#cbd5e1" fontSize="4.8" fontFamily="monospace" fontWeight="bold" textAnchor="end">GND</text>
-                                <text x="198" y="111" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="end">M2-</text>
-                                <text x="198" y="131" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="end">M2+</text>
+                                <text x="236" y="51" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="end">M1+</text>
+                                <text x="236" y="73" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="end">M1-</text>
+                                <text x="236" y="95" fill="#cbd5e1" fontSize="4.8" fontFamily="monospace" fontWeight="bold" textAnchor="end">GND</text>
+                                <text x="236" y="117" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="end">M2-</text>
+                                <text x="236" y="139" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="end">M2+</text>
                             </g>
 
                             {/* Top EXT_PWR Blue Screw Terminal (2-way: + and -) */}
                             <g>
-                                <rect x="26" y="-3" width="40" height="20" rx="2" fill="url(#shield-screw-terminal)" stroke="#1e3a8a" strokeWidth="1" />
-                                <rect x="28" y="2" width="16" height="13" rx="1.2" fill="#1e3a8a" />
-                                <rect x="48" y="2" width="16" height="13" rx="1.2" fill="#1e3a8a" />
-                                <circle cx="36" cy="8" r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
-                                <line x1="32.5" y1="8" x2="39.5" y2="8" stroke="#1e293b" strokeWidth="1.4" />
-                                <circle cx="56" cy="8" r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
-                                <line x1="52.5" y1="8" x2="59.5" y2="8" stroke="#1e293b" strokeWidth="1.4" />
-                                <text x="36" y="25" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">+</text>
-                                <text x="56" y="25" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">-</text>
-                                <text x="46" y="32" fill="#93c5fd" fontSize="4.5" fontFamily="monospace" textAnchor="middle">EXT_PWR</text>
+                                <rect x="30" y="-2" width="48" height="22" rx="2" fill="url(#shield-screw-terminal)" stroke="#1e3a8a" strokeWidth="1" />
+                                <rect x="33" y="3" width="18" height="14" rx="1.2" fill="#1e3a8a" />
+                                <rect x="57" y="3" width="18" height="14" rx="1.2" fill="#1e3a8a" />
+                                <circle cx="42" cy="10" r="4.6" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="38.5" y1="10" x2="45.5" y2="10" stroke="#1e293b" strokeWidth="1.4" />
+                                <circle cx="66" cy="10" r="4.6" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="62.5" y1="10" x2="69.5" y2="10" stroke="#1e293b" strokeWidth="1.4" />
+                                <text x="42" y="27" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">+</text>
+                                <text x="66" y="27" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">-</text>
+                                <text x="54" y="34" fill="#93c5fd" fontSize="4.5" fontFamily="monospace" textAnchor="middle">EXT_PWR</text>
                             </g>
 
-                            {/* PROMINENT BRIGHT YELLOW PWR JUMPER CAP (Signature feature from photo) */}
+                            {/* PROMINENT BRIGHT YELLOW PWR JUMPER CAP */}
                             <g>
-                                <rect x="74" y="6" width="12" height="18" rx="2" fill="#facc15" stroke="#ca8a04" strokeWidth="1" />
-                                <line x1="76" y1="11" x2="84" y2="11" stroke="#a16207" strokeWidth="1" />
-                                <line x1="76" y1="15" x2="84" y2="15" stroke="#a16207" strokeWidth="1" />
-                                <line x1="76" y1="19" x2="84" y2="19" stroke="#a16207" strokeWidth="1" />
-                                <text x="80" y="32" fill="#fef08a" fontSize="5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">PWR</text>
+                                <rect x="86" y="6" width="12" height="18" rx="2" fill="#facc15" stroke="#ca8a04" strokeWidth="1" />
+                                <line x1="88" y1="11" x2="96" y2="11" stroke="#a16207" strokeWidth="1" />
+                                <line x1="88" y1="15" x2="96" y2="15" stroke="#a16207" strokeWidth="1" />
+                                <line x1="88" y1="19" x2="96" y2="19" stroke="#a16207" strokeWidth="1" />
+                                <text x="92" y="32" fill="#fef08a" fontSize="5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">PWR</text>
                             </g>
 
                             {/* 3x Vertical DIP-16 ICs in Sockets (L293D, 74HC595, L293D) */}
-                            {/* Left IC: L293D (Motors 3 & 4) */}
                             <g>
-                                <rect x="36" y="40" width="24" height="78" rx="2.5" fill="#09090b" stroke="#334155" strokeWidth="1.2" />
-                                <circle cx="48" cy="43" r="3" fill="#1e293b" />
-                                <text x="48" y="80" fill="#e2e8f0" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle" transform="rotate(-90 48 80)">L293D</text>
+                                <rect x="48" y="42" width="24" height="78" rx="2.5" fill="#09090b" stroke="#334155" strokeWidth="1.2" />
+                                <circle cx="60" cy="45" r="3" fill="#1e293b" />
+                                <text x="60" y="82" fill="#e2e8f0" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle" transform="rotate(-90 60 82)">L293D</text>
                                 {[...Array(8)].map((_, i) => (
                                     <g key={i}>
-                                        <rect x="32" y={44 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
-                                        <rect x="59" y={44 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
+                                        <rect x="44" y={46 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
+                                        <rect x="71" y={46 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
                                     </g>
                                 ))}
                             </g>
 
-                            {/* Center IC: 74HC595 (Shift Register) */}
                             <g>
-                                <rect x="96" y="40" width="24" height="78" rx="2.5" fill="#09090b" stroke="#334155" strokeWidth="1.2" />
-                                <circle cx="108" cy="43" r="3" fill="#1e293b" />
-                                <text x="108" y="80" fill="#94a3b8" fontSize="5.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle" transform="rotate(-90 108 80)">74HC595N</text>
+                                <rect x="118" y="42" width="24" height="78" rx="2.5" fill="#09090b" stroke="#334155" strokeWidth="1.2" />
+                                <circle cx="130" cy="45" r="3" fill="#1e293b" />
+                                <text x="130" y="82" fill="#94a3b8" fontSize="5.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle" transform="rotate(-90 130 82)">74HC595N</text>
                                 {[...Array(8)].map((_, i) => (
                                     <g key={i}>
-                                        <rect x="92" y={44 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
-                                        <rect x="119" y={44 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
+                                        <rect x="114" y={46 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
+                                        <rect x="141" y={46 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
                                     </g>
                                 ))}
                             </g>
 
-                            {/* Right IC: L293D (Motors 1 & 2) */}
                             <g>
-                                <rect x="156" y="40" width="24" height="78" rx="2.5" fill="#09090b" stroke="#334155" strokeWidth="1.2" />
-                                <circle cx="168" cy="43" r="3" fill="#1e293b" />
-                                <text x="168" y="80" fill="#e2e8f0" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle" transform="rotate(-90 168 80)">L293D</text>
+                                <rect x="188" y="42" width="24" height="78" rx="2.5" fill="#09090b" stroke="#334155" strokeWidth="1.2" />
+                                <circle cx="200" cy="45" r="3" fill="#1e293b" />
+                                <text x="200" y="82" fill="#e2e8f0" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle" transform="rotate(-90 200 82)">L293D</text>
                                 {[...Array(8)].map((_, i) => (
                                     <g key={i}>
-                                        <rect x="152" y={44 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
-                                        <rect x="179" y={44 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
+                                        <rect x="184" y={46 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
+                                        <rect x="211" y={46 + i * 9} width="5" height="3" rx="0.6" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.5" />
                                     </g>
                                 ))}
                             </g>
 
-                            {/* Green 3mm Power LED next to Center IC */}
+                            {/* Green 3mm Power LED */}
                             <g>
-                                <circle cx="78" cy="66" r="4.2" fill="#064e3b" stroke="#065f46" strokeWidth="0.8" />
+                                <circle cx="94" cy="70" r="4.2" fill="#064e3b" stroke="#065f46" strokeWidth="0.8" />
                                 <circle
-                                    cx="78"
-                                    cy="66"
+                                    cx="94"
+                                    cy="70"
                                     r={isPowered ? 4 : 3}
                                     fill={isPowered ? "#22c55e" : "#15803d"}
                                     filter={isPowered ? "url(#shield-led-glow)" : "none"}
                                 />
-                                <line x1="78" y1="70" x2="78" y2="76" stroke="#cbd5e1" strokeWidth="1" />
-                                <text x="78" y="84" fill={isPowered ? "#86efac" : "#6ee7b7"} fontSize="4.2" fontFamily="monospace" textAnchor="middle">PWR</text>
+                                <text x="94" y="84" fill={isPowered ? "#86efac" : "#6ee7b7"} fontSize="4.2" fontFamily="monospace" textAnchor="middle">PWR</text>
                             </g>
 
-                            {/* Two Black Cylindrical Capacitors with scored silver tops */}
+                            {/* Filter Capacitors */}
                             <g>
-                                <circle cx="74" cy="38" r="8" fill="#09090b" stroke="#64748b" strokeWidth="0.8" />
-                                <circle cx="74" cy="38" r="6" fill="#cbd5e1" />
-                                <line x1="70" y1="38" x2="78" y2="38" stroke="#475569" strokeWidth="0.8" />
-                                <line x1="74" y1="34" x2="74" y2="42" stroke="#475569" strokeWidth="0.8" />
+                                <circle cx="94" cy="44" r="8" fill="#09090b" stroke="#64748b" strokeWidth="0.8" />
+                                <circle cx="94" cy="44" r="6" fill="#cbd5e1" />
+                                <line x1="90" y1="44" x2="98" y2="44" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="94" y1="40" x2="94" y2="48" stroke="#475569" strokeWidth="0.8" />
 
-                                <circle cx="140" cy="38" r="8" fill="#09090b" stroke="#64748b" strokeWidth="0.8" />
-                                <circle cx="140" cy="38" r="6" fill="#cbd5e1" />
-                                <line x1="136" y1="38" x2="144" y2="38" stroke="#475569" strokeWidth="0.8" />
-                                <line x1="140" y1="34" x2="140" y2="42" stroke="#475569" strokeWidth="0.8" />
+                                <circle cx="166" cy="44" r="8" fill="#09090b" stroke="#64748b" strokeWidth="0.8" />
+                                <circle cx="166" cy="44" r="6" fill="#cbd5e1" />
+                                <line x1="162" y1="44" x2="170" y2="44" stroke="#475569" strokeWidth="0.8" />
+                                <line x1="166" y1="40" x2="166" y2="48" stroke="#475569" strokeWidth="0.8" />
                             </g>
 
-                            {/* Orange Ceramic Disc Capacitors */}
+                            {/* Tactile Reset Button */}
                             <g>
-                                <circle cx="34" cy="28" r="3.5" fill="#ea580c" stroke="#c2410c" strokeWidth="0.6" />
-                                <text x="34" y="29.5" fill="#ffedd5" fontSize="2.8" fontFamily="monospace" textAnchor="middle">104</text>
-                                <circle cx="188" cy="28" r="3.5" fill="#ea580c" stroke="#c2410c" strokeWidth="0.6" />
-                                <text x="188" y="29.5" fill="#ffedd5" fontSize="2.8" fontFamily="monospace" textAnchor="middle">104</text>
+                                <rect x="110" y="6" width="14" height="14" rx="2" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.8" />
+                                <circle cx="117" cy="13" r="4.2" fill="#ef4444" stroke="#b91c1c" strokeWidth="0.6" />
+                                <text x="117" y="26" fill="#e2e8f0" fontSize="4.2" fontFamily="monospace" textAnchor="middle">RST</text>
                             </g>
 
-                            {/* Tactile Reset Button at top */}
+                            {/* 2x 3-Pin Servo Headers (Top Right - 16px spacing, well inside 260px board) */}
                             <g>
-                                <rect x="136" y="6" width="14" height="14" rx="2" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.8" />
-                                <circle cx="143" cy="13" r="4.2" fill="#ef4444" stroke="#b91c1c" strokeWidth="0.6" />
-                                <text x="143" y="26" fill="#e2e8f0" fontSize="4.2" fontFamily="monospace" textAnchor="middle">RST</text>
-                            </g>
-
-                            {/* 2x 3-Pin Servo Headers (Top Right) */}
-                            <g>
-                                <rect x="166" y="2" width="62" height="14" rx="1.5" fill="#09090b" stroke="#27272a" strokeWidth="0.8" />
-                                {[172, 182, 192, 202, 212, 222].map((hx, idx) => (
+                                <rect x="132" y="3" width="48" height="14" rx="1.5" fill="#09090b" stroke="#27272a" strokeWidth="0.8" />
+                                <rect x="188" y="3" width="48" height="14" rx="1.5" fill="#09090b" stroke="#27272a" strokeWidth="0.8" />
+                                {[140, 156, 172, 196, 212, 228].map((hx, idx) => (
                                     <g key={idx}>
-                                        <rect x={hx - 2} y="6" width="4" height="4" fill="#fbbf24" stroke="#d97706" strokeWidth="0.5" />
-                                        <circle cx={hx} cy="8" r="1.1" fill="#78350f" />
+                                        <rect x={hx - 2.5} y="7" width="5" height="5" fill="#fbbf24" stroke="#d97706" strokeWidth="0.5" />
+                                        <circle cx={hx} cy="9.5" r="1.3" fill="#78350f" />
                                     </g>
                                 ))}
-                                <text x="182" y="23" fill="#fbbf24" fontSize="4.5" fontFamily="monospace" textAnchor="middle">SERVO_1</text>
-                                <text x="212" y="23" fill="#fbbf24" fontSize="4.5" fontFamily="monospace" textAnchor="middle">SERVO_2</text>
+                                <text x="156" y="25" fill="#fbbf24" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">SERVO_1</text>
+                                <text x="212" y="25" fill="#fbbf24" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">SERVO_2</text>
                             </g>
 
-                            {/* Bottom Header Pins (5V, GND, D3, D5, D6, D11) */}
+                            {/* Bottom Header Pins (5V, GND, D3, D5, D6, D11 - 18-20px spacing) */}
                             <g>
-                                <rect x="40" y="152" width="106" height="12" rx="1.5" fill="#09090b" stroke="#27272a" strokeWidth="0.8" />
-                                {[48, 64, 96, 110, 124, 138].map((hx, idx) => (
+                                <rect x="34" y="158" width="144" height="14" rx="1.5" fill="#09090b" stroke="#27272a" strokeWidth="0.8" />
+                                {[44, 62, 108, 128, 148, 168].map((hx, idx) => (
                                     <g key={idx}>
-                                        <rect x={hx - 2} y="156" width="4" height="4" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.5" />
-                                        <circle cx={hx} cy="158" r="1.1" fill="#475569" />
+                                        <rect x={hx - 2.5} y="162" width="5" height="5" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.5" />
+                                        <circle cx={hx} cy="164.5" r="1.3" fill="#475569" />
                                     </g>
                                 ))}
-                                <text x="48" y="150" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">5V</text>
-                                <text x="64" y="150" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">GND</text>
-                                <text x="96" y="150" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">D3</text>
-                                <text x="110" y="150" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">D5</text>
-                                <text x="124" y="150" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">D6</text>
-                                <text x="138" y="150" fill="#ffffff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">D11</text>
+                                <text x="44" y="154" fill="#ffffff" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">5V</text>
+                                <text x="62" y="154" fill="#ffffff" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">GND</text>
+                                <text x="108" y="154" fill="#ffffff" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">D3</text>
+                                <text x="128" y="154" fill="#ffffff" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">D5</text>
+                                <text x="148" y="154" fill="#ffffff" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">D6</text>
+                                <text x="168" y="154" fill="#ffffff" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">D11</text>
                             </g>
 
                             {/* Active Motor Run Badges */}
-                            {isM1 && <circle cx="196" cy="60" r="5" fill="#10b981" filter="url(#shield-led-glow)" />}
-                            {isM2 && <circle cx="196" cy="120" r="5" fill="#10b981" filter="url(#shield-led-glow)" />}
-                            {isM3 && <circle cx="24" cy="60" r="5" fill="#10b981" filter="url(#shield-led-glow)" />}
-                            {isM4 && <circle cx="24" cy="120" r="5" fill="#10b981" filter="url(#shield-led-glow)" />}
+                            {isM1 && <circle cx="230" cy="60" r="5" fill="#10b981" filter="url(#shield-led-glow)" />}
+                            {isM2 && <circle cx="230" cy="124" r="5" fill="#10b981" filter="url(#shield-led-glow)" />}
+                            {isM3 && <circle cx="30" cy="60" r="5" fill="#10b981" filter="url(#shield-led-glow)" />}
+                            {isM4 && <circle cx="30" cy="124" r="5" fill="#10b981" filter="url(#shield-led-glow)" />}
                         </svg>
 
                         {/* Interactive Wiring Terminals */}
@@ -5527,6 +6285,878 @@ function SmallComponent({
                                     </div>
                                 )}
                             </Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* KEYPAD 4x4 (192x256) */}
+            {type === "keypad-4x4" && (() => {
+                const lastKey = component?.lastKeypadKey || "--";
+                const rows = [
+                    ["1", "2", "3", "A"],
+                    ["4", "5", "6", "B"],
+                    ["7", "8", "9", "C"],
+                    ["*", "0", "#", "D"]
+                ];
+                const pins = ["R1", "R2", "R3", "R4", "C1", "C2", "C3", "C4"].map((label, idx) => ({
+                    id: label.toLowerCase(),
+                    name: label,
+                    x: 40 + idx * 16,
+                    y: 256
+                }));
+                return (
+                    <div style={{ width: 192, height: 256, position: "relative", userSelect: "none" }}>
+                        {/* Membrane Pad Body */}
+                        <div style={{
+                            width: 192,
+                            height: 204,
+                            background: "linear-gradient(160deg, #18181b 0%, #09090b 100%)",
+                            border: "3px solid #e2e8f0",
+                            borderRadius: 14,
+                            padding: 12,
+                            boxSizing: "border-box",
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: 8,
+                            boxShadow: "0 10px 22px rgba(0,0,0,0.5)"
+                        }}>
+                            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 7, flex: 1 }}>
+                                {rows.flat().map((k) => {
+                                    const isRed = ["A", "B", "C", "D", "*", "#"].includes(k);
+                                    const isPressed = lastKey === k;
+                                    return (
+                                        <button
+                                            key={k}
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                onUpdate && onUpdate({ lastKeypadKey: k, lastKeypadTime: Date.now() });
+                                            }}
+                                            onMouseDown={(e) => e.stopPropagation()}
+                                            style={{
+                                                background: isRed ? "linear-gradient(180deg, #f87171, #dc2626)" : "linear-gradient(180deg, #7dd3fc, #0284c7)",
+                                                border: isPressed ? "2px solid #fde047" : "1.5px solid rgba(255,255,255,0.45)",
+                                                borderRadius: 8,
+                                                color: "#ffffff",
+                                                fontSize: 16,
+                                                fontWeight: 900,
+                                                fontFamily: "monospace",
+                                                cursor: "pointer",
+                                                boxShadow: isPressed ? "0 0 10px rgba(250,204,21,0.8)" : "0 3px 6px rgba(0,0,0,0.4)",
+                                                transform: isPressed ? "scale(0.95)" : "scale(1)",
+                                                transition: "all 0.12s ease"
+                                            }}
+                                        >
+                                            {k}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                        {/* Ribbon Cable & 8-Pin Header */}
+                        <svg viewBox="0 0 192 52" width="192" height="52" style={{ display: "block" }}>
+                            {pins.map((p, idx) => (
+                                <g key={p.id}>
+                                    <line x1={p.x} y1="0" x2={p.x} y2="38" stroke={idx < 4 ? "#eab308" : "#cbd5e1"} strokeWidth="2.5" opacity="0.85" />
+                                    <line x1={p.x} y1="38" x2={p.x} y2="52" stroke="#94a3b8" strokeWidth="2.4" />
+                                </g>
+                            ))}
+                            <rect x="28" y="32" width="136" height="14" rx="2" fill="#09090b" stroke="#334155" strokeWidth="1" />
+                            <text x="96" y="42" fill="#38bdf8" fontSize="6.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">
+                                KEY: {lastKey}
+                            </text>
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* FORCE SENSOR FSR-402 (48x176) */}
+            {type === "sensor-force" && (() => {
+                const forceN = component?.force != null ? Number(component.force) : 2.5;
+                const pressurePct = Math.min(100, (forceN / 10) * 100);
+                const pins = [
+                    { id: "term1", name: "Terminal 1", x: 16, y: 176 },
+                    { id: "term2", name: "Terminal 2", x: 32, y: 176 }
+                ];
+                return (
+                    <div style={{ width: 48, height: 176, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 48 176" width="48" height="176" style={{ display: "block", overflow: "visible" }}>
+                            {/* Round Sensing Pad */}
+                            <circle cx="24" cy="24" r="22" fill="#1e293b" stroke="#64748b" strokeWidth="1.5" />
+                            <circle cx="24" cy="24" r="17" fill="#0f172a" stroke="#475569" strokeWidth="0.8" />
+                            {[8, 12, 16, 20, 24, 28, 32, 36, 40].map(y => (
+                                <line key={y} x1="10" y1={y} x2="38" y2={y} stroke="#64748b" strokeWidth="0.7" opacity="0.5" />
+                            ))}
+                            {forceN > 0 && (
+                                <circle cx="24" cy="24" r={6 + (pressurePct / 100) * 12} fill="rgba(56, 189, 248, 0.25)" stroke="#38bdf8" strokeWidth="1" />
+                            )}
+                            {/* Conductive Tail */}
+                            <rect x="17" y="45" width="14" height="108" fill="#99f6e4" opacity="0.7" stroke="#0d9488" strokeWidth="0.8" />
+                            <line x1="21" y1="45" x2="21" y2="153" stroke="#cbd5e1" strokeWidth="2" />
+                            <line x1="27" y1="45" x2="27" y2="153" stroke="#cbd5e1" strokeWidth="2" />
+                            <rect x="13" y="148" width="22" height="10" rx="1.5" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.8" />
+                            <line x1="16" y1="158" x2="16" y2="176" stroke="#cbd5e1" strokeWidth="2.4" />
+                            <line x1="32" y1="158" x2="32" y2="176" stroke="#cbd5e1" strokeWidth="2.4" />
+                        </svg>
+                        <div
+                            style={{ position: "absolute", top: 4, left: 54, width: 76, background: "rgba(9,13,22,0.9)", padding: "3px 6px", borderRadius: 6, border: "1px solid rgba(56,189,248,0.35)" }}
+                            onClick={(e) => e.stopPropagation()}
+                            onMouseDown={(e) => e.stopPropagation()}
+                        >
+                            <div style={{ fontSize: 8, fontFamily: "monospace", color: "#38bdf8", fontWeight: 700 }}>{forceN.toFixed(1)} N</div>
+                            <input type="range" min="0" max="10" step="0.5" value={forceN} onChange={(e) => onUpdate && onUpdate({ force: Number(e.target.value) })} style={{ width: "100%", height: 4, accentColor: "#38bdf8" }} />
+                        </div>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* FLEX SENSOR (32x192) */}
+            {type === "sensor-flex" && (() => {
+                const bendDeg = component?.bendAngle != null ? Number(component.bendAngle) : 15;
+                const curveOffset = Math.round((bendDeg / 90) * 14);
+                const pins = [
+                    { id: "term1", name: "Terminal 1", x: 8, y: 192 },
+                    { id: "term2", name: "Terminal 2", x: 24, y: 192 }
+                ];
+                return (
+                    <div style={{ width: 32, height: 192, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 32 192" width="32" height="192" style={{ display: "block", overflow: "visible" }}>
+                            <path
+                                d={`M ${10 + curveOffset} 6 Q 10 90, 10 168 L 22 168 Q 22 90, ${22 + curveOffset} 6 Z`}
+                                fill="#d97706"
+                                stroke="#92400e"
+                                strokeWidth="1.2"
+                            />
+                            {Array.from({ length: 16 }).map((_, i) => {
+                                const y = 16 + i * 9;
+                                const xOff = Math.round(curveOffset * (1 - i / 16));
+                                return <rect key={i} x={12 + xOff} y={y} width="8" height="4" rx="0.6" fill="#09090b" />;
+                            })}
+                            <rect x="7" y="164" width="18" height="10" rx="1.5" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.8" />
+                            <line x1="8" y1="174" x2="8" y2="192" stroke="#cbd5e1" strokeWidth="2.4" />
+                            <line x1="24" y1="174" x2="24" y2="192" stroke="#cbd5e1" strokeWidth="2.4" />
+                        </svg>
+                        <div
+                            style={{ position: "absolute", top: 6, left: 38, width: 72, background: "rgba(9,13,22,0.9)", padding: "3px 6px", borderRadius: 6, border: "1px solid rgba(245,158,11,0.35)" }}
+                            onClick={(e) => e.stopPropagation()}
+                            onMouseDown={(e) => e.stopPropagation()}
+                        >
+                            <div style={{ fontSize: 8, fontFamily: "monospace", color: "#fbbf24", fontWeight: 700 }}>{bendDeg}° flex</div>
+                            <input type="range" min="0" max="90" step="5" value={bendDeg} onChange={(e) => onUpdate && onUpdate({ bendAngle: Number(e.target.value) })} style={{ width: "100%", height: 4, accentColor: "#f59e0b" }} />
+                        </div>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* RGB LED COMMON CATHODE (Photorealistic 5mm Parabolic Bullet Dome + 4 Compact Bent Metallic Leads) */}
+            {type === "led-rgb" && (() => {
+                const isOverloaded = Boolean(isSimulating && simState?.isOverloaded);
+                const rgbColor = simState?.rgbColor || (isSimulating && simState?.isOn ? (simState.color || "#a855f7") : null);
+                const intensity = simState?.intensity != null ? Number(simState.intensity) : 0.85;
+                const isLit = Boolean(isSimulating && !isOverloaded && rgbColor && intensity > 0);
+                const pins = [
+                    { id: "r", name: "Red (+)", x: 0, y: 48 },
+                    { id: "gnd", name: "Cathode (GND)", x: 16, y: 48 },
+                    { id: "g", name: "Green (+)", x: 32, y: 48 },
+                    { id: "b", name: "Blue (+)", x: 48, y: 48 }
+                ];
+                return (
+                    <div className={`led-container ${isLit ? "is-lit is-bright" : ""} ${isOverloaded ? "is-overloaded" : ""}`} style={{ width: 48, height: 48, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 48 48" width="48" height="48" style={{ display: "block", overflow: "visible" }}>
+                            <defs>
+                                <linearGradient id={`rgb-lead-grad-${id}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stopColor="#94a3b8" />
+                                    <stop offset="40%" stopColor="#f8fafc" />
+                                    <stop offset="100%" stopColor="#64748b" />
+                                </linearGradient>
+                                <radialGradient id={`rgb-dome-${id}`} cx="38%" cy="28%" r="68%">
+                                    <stop offset="0%" stopColor={isLit ? "#ffffff" : "#f8fafc"} stopOpacity={isLit ? Math.min(1, 0.72 + 0.28 * intensity) : 0.78} />
+                                    <stop offset="45%" stopColor={isLit ? rgbColor : "#e2e8f0"} stopOpacity={isLit ? Math.min(0.95, 0.5 + 0.45 * intensity) : 0.35} />
+                                    <stop offset="100%" stopColor={isOverloaded ? "#18181b" : (isLit ? rgbColor : "#94a3b8")} stopOpacity="0.88" />
+                                </radialGradient>
+                                <radialGradient id={`rgb-halo-${id}`} cx="50%" cy="50%" r="50%">
+                                    <stop offset="0%" stopColor={rgbColor || "#ffffff"} stopOpacity={0.75 * intensity} />
+                                    <stop offset="50%" stopColor={rgbColor || "#ffffff"} stopOpacity={0.3 * intensity} />
+                                    <stop offset="100%" stopColor={rgbColor || "#ffffff"} stopOpacity="0" />
+                                </radialGradient>
+                            </defs>
+
+                            {isLit && (
+                                <>
+                                    <circle cx="24" cy="14" r={24 + 14 * intensity} fill={`url(#rgb-halo-${id})`} />
+                                    <circle cx="24" cy="16" r={6 + 4 * intensity} fill="#ffffff" opacity={0.48 * intensity} />
+                                </>
+                            )}
+
+                            {/* 4 Compact Bent Metallic Silver Leads Staying in Straight Line */}
+                            <path d="M 15 30 L 15 37 L 0 41 L 0 48" fill="none" stroke={`url(#rgb-lead-grad-${id})`} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M 21 30 L 21 38 L 16 41 L 16 48" fill="none" stroke={`url(#rgb-lead-grad-${id})`} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M 27 30 L 27 38 L 32 41 L 32 48" fill="none" stroke={`url(#rgb-lead-grad-${id})`} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M 33 30 L 33 37 L 48 41 L 48 48" fill="none" stroke={`url(#rgb-lead-grad-${id})`} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+
+                            {/* Internal Lead Frame + Triple Semiconductor Die + Gold Bond Wires */}
+                            <g className="led-internal-frame" opacity={isOverloaded ? 0.35 : 0.78}>
+                                <path d="M 15 28 L 17 17 M 21 28 L 21 15 L 27 15 L 27 28 M 33 28 L 31 17" stroke={`url(#rgb-lead-grad-${id})`} strokeWidth="1.3" fill="none" />
+                                <rect x="19" y="13.5" width="2" height="2" rx="0.3" fill={isLit ? "#ffffff" : "#ef4444"} />
+                                <rect x="23" y="13.5" width="2" height="2" rx="0.3" fill={isLit ? "#ffffff" : "#22c55e"} />
+                                <rect x="27" y="13.5" width="2" height="2" rx="0.3" fill={isLit ? "#ffffff" : "#3b82f6"} />
+                                {!isOverloaded && (
+                                    <path d="M 17 17 Q 18 11 20 14 M 31 17 Q 30 11 28 14" stroke="#f59e0b" strokeWidth="0.6" fill="none" />
+                                )}
+                            </g>
+
+                            {/* Base Collar / Flange */}
+                            <path
+                                d="M 10 30 L 38 30 L 40 28 L 40 26 L 10 26 Z"
+                                fill={isOverloaded ? "#27272a" : `url(#rgb-dome-${id})`}
+                                stroke={isOverloaded ? "#3f3f46" : "#94a3b8"}
+                                strokeWidth="0.7"
+                            />
+
+                            {/* Cylindrical Body + Parabolic Bullet Dome */}
+                            <path
+                                className="led-dome-path"
+                                d="M 11 26 L 11 14 C 11 2 24 0 24 0 C 24 0 37 2 37 14 L 37 26 Z"
+                                fill={isOverloaded ? "#18181b" : `url(#rgb-dome-${id})`}
+                                stroke={isOverloaded ? "#27272a" : (isLit ? "#ffffff" : "#94a3b8")}
+                                strokeWidth={isLit ? "1" : "0.75"}
+                                style={isLit ? { filter: `drop-shadow(0 0 10px ${rgbColor})` } : undefined}
+                            />
+
+                            {/* Specular Curved Glass Highlight */}
+                            {!isOverloaded && (
+                                <path
+                                    d="M 14 23 L 14 14 C 14 7 19 3 23 2"
+                                    stroke="rgba(255, 255, 255, 0.78)"
+                                    strokeWidth="1.5"
+                                    strokeLinecap="round"
+                                    fill="none"
+                                />
+                            )}
+
+                            {/* Overload Burnout Cracks */}
+                            {isOverloaded && (
+                                <g className="led-blast-cracks">
+                                    <circle cx="24" cy="15" r="8" fill="rgba(0,0,0,0.72)" />
+                                    <path d="M 21 5 L 23 13 L 19 19 L 25 25" stroke="#71717a" strokeWidth="1.1" strokeLinecap="round" fill="none" />
+                                    <path d="M 23 13 L 29 10 L 31 17" stroke="#52525b" strokeWidth="0.9" strokeLinecap="round" fill="none" />
+                                </g>
+                            )}
+                        </svg>
+                        {isOverloaded && (
+                            <div className="led-blast-effects" style={{ left: 24, top: 15 }}>
+                                <div className="blast-flash-starburst"></div>
+                                <div className="blast-smoke-cloud smoke-1"></div>
+                                <div className="blast-smoke-cloud smoke-2"></div>
+                                <div className="blast-smoke-cloud smoke-3"></div>
+                                <div className="blast-sparks-ring"></div>
+                            </div>
+                        )}
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* RELAY SPDT 5V (80x48) */}
+            {type === "relay-spdt" && (() => {
+                const isEnergized = Boolean(isSimulating && (simState?.isEnergized || simState?.isPowered));
+                const pins = [
+                    { id: "coil1", name: "Coil 1", x: 16, y: 0 },
+                    { id: "coil2", name: "Coil 2", x: 64, y: 0 },
+                    { id: "nc", name: "NC (Normally Closed)", x: 16, y: 48 },
+                    { id: "com", name: "COM (Common)", x: 40, y: 48 },
+                    { id: "no", name: "NO (Normally Open)", x: 64, y: 48 }
+                ];
+                return (
+                    <div style={{ width: 80, height: 48, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 80 48" width="80" height="48" style={{ display: "block", filter: "drop-shadow(0 4px 10px rgba(0,0,0,0.45))" }}>
+                            <rect x="2" y="4" width="76" height="40" rx="4" fill="#18181b" stroke={isEnergized ? "#22c55e" : "#3f3f46"} strokeWidth="1.5" />
+                            <text x="26" y="18" fill="#e2e8f0" fontSize="7" fontFamily="monospace" fontWeight="900">LU-5-R</text>
+                            <text x="26" y="27" fill="#94a3b8" fontSize="5" fontFamily="monospace">5V DC / 10A</text>
+                            {/* Schematic Armature Diagram */}
+                            <line x1="16" y1="36" x2="28" y2="36" stroke="#64748b" strokeWidth="1.2" />
+                            <line x1="64" y1="36" x2="52" y2="36" stroke="#64748b" strokeWidth="1.2" />
+                            <line x1="40" y1="38" x2={isEnergized ? "54" : "26"} y2="33" stroke={isEnergized ? "#4ade80" : "#facc15"} strokeWidth="1.8" strokeLinecap="round" />
+                            {pins.map(p => (
+                                <circle key={p.id} cx={p.x} cy={p.y === 0 ? 4 : 44} r="2.5" fill="#ca8a04" />
+                            ))}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, ${p.y === 0 ? "-100%) translateY(-6px)" : "8px)"} rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* DIP SWITCH 6-POS (96x64) */}
+            {type === "dip-switch-6" && (() => {
+                const states = Array.isArray(component?.dipStates) ? component.dipStates : [false, false, false, false, false, false];
+                const pins = [];
+                for (let i = 0; i < 6; i++) {
+                    pins.push({ id: `in${i + 1}`, name: `SW${i + 1} Top`, x: 8 + i * 16, y: 0 });
+                    pins.push({ id: `out${i + 1}`, name: `SW${i + 1} Bottom`, x: 8 + i * 16, y: 64 });
+                }
+                return (
+                    <div style={{ width: 96, height: 64, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 96 64" width="96" height="64" style={{ display: "block" }}>
+                            {pins.map(p => (
+                                <line key={p.id} x1={p.x} y1={p.y === 0 ? 0 : 54} x2={p.x} y2={p.y === 0 ? 10 : 64} stroke="#cbd5e1" strokeWidth="2.4" />
+                            ))}
+                            <rect x="2" y="10" width="92" height="44" rx="4" fill="#dc2626" stroke="#991b1b" strokeWidth="1.5" />
+                            <text x="6" y="18" fill="#fecaca" fontSize="5" fontFamily="monospace" fontWeight="bold">ON</text>
+                            {[0, 1, 2, 3, 4, 5].map(i => {
+                                const isOn = Boolean(states[i]);
+                                const sx = 5 + i * 16;
+                                return (
+                                    <g
+                                        key={i}
+                                        style={{ cursor: "pointer" }}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            const next = [...states];
+                                            next[i] = !next[i];
+                                            onUpdate && onUpdate({ dipStates: next });
+                                        }}
+                                        onMouseDown={(e) => e.stopPropagation()}
+                                    >
+                                        <rect x={sx} y="20" width="8" height="24" rx="1.2" fill="#7f1d1d" />
+                                        <rect x={sx + 0.8} y={isOn ? 21 : 33} width="6.4" height="10" rx="1" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.5" />
+                                        <text x={sx + 4} y="51" fill="#fecaca" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{i + 1}</text>
+                                    </g>
+                                );
+                            })}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, ${p.y === 0 ? "-100%) translateY(-6px)" : "8px)"} rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* VIBRATION MOTOR COIN (48x96) */}
+            {type === "motor-vibration" && (() => {
+                const isBuzzing = Boolean(isSimulating && (simState?.isSpinning || simState?.isPowered));
+                const pins = [
+                    { id: "pos", name: "+ (Red)", x: 16, y: 96 },
+                    { id: "neg", name: "- (Black)", x: 32, y: 96 }
+                ];
+                return (
+                    <div style={{ width: 48, height: 96, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 48 96" width="48" height="96" style={{ display: "block", overflow: "visible" }}>
+                            {isBuzzing && (
+                                <g>
+                                    <circle cx="24" cy="28" r="24" fill="none" stroke="#38bdf8" strokeWidth="1.4" opacity="0.7">
+                                        <animate attributeName="r" values="21;31" dur="0.5s" repeatCount="indefinite" />
+                                        <animate attributeName="opacity" values="0.8;0" dur="0.5s" repeatCount="indefinite" />
+                                    </circle>
+                                </g>
+                            )}
+                            <g>
+                                {isBuzzing && (
+                                    <animateTransform attributeName="transform" type="translate" values="-1.5,0;1.5,0;-1.5,0" dur="0.08s" repeatCount="indefinite" />
+                                )}
+                                <circle cx="24" cy="28" r="21" fill="#cbd5e1" stroke="#64748b" strokeWidth="1.6" />
+                                <circle cx="24" cy="28" r="14" fill="#94a3b8" stroke="#475569" strokeWidth="0.8" />
+                                <circle cx="24" cy="28" r="4" fill="#334155" />
+                            </g>
+                            <path d="M 20 49 L 16 96" stroke="#ef4444" strokeWidth="2.4" fill="none" />
+                            <path d="M 28 49 L 32 96" stroke="#1e293b" strokeWidth="2.4" fill="none" />
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* INDUCTOR 1mH (64x24) */}
+            {type === "inductor" && (() => {
+                const pins = [
+                    { id: "term1", name: "Terminal 1", x: 0, y: 12 },
+                    { id: "term2", name: "Terminal 2", x: 64, y: 12 }
+                ];
+                return (
+                    <div style={{ width: 64, height: 24, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 64 24" width="64" height="24" style={{ display: "block" }}>
+                            <line x1="0" y1="12" x2="64" y2="12" stroke="#cbd5e1" strokeWidth="2.4" />
+                            <rect x="12" y="5" width="40" height="14" rx="4" fill="#78350f" stroke="#b45309" strokeWidth="1" />
+                            {[16, 21, 26, 31, 36, 41, 46].map(x => (
+                                <line key={x} x1={x} y1="5" x2={x + 2} y2="19" stroke="#f59e0b" strokeWidth="2" />
+                            ))}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, -100%) translateY(-6px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+
+
+
+            {/* WS2812B NEOPIXEL STRIP 8-LED (192x54) */}
+            {type === "neopixel-strip" && (() => {
+                const pixels = Array.isArray(component?.neopixelColors) ? component.neopixelColors : [];
+                const pins = [
+                    { id: "gnd", name: "GND", x: 8, y: 13 },
+                    { id: "vcc", name: "5V VCC", x: 8, y: 27 },
+                    { id: "din", name: "DIN (Data In)", x: 8, y: 41 },
+                    { id: "dout", name: "DOUT (Data Out)", x: 184, y: 27 }
+                ];
+                return (
+                    <div style={{ width: 192, height: 54, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 192 54" width="192" height="54" style={{ display: "block" }}>
+                            <rect x="0" y="3" width="192" height="48" rx="4" fill="#0f172a" stroke="#334155" strokeWidth="1.4" />
+                            <rect x="3" y="6" width="186" height="42" rx="2.5" fill="none" stroke="#475569" strokeWidth="0.6" strokeDasharray="3 2" />
+                            {/* Copper solder pads */}
+                            {[13, 27, 41].map((py, idx) => (
+                                <circle key={idx} cx="8" cy={py} r="4" fill="#fbbf24" stroke="#b45309" strokeWidth="0.8" />
+                            ))}
+                            <circle cx="184" cy="27" r="4" fill="#fbbf24" stroke="#b45309" strokeWidth="0.8" />
+                            {/* 8x WS2812B 5050 SMD RGB LEDs */}
+                            {Array.from({ length: 8 }).map((_, i) => {
+                                const px = 22 + i * 19.5;
+                                const col = isSimulating && pixels[i] ? pixels[i] : null;
+                                return (
+                                    <g key={i}>
+                                        <rect x={px} y="15" width="16" height="24" rx="2" fill="#f8fafc" stroke="#94a3b8" strokeWidth="0.9" />
+                                        <circle cx={px + 8} cy="27" r="5.5" fill={col || "#334155"} stroke="#64748b" strokeWidth="0.7" />
+                                        {col && <circle cx={px + 8} cy="27" r="8" fill={col} opacity="0.35" />}
+                                    </g>
+                                );
+                            })}
+                            <text x="96" y="12" fill="#94a3b8" fontSize="4.8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">WS2812B 8-BIT NEOPIXEL</text>
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, -100%) translateY(-6px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* LORA SX1278 / RFM95 TRANSCEIVER (136x96) */}
+            {type === "module-lora" && (() => {
+                const pins = [
+                    { id: "vcc", name: "VCC (3.3V)", x: 12, y: 88 },
+                    { id: "gnd", name: "GND", x: 28, y: 88 },
+                    { id: "nss", name: "NSS / CS", x: 44, y: 88 },
+                    { id: "sck", name: "SCK", x: 60, y: 88 },
+                    { id: "mosi", name: "MOSI", x: 76, y: 88 },
+                    { id: "miso", name: "MISO", x: 92, y: 88 },
+                    { id: "rst", name: "RST", x: 108, y: 88 },
+                    { id: "dio0", name: "DIO0", x: 124, y: 88 }
+                ];
+                return (
+                    <div style={{ width: 136, height: 96, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 136 96" width="136" height="96" style={{ display: "block", overflow: "visible" }}>
+                            {/* SMA Brass Antenna Connector + Whip */}
+                            <rect x="58" y="-14" width="20" height="16" rx="2" fill="#d97706" stroke="#92400e" strokeWidth="1" />
+                            <rect x="64" y="-34" width="8" height="22" rx="3" fill="#18181b" stroke="#3f3f46" strokeWidth="1" />
+                            {/* Dark Purple/Blue LoRa PCB */}
+                            <rect x="0" y="0" width="136" height="96" rx="6" fill="#312e81" stroke="#4338ca" strokeWidth="1.5" />
+                            {/* Silver RF Shielding Can */}
+                            <rect x="28" y="14" width="80" height="50" rx="3" fill="#cbd5e1" stroke="#64748b" strokeWidth="1.2" />
+                            <rect x="33" y="19" width="70" height="40" rx="2" fill="#e2e8f0" />
+                            <text x="68" y="36" fill="#1e293b" fontSize="8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">SX1278</text>
+                            <text x="68" y="47" fill="#475569" fontSize="5.5" fontFamily="monospace" textAnchor="middle">LoRa 433/915MHz</text>
+                            {/* Status LED */}
+                            <circle cx="16" cy="20" r="3" fill={isSimulating ? "#22c55e" : "#14532d"} />
+                            {/* 8-Pin Header */}
+                            <rect x="5" y="81" width="126" height="12" rx="2" fill="#09090b" />
+                            {pins.map((p) => (
+                                <g key={p.id}>
+                                    <circle cx={p.x} cy={p.y} r="2.6" fill="#fbbf24" />
+                                    <text x={p.x} y="78" fill="#e0e7ff" fontSize="4.2" fontFamily="monospace" textAnchor="middle">{p.id.toUpperCase()}</text>
+                                </g>
+                            ))}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* NRF24L01+ 2.4GHZ RF TRANSCEIVER (128x84) */}
+            {type === "module-nrf24" && (() => {
+                const pins = [
+                    { id: "vcc", name: "VCC (3.3V)", x: 10, y: 76 },
+                    { id: "gnd", name: "GND", x: 25, y: 76 },
+                    { id: "ce", name: "CE", x: 40, y: 76 },
+                    { id: "csn", name: "CSN", x: 55, y: 76 },
+                    { id: "sck", name: "SCK", x: 70, y: 76 },
+                    { id: "mosi", name: "MOSI", x: 85, y: 76 },
+                    { id: "miso", name: "MISO", x: 100, y: 76 },
+                    { id: "irq", name: "IRQ", x: 115, y: 76 }
+                ];
+                return (
+                    <div style={{ width: 128, height: 84, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 128 84" width="128" height="84" style={{ display: "block" }}>
+                            <rect x="0" y="0" width="128" height="84" rx="5" fill="#0f172a" stroke="#334155" strokeWidth="1.4" />
+                            {/* Gold PCB Meander Trace Antenna */}
+                            <path d="M 14 14 L 14 6 L 28 6 L 28 16 L 42 16 L 42 6 L 56 6 L 56 16 L 70 16 L 70 6 L 84 6 L 84 14" fill="none" stroke="#f59e0b" strokeWidth="2.4" strokeLinecap="square" />
+                            {/* nRF24L01 QFN IC & 16MHz Crystal */}
+                            <rect x="26" y="28" width="28" height="28" rx="2" fill="#18181b" stroke="#475569" strokeWidth="1" />
+                            <text x="40" y="44" fill="#cbd5e1" fontSize="5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">nRF24L01</text>
+                            <rect x="66" y="32" width="26" height="16" rx="3" fill="#cbd5e1" stroke="#64748b" strokeWidth="1" />
+                            <text x="79" y="42" fill="#1e293b" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">16.000</text>
+                            <circle cx="108" cy="36" r="3" fill={isSimulating ? "#38bdf8" : "#1e293b"} />
+                            {/* 8-Pin Header */}
+                            <rect x="4" y="69" width="120" height="11" rx="2" fill="#020617" />
+                            {pins.map((p) => (
+                                <g key={p.id}>
+                                    <circle cx={p.x} cy={p.y} r="2.4" fill="#fbbf24" />
+                                    <text x={p.x} y="66" fill="#94a3b8" fontSize="4" fontFamily="monospace" textAnchor="middle">{p.id.toUpperCase()}</text>
+                                </g>
+                            ))}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* MCP2515 CAN BUS TRANSCEIVER (144x88) */}
+            {type === "module-can" && (() => {
+                const pins = [
+                    { id: "vcc", name: "VCC (5V)", x: 14, y: 80 },
+                    { id: "gnd", name: "GND", x: 30, y: 80 },
+                    { id: "cs", name: "CS", x: 46, y: 80 },
+                    { id: "so", name: "SO / MISO", x: 62, y: 80 },
+                    { id: "si", name: "SI / MOSI", x: 78, y: 80 },
+                    { id: "sck", name: "SCK", x: 94, y: 80 },
+                    { id: "int", name: "INT", x: 110, y: 80 },
+                    { id: "canh", name: "CANH (CAN High)", x: 134, y: 28 },
+                    { id: "canl", name: "CANL (CAN Low)", x: 134, y: 56 }
+                ];
+                return (
+                    <div style={{ width: 144, height: 88, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 144 88" width="144" height="88" style={{ display: "block" }}>
+                            <rect x="0" y="0" width="144" height="88" rx="5" fill="#1e3a8a" stroke="#1d4ed8" strokeWidth="1.5" />
+                            {/* MCP2515 & TJA1050 ICs */}
+                            <rect x="16" y="18" width="38" height="22" rx="2" fill="#18181b" stroke="#475569" strokeWidth="1" />
+                            <text x="35" y="31" fill="#e2e8f0" fontSize="5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">MCP2515</text>
+                            <rect x="64" y="20" width="24" height="18" rx="2" fill="#18181b" stroke="#475569" strokeWidth="1" />
+                            <text x="76" y="31" fill="#94a3b8" fontSize="4.2" fontFamily="monospace" textAnchor="middle">TJA1050</text>
+                            {/* 8MHz Crystal */}
+                            <rect x="22" y="46" width="24" height="12" rx="3" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.9" />
+                            <text x="34" y="54" fill="#1e293b" fontSize="4.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">8.000M</text>
+                            {/* Right 2-Way CAN Screw Terminal */}
+                            <rect x="122" y="14" width="20" height="56" rx="2.5" fill="#16a34a" stroke="#14532d" strokeWidth="1" />
+                            <circle cx="134" cy="28" r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                            <circle cx="134" cy="56" r="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.8" />
+                            <text x="118" y="30" fill="#ffffff" fontSize="4.5" fontFamily="monospace" textAnchor="end">CANH</text>
+                            <text x="118" y="58" fill="#ffffff" fontSize="4.5" fontFamily="monospace" textAnchor="end">CANL</text>
+                            {/* 7-Pin SPI Header */}
+                            <rect x="6" y="73" width="112" height="11" rx="2" fill="#09090b" />
+                            {pins.slice(0, 7).map((p) => (
+                                <g key={p.id}>
+                                    <circle cx={p.x} cy={p.y} r="2.5" fill="#fbbf24" />
+                                    <text x={p.x} y="70" fill="#dbeafe" fontSize="4.2" fontFamily="monospace" textAnchor="middle">{p.id.toUpperCase()}</text>
+                                </g>
+                            ))}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* HC-05 BLUETOOTH MODULE (128x76) */}
+            {type === "module-bluetooth" && (() => {
+                const pins = [
+                    { id: "state", name: "STATE (Link Status)", x: 18, y: 68 },
+                    { id: "rxd", name: "RXD (UART Receive 3.3V)", x: 36, y: 68 },
+                    { id: "txd", name: "TXD (UART Transmit)", x: 54, y: 68 },
+                    { id: "gnd", name: "GND (Ground)", x: 72, y: 68 },
+                    { id: "vcc", name: "VCC (3.6V - 6V)", x: 90, y: 68 },
+                    { id: "en", name: "EN / KEY (AT Mode)", x: 108, y: 68 }
+                ];
+                const isBtPaired = Boolean(simState?.isPaired || component?.isBtConnected);
+                return (
+                    <div style={{ width: 128, height: 76, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 128 76" width="128" height="76" style={{ display: "block" }}>
+                            {/* Green Carrier Breakout Board */}
+                            <rect x="0" y="0" width="128" height="76" rx="5" fill="#15803d" stroke="#14532d" strokeWidth="1.5" />
+                            {/* Clear Protective Heatshrink Accent */}
+                            <rect x="3" y="3" width="122" height="70" rx="4" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="0.8" />
+                            {/* Blue EGBT-045MS Daughterboard */}
+                            <rect x="14" y="8" width="100" height="44" rx="2.5" fill="#1d4ed8" stroke="#1e3a8a" strokeWidth="1.1" />
+                            {/* Gold PCB Meander Antenna (Left) */}
+                            <path d="M 20 18 L 20 12 L 26 12 L 26 24 L 32 24 L 32 12 L 38 12 L 38 24 L 44 24 L 44 12 L 50 12 L 50 18" fill="none" stroke="#fbbf24" strokeWidth="2.2" strokeLinecap="square" />
+                            {/* CSR BC417 QFN Chip & 26MHz Crystal */}
+                            <rect x="56" y="16" width="24" height="22" rx="2" fill="#18181b" stroke="#475569" strokeWidth="0.9" />
+                            <text x="68" y="29" fill="#e2e8f0" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">BC417</text>
+                            <rect x="86" y="18" width="18" height="12" rx="2" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.8" />
+                            <text x="95" y="26" fill="#1e293b" fontSize="4" fontFamily="monospace" fontWeight="bold" textAnchor="middle">26M</text>
+                            {/* HC-05 Silkscreen & Status LED */}
+                            <text x="64" y="47" fill="#dbeafe" fontSize="5.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">HC-05 BLUETOOTH</text>
+                            <circle cx="24" cy="40" r="3.4" fill={isSimulating ? (isBtPaired ? "#38bdf8" : "#ef4444") : "#450a0a"} stroke="#09090b" strokeWidth="0.7" />
+                            {isSimulating && (
+                                <circle cx="24" cy="40" r="6" fill={isBtPaired ? "#38bdf8" : "#ef4444"} opacity="0.32" />
+                            )}
+                            {/* KEY/EN Tactile Switch */}
+                            <rect x="98" y="36" width="12" height="10" rx="1.5" fill="#e2e8f0" stroke="#64748b" strokeWidth="0.7" />
+                            <circle cx="104" cy="41" r="2.6" fill="#0f172a" />
+                            {/* 6-Pin Header Strip */}
+                            <rect x="8" y="61" width="110" height="12" rx="2" fill="#09090b" />
+                            {pins.map((p) => (
+                                <g key={p.id}>
+                                    <circle cx={p.x} cy={p.y} r="2.6" fill="#fbbf24" />
+                                    <text x={p.x} y="58" fill="#ffffff" fontSize="4.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{p.id.toUpperCase()}</text>
+                                </g>
+                            ))}
+                        </svg>
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                window.dispatchEvent(new CustomEvent("twinlab:open_bt_terminal"));
+                            }}
+                            title="Open Real-Time Bluetooth Terminal & Web Bluetooth Pairing"
+                            style={{
+                                position: "absolute",
+                                top: -18,
+                                right: 0,
+                                padding: "2px 7px",
+                                borderRadius: 6,
+                                border: "1px solid rgba(56, 189, 248, 0.45)",
+                                background: "rgba(15, 23, 42, 0.92)",
+                                color: "#38bdf8",
+                                fontSize: 10,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4
+                            }}
+                        >
+                            <i className="ri-bluetooth-line"></i> BT Terminal
+                        </button>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
                         ))}
                     </div>
                 );

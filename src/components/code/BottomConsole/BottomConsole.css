@@ -254,7 +254,7 @@
 .console-tab-btn {
     width: auto !important;
     height: 22px !important;
-    background: transparent !important;
+    background: transparent;
     border: none !important;
     color: #94a3b8;
     font-size: 10.5px;
@@ -291,13 +291,13 @@
 }
 
 .console-tab-btn.active {
-    background: var(--project-accent, #FF8A00);
-    color: #0f172a;
+    background: var(--project-accent, #FF8A00) !important;
+    color: #0f172a !important;
 }
 
 .console-tab-btn.alerts-tab.active {
-    background: #ef4444;
-    color: #ffffff;
+    background: #ef4444 !important;
+    color: #ffffff !important;
 }
 
 .console-icon-btn.active-tool {

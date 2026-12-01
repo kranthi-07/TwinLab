@@ -2,6 +2,8 @@ import "./dashboard.css";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import NewProjectModal from "../../components/NewProjectModal/NewProjectModal";
+import ProjectPreviewModal from "../../components/common/ProjectPreviewModal";
+import { ComponentArt } from "../../components/common/ComponentArt";
 
 const PROJECTS_STORAGE_KEY = "twinlab_user_projects";
 const ACTIVE_STORAGE_KEY = "twinlab_active_project";
@@ -10,6 +12,7 @@ const DRAFT_STORAGE_KEY = "twinlab_workspace_draft";
 export const STARTER_TEMPLATES = [
     {
         id: "arduino",
+        boardType: "arduino-uno",
         name: "Arduino Uno R3",
         chip: "ATmega328P",
         badge: "Beginner Friendly",
@@ -20,6 +23,7 @@ export const STARTER_TEMPLATES = [
     },
     {
         id: "esp32",
+        boardType: "esp32-s3",
         name: "ESP32 IoT Node",
         chip: "ESP32-S3",
         badge: "Wi-Fi & Bluetooth",
@@ -30,6 +34,7 @@ export const STARTER_TEMPLATES = [
     },
     {
         id: "pi",
+        boardType: "raspberry-pi-pico",
         name: "Raspberry Pi Pico",
         chip: "RP2040",
         badge: "MicroPython Ready",
@@ -40,6 +45,7 @@ export const STARTER_TEMPLATES = [
     },
     {
         id: "blank",
+        boardType: null,
         name: "Blank Canvas",
         chip: "Clean Workspace",
         badge: "Build From Scratch",
@@ -49,6 +55,59 @@ export const STARTER_TEMPLATES = [
         accent: "#10B981"
     }
 ];
+
+function buildStarterCircuit(templateId, now = Date.now()) {
+    if (templateId === "esp32") {
+        return {
+            components: [
+                { id: `esp32-${now}`, type: "esp32-devkit", name: "ESP32 DevKit V1", x: 160, y: 160 },
+                { id: `bb-${now + 1}`, type: "breadboard-half", name: "Breadboard (Half)", x: 480, y: 160 },
+                { id: `res-${now + 2}`, type: "resistor", name: "Resistor (220Ω)", resistance: 220, x: 672, y: 272 },
+                { id: `led-${now + 3}`, type: "led", name: "5mm LED (Blue)", color: "#3b82f6", x: 736, y: 288 }
+            ],
+            wires: [
+                { id: `wire-${now + 4}`, color: "#3b82f6", points: [{ x: 304, y: 320 }, { x: 672, y: 240 }] },
+                { id: `wire-${now + 5}`, color: "#0f172a", points: [{ x: 304, y: 368 }, { x: 752, y: 240 }] }
+            ]
+        };
+    }
+    if (templateId === "arduino") {
+        return {
+            components: [
+                { id: `ard-${now}`, type: "arduino-uno", name: "Arduino Uno R3", x: 144, y: 160 },
+                { id: `bb-${now + 1}`, type: "breadboard-half", name: "Breadboard (Half)", x: 512, y: 160 },
+                { id: `res-${now + 2}`, type: "resistor", name: "Resistor (220Ω)", resistance: 220, x: 704, y: 272 },
+                { id: `led-${now + 3}`, type: "led", name: "5mm LED (Red)", color: "#ef4444", x: 768, y: 288 }
+            ],
+            wires: [
+                { id: `wire-${now + 4}`, color: "#ef4444", points: [{ x: 352, y: 176 }, { x: 704, y: 240 }] },
+                { id: `wire-${now + 5}`, color: "#0f172a", points: [{ x: 336, y: 176 }, { x: 784, y: 240 }] }
+            ]
+        };
+    }
+    const boardMap = {
+        pi: { type: "raspberry-pi-pico", name: "Raspberry Pi Pico" },
+        "arduino-mega": { type: "arduino-mega", name: "Arduino Mega 2560" },
+        "arduino-nano": { type: "arduino-nano", name: "Arduino Nano" },
+        "esp8266-nodemcu": { type: "esp8266-nodemcu", name: "ESP8266 NodeMCU" },
+        "stm32-nucleo": { type: "stm32-nucleo", name: "STM32 Nucleo-64" },
+        "stm32-blue-pill": { type: "stm32-blue-pill", name: "STM32 Blue Pill" },
+        "teensy-41": { type: "teensy-41", name: "Teensy 4.1" },
+        "nordic-nrf52840": { type: "nordic-nrf52840", name: "Nordic nRF52840" },
+        attiny85: { type: "attiny85", name: "ATtiny85" }
+    };
+    const board = boardMap[templateId];
+    if (board) {
+        return {
+            components: [
+                { id: `${templateId}-${now}`, type: board.type, name: board.name, x: 160, y: 160 },
+                { id: `bb-${now + 1}`, type: "breadboard-half", name: "Breadboard (Half)", x: 520, y: 160 }
+            ],
+            wires: []
+        };
+    }
+    return { components: [], wires: [] };
+}
 
 const ARCHITECTURE_CORES = [
     {
@@ -1254,6 +1313,7 @@ function Dashboard({ onOpenWorkspace }) {
     const [projects, setProjects] = useState(getInitialProjects);
     const [openModal, setOpenModal] = useState(false);
     const [selectedTemplateForModal, setSelectedTemplateForModal] = useState("esp32");
+    const [previewProject, setPreviewProject] = useState(null);
     const [activeCoreTab, setActiveCoreTab] = useState("esp32");
     const [projectFilter, setProjectFilter] = useState("all");
 
@@ -1336,41 +1396,7 @@ function Dashboard({ onOpenWorkspace }) {
         const finalName = name?.trim() || suggestedName;
         const now = Date.now();
 
-        let initialComponents = [];
-        let initialWires = [];
-
-        if (template === "esp32") {
-            initialComponents = [
-                { id: `esp32-${now}`, type: "esp32-devkit", name: "ESP32 DevKit V1", x: 160, y: 160 },
-                { id: `bb-${now + 1}`, type: "breadboard-half", name: "Breadboard (Half)", x: 480, y: 160 },
-                { id: `res-${now + 2}`, type: "resistor", name: "Resistor (220Ω)", resistance: 220, x: 672, y: 272 },
-                { id: `led-${now + 3}`, type: "led", name: "5mm LED (Blue)", color: "#3b82f6", x: 736, y: 288 }
-            ];
-            initialWires = [
-                { id: `wire-${now + 4}`, color: "#3b82f6", points: [{ x: 304, y: 320 }, { x: 672, y: 240 }] },
-                { id: `wire-${now + 5}`, color: "#0f172a", points: [{ x: 304, y: 368 }, { x: 752, y: 240 }] }
-            ];
-        } else if (template === "arduino") {
-            initialComponents = [
-                { id: `ard-${now}`, type: "arduino-uno", name: "Arduino Uno R3", x: 144, y: 160 },
-                { id: `bb-${now + 1}`, type: "breadboard-half", name: "Breadboard (Half)", x: 512, y: 160 },
-                { id: `res-${now + 2}`, type: "resistor", name: "Resistor (220Ω)", resistance: 220, x: 704, y: 272 },
-                { id: `led-${now + 3}`, type: "led", name: "5mm LED (Red)", color: "#ef4444", x: 768, y: 288 }
-            ];
-            initialWires = [
-                { id: `wire-${now + 4}`, color: "#ef4444", points: [{ x: 352, y: 176 }, { x: 704, y: 240 }] },
-                { id: `wire-${now + 5}`, color: "#0f172a", points: [{ x: 336, y: 176 }, { x: 784, y: 240 }] }
-            ];
-        } else if (template === "pi") {
-            initialComponents = [
-                { id: `pi-${now}`, type: "raspberry-pi-pico", name: "Raspberry Pi Pico", x: 160, y: 160 },
-                { id: `bb-${now + 1}`, type: "breadboard-half", name: "Breadboard (Half)", x: 480, y: 160 }
-            ];
-            initialWires = [];
-        } else if (template === "blank") {
-            initialComponents = [];
-            initialWires = [];
-        }
+        const { components: initialComponents, wires: initialWires } = buildStarterCircuit(template, now);
 
         const newProject = {
             id: `proj-${now}`,
@@ -1450,8 +1476,16 @@ function Dashboard({ onOpenWorkspace }) {
     };
 
     const handleTemplateClick = (tmpl) => {
-        setSelectedTemplateForModal(tmpl.id);
-        setOpenModal(true);
+        const now = Date.now();
+        const { components, wires } = buildStarterCircuit(tmpl.id, now);
+        setPreviewProject({
+            ...tmpl,
+            template: tmpl.id,
+            isTemplatePreview: true,
+            lastEdited: "Starter Template",
+            components,
+            wires
+        });
     };
 
     const currentCore = ARCHITECTURE_CORES.find(c => c.id === activeCoreTab) || ARCHITECTURE_CORES[0];
@@ -1556,7 +1590,7 @@ function Dashboard({ onOpenWorkspace }) {
                     {activeProject && projects.length > 0 ? (
                         <ProjectCircuitMiniPreview 
                             project={activeProject} 
-                            onOpen={handleOpenProject} 
+                            onOpen={(proj) => setPreviewProject(proj)} 
                         />
                     ) : (
                         <HeroEmptyShowcase 
@@ -1618,7 +1652,7 @@ function Dashboard({ onOpenWorkspace }) {
                                 className="project-card tech-project-card"
                                 whileHover={{ y: -4, borderColor: p.accent || "#FF8A00" }}
                                 whileTap={{ scale: 0.98 }}
-                                onClick={() => handleOpenProject(p)}
+                                onClick={() => setPreviewProject(p)}
                             >
                                 <div className="tech-corner-decor tl"></div>
                                 <div className="tech-corner-decor tr"></div>
@@ -1732,6 +1766,19 @@ function Dashboard({ onOpenWorkspace }) {
                                         <i className={t.icon}></i>
                                     </div>
                                     <span className="template-arch-badge font-mono">{t.badge}</span>
+                                </div>
+
+                                <div className={`template-board-preview ${!t.boardType ? "is-blank" : ""}`}>
+                                    {t.boardType ? (
+                                        <div className="template-board-art">
+                                            <ComponentArt type={t.boardType} />
+                                        </div>
+                                    ) : (
+                                        <div className="template-blank-grid">
+                                            <i className="ri-add-circle-line" style={{ color: t.accent }}></i>
+                                            <span>Empty Grid</span>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div className="template-content">
@@ -1918,6 +1965,23 @@ function Dashboard({ onOpenWorkspace }) {
                 initialTemplate={selectedTemplateForModal}
                 onClose={() => setOpenModal(false)}
                 onCreateProject={handleCreateProject}
+            />
+
+            <ProjectPreviewModal
+                project={previewProject}
+                onCancel={() => setPreviewProject(null)}
+                onTwinThis={(proj) => {
+                    setPreviewProject(null);
+                    if (proj?.isTemplatePreview) {
+                        handleCreateProject({
+                            name: proj.name,
+                            template: proj.template,
+                            color: proj.accent
+                        });
+                    } else if (proj) {
+                        handleOpenProject(proj);
+                    }
+                }}
             />
         </>
     );
