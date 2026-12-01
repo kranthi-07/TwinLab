@@ -124,7 +124,8 @@
     top: 0;
     left: 0;
     pointer-events: none;
-    transition: transform 0.08s cubic-bezier(0, 0, 0.2, 1);
+    will-change: transform;
+    transition: transform 0.05s linear;
     z-index: 100;
 }
 

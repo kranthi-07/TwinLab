@@ -507,29 +507,66 @@ function Workspace({ onBackToHome }) {
     }, []);
 
     // Listen to real-time collaboration mutations and room status
+    const justJoinedCollabRef = useRef(false);
+    const prevPeerCountRef = useRef(0);
     useEffect(() => {
         const unsubscribe = collaborationService.subscribe(({ event, data }) => {
             if (event === "ROOM_JOINED") {
                 setCollabActive(true);
+                justJoinedCollabRef.current = true;
+                prevPeerCountRef.current = 0;
             } else if (event === "ROOM_LEFT") {
                 setCollabActive(false);
+                justJoinedCollabRef.current = false;
+                prevPeerCountRef.current = 0;
+            } else if (event === "PEER_LIST_CHANGED") {
+                const count = Array.isArray(data) ? data.length : 0;
+                if (count > prevPeerCountRef.current && (componentsRef.current?.length > 0 || wiresRef.current?.length > 0)) {
+                    // Share current workspace state with newly joined teammate
+                    collaborationService.broadcastMutation("SYNC_STATE", {
+                        components: componentsRef.current || [],
+                        wires: wiresRef.current || [],
+                        code: userCode
+                    });
+                }
+                prevPeerCountRef.current = count;
             } else if (event === "REMOTE_MUTATION") {
                 const { actionType, data: payload } = data;
-                if (actionType === "ADD_COMPONENT") {
-                    setComponents(prev => [...prev, payload]);
-                } else if (actionType === "MOVE_COMPONENT") {
+                if (actionType === "SYNC_STATE" && payload) {
+                    if (justJoinedCollabRef.current || (componentsRef.current?.length || 0) === 0) {
+                        justJoinedCollabRef.current = false;
+                        if (Array.isArray(payload.components)) setComponents(payload.components);
+                        if (Array.isArray(payload.wires)) setWires(payload.wires);
+                        if (typeof payload.code === "string" && payload.code.trim()) setUserCode(payload.code);
+                    }
+                } else if (actionType === "ADD_COMPONENT" && payload) {
+                    setComponents(prev => prev.some(c => c.id === payload.id) ? prev : [...prev, payload]);
+                } else if (actionType === "MOVE_COMPONENT" && payload) {
                     setComponents(prev => prev.map(c => c.id === payload.id ? { ...c, x: payload.x, y: payload.y } : c));
-                } else if (actionType === "UPDATE_COMPONENT") {
+                } else if (actionType === "UPDATE_COMPONENT" && payload) {
                     setComponents(prev => prev.map(c => c.id === payload.id ? { ...c, ...payload.updates } : c));
-                } else if (actionType === "DELETE_COMPONENT") {
-                    setComponents(prev => prev.filter(c => c.id !== payload.id));
-                    setWires(prev => prev.filter(w => w.from.componentId !== payload.id && w.to.componentId !== payload.id));
-                } else if (actionType === "ADD_WIRE") {
-                    setWires(prev => [...prev, payload]);
-                } else if (actionType === "DELETE_WIRE") {
+                } else if (actionType === "DELETE_COMPONENT" && payload) {
+                    if (payload.id === "all") {
+                        setComponents([]);
+                        setWires([]);
+                    } else if (Array.isArray(payload.id)) {
+                        setComponents(prev => prev.filter(c => !payload.id.includes(c.id)));
+                        setWires(prev => prev.filter(w => !payload.id.includes(w.fromComponentId) && !payload.id.includes(w.toComponentId)));
+                    } else {
+                        setComponents(prev => prev.filter(c => c.id !== payload.id));
+                        setWires(prev => prev.filter(w =>
+                            w.fromComponentId !== payload.id &&
+                            w.toComponentId !== payload.id &&
+                            w.from?.componentId !== payload.id &&
+                            w.to?.componentId !== payload.id
+                        ));
+                    }
+                } else if (actionType === "ADD_WIRE" && payload) {
+                    setWires(prev => prev.some(w => w.id === payload.id) ? prev : [...prev, payload]);
+                } else if (actionType === "DELETE_WIRE" && payload) {
                     setWires(prev => prev.filter(w => w.id !== payload.id));
                 } else if (actionType === "UPDATE_CODE") {
-                    if (payload && payload.code) setUserCode(payload.code);
+                    if (payload && typeof payload.code === "string") setUserCode(payload.code);
                 }
             }
         });
@@ -555,8 +592,22 @@ function Workspace({ onBackToHome }) {
         const now = Date.now();
         if (now - lastCursorBroadcastRef.current > 40) {
             lastCursorBroadcastRef.current = now;
-            const worldX = (e.clientX - viewport.pan.x) / viewport.zoom;
-            const worldY = (e.clientY - viewport.pan.y) / viewport.zoom;
+            const canvasEl = document.querySelector(".canvas");
+            const rect = canvasEl ? canvasEl.getBoundingClientRect() : e.currentTarget.getBoundingClientRect();
+            const vpLayer = document.querySelector(".canvas-viewport-layer");
+            let curPanX = viewport.pan.x;
+            let curPanY = viewport.pan.y;
+            let curZoom = viewport.zoom;
+            if (vpLayer && vpLayer.style.transform) {
+                const m = vpLayer.style.transform.match(/translate3d\(([-\d.]+)px,\s*([-\d.]+)px,\s*[-\d.]+px\)\s*scale\(([-\d.]+)\)/);
+                if (m) {
+                    curPanX = parseFloat(m[1]);
+                    curPanY = parseFloat(m[2]);
+                    curZoom = parseFloat(m[3]) || 1;
+                }
+            }
+            const worldX = (e.clientX - rect.left - curPanX) / curZoom;
+            const worldY = (e.clientY - rect.top - curPanY) / curZoom;
             collaborationService.broadcastCursor(worldX, worldY);
         }
     }, [collabActive, viewport]);
@@ -703,9 +754,16 @@ function Workspace({ onBackToHome }) {
         }
     }, [activeTargetBoard?.id]);
 
+    const collabCodeSyncTimerRef = useRef(null);
     const handleCodeChange = useCallback((newCode) => {
         setUserCode(newCode);
         setIsUnsaved(true);
+        if (collaborationService.roomId) {
+            if (collabCodeSyncTimerRef.current) clearTimeout(collabCodeSyncTimerRef.current);
+            collabCodeSyncTimerRef.current = setTimeout(() => {
+                collaborationService.broadcastMutation("UPDATE_CODE", { code: newCode });
+            }, 300);
+        }
         if (activeTargetBoard?.id) {
             boardFlashedCodesRef.current[activeTargetBoard.id] = newCode;
             updateComponentDirect(activeTargetBoard.id, {
@@ -1891,6 +1949,9 @@ function Workspace({ onBackToHome }) {
             setComponents(prev => [...prev, placed]);
             setSelectedId(placed.id);
             setIsUnsaved(true);
+            if (collaborationService.roomId) {
+                collaborationService.broadcastMutation("ADD_COMPONENT", placed);
+            }
             return;
         }
 
@@ -1931,6 +1992,9 @@ function Workspace({ onBackToHome }) {
         recordSnapshot();
         setComponents(prev => [...prev, placedComp]);
         setSelectedId(placedComp.id);
+        if (collaborationService.roomId) {
+            collaborationService.broadcastMutation("ADD_COMPONENT", placedComp);
+        }
         if (isMcuType(placedComp.type)) {
             setTargetMcuId(placedComp.id);
         }
@@ -1967,11 +2031,17 @@ function Workspace({ onBackToHome }) {
             }
         }
         updateComponentDirect(id, updates);
+        if (collaborationService.roomId) {
+            collaborationService.broadcastMutation("UPDATE_COMPONENT", { id, updates });
+        }
     };
 
     const executeDeleteComponent = (id, record = true) => {
         if (!id) return;
         if (record) recordSnapshot();
+        if (collaborationService.roomId) {
+            collaborationService.broadcastMutation("DELETE_COMPONENT", { id });
+        }
         if (id === "all") {
             setComponents([]);
             setWires([]);
@@ -2067,6 +2137,9 @@ function Workspace({ onBackToHome }) {
         recordSnapshot();
         setWires(prev => [...prev, wire]);
         setIsUnsaved(true);
+        if (collaborationService.roomId) {
+            collaborationService.broadcastMutation("ADD_WIRE", wire);
+        }
     };
 
     const handleDeleteWire = (id, record = true) => {
@@ -2074,6 +2147,9 @@ function Workspace({ onBackToHome }) {
         if (!targetId) return;
         if (record) recordSnapshot();
         setWires(prev => prev.filter(w => w.id !== targetId));
+        if (collaborationService.roomId) {
+            collaborationService.broadcastMutation("DELETE_WIRE", { id: targetId });
+        }
         if (selectedWireId === targetId) setSelectedWireId(null);
         setIsUnsaved(true);
         setToastMessage("🗑 Deleted Wire (Del)");
