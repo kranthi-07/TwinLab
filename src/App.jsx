@@ -27,7 +27,8 @@ function App() {
     const [view, setView] = useState(() => {
         const h = window.location.hash;
         const p = window.location.pathname.toLowerCase();
-        if (h.startsWith("#share=") || h.startsWith("#/share=")) {
+        const searchParams = new URLSearchParams(window.location.search);
+        if (h.startsWith("#share=") || h.startsWith("#/share=") || searchParams.get("collab")) {
             return "workspace";
         }
         const navEntry = performance.getEntriesByType?.("navigation")?.[0];

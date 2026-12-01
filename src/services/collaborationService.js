@@ -1,7 +1,9 @@
 /**
  * TwinLab X - Real-Time Multi-User Collaboration Service
- * Enables simultaneous co-editing and live multi-cursor presence across peers.
+ * Enables simultaneous co-editing and live multi-cursor presence across devices & networks.
  */
+
+import { CloudRemoteClient } from "../simulation/cloudRemoteClient";
 
 const PEER_COLORS = [
     "#38bdf8", // Sky Blue
@@ -16,13 +18,26 @@ const PEER_COLORS = [
 
 const COLLAB_STORAGE_KEY = "twinlab_collab_profile_v1";
 
+export function generateRoomCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for (let i = 0; i < 6; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return `TL-${code}`;
+}
+
 class CollaborationService {
     constructor() {
         this.channel = null;
+        this.cloudClient = null;
+        this.cloudStatus = "idle"; // "idle" | "connecting" | "connected" | "offline"
         this.roomId = null;
         this.myId = "user_" + Math.random().toString(36).substring(2, 9);
         this.profile = this.loadProfile();
         this.peers = new Map(); // peerId -> { id, name, role, color, cursor: {x,y}, selectedComponentId, lastSeen }
+        this.chatHistory = [];
+        this.seenMsgIds = new Set();
         this.listeners = new Set();
         this.heartbeatTimer = null;
     }
@@ -57,22 +72,55 @@ class CollaborationService {
         this.notify("PROFILE_CHANGE", this.profile);
     }
 
-    joinRoom(roomId = "TL-LAB-402") {
-        if (this.channel) {
+    createRoom() {
+        const uniqueCode = generateRoomCode();
+        this.joinRoom(uniqueCode);
+        return uniqueCode;
+    }
+
+    joinRoom(roomId) {
+        const cleanId = (roomId || "").trim().toUpperCase();
+        if (!cleanId) return;
+
+        if (this.channel || this.cloudClient) {
             this.leaveRoom();
         }
 
-        this.roomId = roomId;
-        this.channel = new BroadcastChannel(`twinlab_collab_${roomId}`);
+        this.roomId = cleanId;
         this.peers.clear();
+        this.chatHistory = [];
+        this.seenMsgIds.clear();
 
-        this.channel.onmessage = (e) => {
-            const msg = e.data;
-            if (!msg || msg.senderId === this.myId) return;
-            this.handleIncomingMessage(msg);
-        };
+        if (typeof BroadcastChannel !== "undefined") {
+            try {
+                this.channel = new BroadcastChannel(`twinlab_collab_${cleanId}`);
+                this.channel.onmessage = (e) => {
+                    const msg = e.data;
+                    if (!msg || msg.senderId === this.myId) return;
+                    this.handleIncomingMessage(msg);
+                };
+            } catch (_) {}
+        }
 
-        // Announce presence
+        // Cross-Device Cloud Relay (works across different PCs, phones, Wi-Fi & Mobile Data)
+        this.cloudStatus = "connecting";
+        this.cloudClient = new CloudRemoteClient({
+            topic: `twinlab/v3/collab/${cleanId}`,
+            onStatusChange: (status) => {
+                this.cloudStatus = status;
+                this.notify("CLOUD_STATUS", status);
+            },
+            onConnect: () => {
+                this.broadcast("PEER_JOIN", { profile: this.profile });
+            },
+            onMessage: (msg) => {
+                if (!msg || msg.senderId === this.myId) return;
+                this.handleIncomingMessage(msg);
+            }
+        });
+        this.cloudClient.connect();
+
+        // Announce presence locally right away
         this.broadcast("PEER_JOIN", { profile: this.profile });
 
         // Start heartbeat to maintain active peer list and cull stale connections
@@ -82,34 +130,49 @@ class CollaborationService {
             this.cullStalePeers();
         }, 3000);
 
-        this.notify("ROOM_JOINED", { roomId, myId: this.myId, profile: this.profile });
+        this.notify("ROOM_JOINED", { roomId: cleanId, myId: this.myId, profile: this.profile });
     }
 
     leaveRoom() {
-        if (!this.channel) return;
+        if (!this.channel && !this.cloudClient && !this.roomId) return;
         this.broadcast("PEER_LEAVE", {});
         if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
         this.heartbeatTimer = null;
-        try { this.channel.close(); } catch (_) {}
-        this.channel = null;
+        if (this.channel) {
+            try { this.channel.close(); } catch (_) {}
+            this.channel = null;
+        }
+        if (this.cloudClient) {
+            try { this.cloudClient.close(); } catch (_) {}
+            this.cloudClient = null;
+        }
+        this.cloudStatus = "idle";
         this.roomId = null;
         this.peers.clear();
+        this.chatHistory = [];
+        this.seenMsgIds.clear();
         this.notify("ROOM_LEFT", {});
     }
 
     broadcast(type, payload = {}) {
-        if (!this.channel) return;
+        if (!this.roomId) return;
         const msg = {
+            msgId: `${this.myId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             senderId: this.myId,
             roomId: this.roomId,
             type,
             payload,
             timestamp: Date.now()
         };
-        try {
-            this.channel.postMessage(msg);
-        } catch (err) {
-            console.error("Collab broadcast error:", err);
+        if (this.channel) {
+            try {
+                this.channel.postMessage(msg);
+            } catch (err) {
+                console.error("Collab broadcast error:", err);
+            }
+        }
+        if (this.cloudClient?.isConnected) {
+            this.cloudClient.publish(msg);
         }
     }
 
@@ -117,23 +180,23 @@ class CollaborationService {
     // REAL-TIME ACTIONS
     // -----------------------------------------------------------------
     broadcastCursor(x, y) {
-        if (!this.channel) return;
+        if (!this.roomId) return;
         this.broadcast("CURSOR_MOVE", { x, y });
     }
 
     broadcastSelection(componentId) {
-        if (!this.channel) return;
+        if (!this.roomId) return;
         this.broadcast("SELECTION_CHANGE", { componentId });
     }
 
     broadcastMutation(actionType, data) {
         // e.g. "ADD_COMPONENT", "MOVE_COMPONENT", "ADD_WIRE", "UPDATE_CODE"
-        if (!this.channel) return;
+        if (!this.roomId) return;
         this.broadcast("MUTATION", { actionType, data });
     }
 
     broadcastChat(text) {
-        if (!this.channel) return;
+        if (!this.roomId) return;
         const chatItem = {
             id: "msg_" + Date.now(),
             senderId: this.myId,
@@ -142,6 +205,7 @@ class CollaborationService {
             text,
             time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
         };
+        this.chatHistory.push(chatItem);
         this.broadcast("CHAT_MESSAGE", chatItem);
         this.notify("NEW_CHAT", chatItem);
         return chatItem;
@@ -151,6 +215,14 @@ class CollaborationService {
     // INCOMING MESSAGE ROUTER
     // -----------------------------------------------------------------
     handleIncomingMessage(msg) {
+        if (msg.msgId) {
+            if (this.seenMsgIds.has(msg.msgId)) return;
+            this.seenMsgIds.add(msg.msgId);
+            if (this.seenMsgIds.size > 300) {
+                const first = this.seenMsgIds.values().next().value;
+                this.seenMsgIds.delete(first);
+            }
+        }
         const { senderId, type, payload } = msg;
 
         // Ensure peer exists
@@ -203,6 +275,7 @@ class CollaborationService {
                 break;
 
             case "CHAT_MESSAGE":
+                this.chatHistory.push(payload);
                 this.notify("NEW_CHAT", payload);
                 break;
 

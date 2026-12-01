@@ -18,21 +18,25 @@ export default function CollaborationModal({
     isOpen,
     onClose
 }) {
-    const [roomIdInput, setRoomIdInput] = useState(collaborationService.roomId || "TL-LAB-402");
+    const [roomIdInput, setRoomIdInput] = useState("");
     const [nameInput, setNameInput] = useState(collaborationService.profile.name);
     const [roleInput, setRoleInput] = useState(collaborationService.profile.role);
     const [colorInput, setColorInput] = useState(collaborationService.profile.color);
     const [isJoined, setIsJoined] = useState(Boolean(collaborationService.roomId));
+    const [cloudStatus, setCloudStatus] = useState(collaborationService.cloudStatus || "idle");
     const [peers, setPeers] = useState(collaborationService.getPeers());
-    const [chatMessages, setChatMessages] = useState([]);
+    const [chatMessages, setChatMessages] = useState(() => [...(collaborationService.chatHistory || [])]);
     const [chatInput, setChatInput] = useState("");
     const [copied, setCopied] = useState(false);
+    const [copiedCode, setCopiedCode] = useState(false);
 
     useEffect(() => {
         if (!isOpen) return;
 
         setIsJoined(Boolean(collaborationService.roomId));
+        setCloudStatus(collaborationService.cloudStatus || "idle");
         setPeers(collaborationService.getPeers());
+        setChatMessages([...(collaborationService.chatHistory || [])]);
         setNameInput(collaborationService.profile.name);
         setRoleInput(collaborationService.profile.role);
         setColorInput(collaborationService.profile.color);
@@ -41,9 +45,13 @@ export default function CollaborationModal({
             if (event === "PEER_LIST_CHANGED" || event === "ROOM_JOINED") {
                 setPeers(collaborationService.getPeers());
                 setIsJoined(Boolean(collaborationService.roomId));
+                setCloudStatus(collaborationService.cloudStatus || "idle");
             } else if (event === "ROOM_LEFT") {
                 setIsJoined(false);
                 setPeers([]);
+                setCloudStatus("idle");
+            } else if (event === "CLOUD_STATUS") {
+                setCloudStatus(data);
             } else if (event === "NEW_CHAT") {
                 setChatMessages(prev => [...prev, data]);
             }
@@ -54,9 +62,17 @@ export default function CollaborationModal({
 
     if (!isOpen) return null;
 
+    const handleCreateRoom = () => {
+        collaborationService.setProfile(nameInput, roleInput, colorInput);
+        const createdCode = collaborationService.createRoom();
+        setRoomIdInput(createdCode);
+        setIsJoined(true);
+    };
+
     const handleJoin = (e) => {
         e.preventDefault();
-        const rid = roomIdInput.trim() || "TL-LAB-402";
+        const rid = roomIdInput.trim().toUpperCase();
+        if (!rid) return;
         collaborationService.setProfile(nameInput, roleInput, colorInput);
         collaborationService.joinRoom(rid);
         setIsJoined(true);
@@ -81,8 +97,17 @@ export default function CollaborationModal({
         setChatInput("");
     };
 
+    const handleCopyCode = () => {
+        const code = collaborationService.roomId || roomIdInput;
+        if (!code) return;
+        navigator.clipboard.writeText(code).then(() => {
+            setCopiedCode(true);
+            setTimeout(() => setCopiedCode(false), 1800);
+        });
+    };
+
     const handleCopyLink = () => {
-        const url = `${window.location.origin}${window.location.pathname}?collab=${collaborationService.roomId || roomIdInput}`;
+        const url = `${window.location.origin}/workspace?collab=${collaborationService.roomId || roomIdInput}`;
         navigator.clipboard.writeText(url).then(() => {
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
@@ -122,11 +147,22 @@ export default function CollaborationModal({
                             {isJoined ? (
                                 <div className="room-connected-banner">
                                     <div className="connected-status-row">
-                                        <div className="status-indicator-live"></div>
-                                        <div>
-                                            <span className="connected-label">Connected to Room:</span>
+                                        <div className={`status-indicator-live ${cloudStatus === "connected" ? "online" : ""}`}></div>
+                                        <div style={{ flex: 1 }}>
+                                            <span className="connected-label">
+                                                Room Code ({cloudStatus === "connected" ? "Cloud Sync Live" : "Connecting Cloud..."}):
+                                            </span>
                                             <strong className="room-id-display">{collaborationService.roomId}</strong>
                                         </div>
+                                        <button
+                                            type="button"
+                                            className="copy-code-mini-btn"
+                                            onClick={handleCopyCode}
+                                            title="Copy Room Code"
+                                        >
+                                            <i className={copiedCode ? "ri-check-line" : "ri-key-2-line"}></i>
+                                            <span>{copiedCode ? "Copied!" : "Copy Code"}</span>
+                                        </button>
                                     </div>
                                     <div className="connected-actions">
                                         <button 
@@ -134,8 +170,8 @@ export default function CollaborationModal({
                                             className="copy-collab-btn"
                                             onClick={handleCopyLink}
                                         >
-                                            <i className={copied ? "ri-check-line" : "ri-file-copy-line"}></i>
-                                            <span>{copied ? "Link Copied!" : "Copy Share Link"}</span>
+                                            <i className={copied ? "ri-check-line" : "ri-links-line"}></i>
+                                            <span>{copied ? "Link Copied!" : "Copy Invite Link"}</span>
                                         </button>
                                         <button 
                                             type="button" 
@@ -148,23 +184,40 @@ export default function CollaborationModal({
                                     </div>
                                 </div>
                             ) : (
-                                <form onSubmit={handleJoin} className="room-join-form">
-                                    <div className="form-group">
-                                        <label>Room Code or Name</label>
-                                        <input 
-                                            type="text" 
-                                            value={roomIdInput} 
-                                            onChange={(e) => setRoomIdInput(e.target.value)}
-                                            placeholder="e.g. TL-LAB-402"
-                                            className="collab-text-input"
-                                            required
-                                        />
-                                    </div>
-                                    <button type="submit" className="join-room-btn">
-                                        <i className="ri-user-add-line"></i>
-                                        <span>Join / Create Room</span>
+                                <div className="room-setup-split">
+                                    <button
+                                        type="button"
+                                        className="create-room-btn"
+                                        onClick={handleCreateRoom}
+                                    >
+                                        <i className="ri-add-circle-line"></i>
+                                        <span>Create New Room (Generate Unique Code)</span>
                                     </button>
-                                </form>
+
+                                    <div className="room-or-divider">
+                                        <span>OR JOIN TEAMMATE&apos;S ROOM</span>
+                                    </div>
+
+                                    <form onSubmit={handleJoin} className="room-join-form">
+                                        <div className="form-group">
+                                            <label>Enter Room Code</label>
+                                            <div className="join-code-row">
+                                                <input 
+                                                    type="text" 
+                                                    value={roomIdInput} 
+                                                    onChange={(e) => setRoomIdInput(e.target.value.toUpperCase())}
+                                                    placeholder="e.g. TL-7K4M9P"
+                                                    className="collab-text-input code-input"
+                                                    required
+                                                />
+                                                <button type="submit" className="join-room-btn">
+                                                    <i className="ri-login-box-line"></i>
+                                                    <span>Join Room</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
                             )}
                         </div>
 
