@@ -777,10 +777,10 @@ function CodeEditor({
         <motion.div 
             className={`code-editor-dock mode-${editorMode.replace("_", "-")}`}
             style={customWidth ? { width: `${customWidth}px` } : undefined}
-            initial={{ opacity: 0, scale: 0.96, y: 14 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 14 }}
-            transition={{ type: "spring", stiffness: 360, damping: 32 }}
+            initial={{ x: "100%", opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: "100%", opacity: 0 }}
+            transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
         >
             {/* Draggable Left Resize Handle for Custom Pixel Width */}
             <div 
@@ -1582,22 +1582,23 @@ function CodeEditor({
             {/* Mode Switch Warning Modal */}
             <AnimatePresence>
                 {isModeSwitchModalOpen && (
-                    <div className="modal-backdrop-layer">
+                    <div className="ide-modal-backdrop" onClick={() => setIsModeSwitchModalOpen(false)}>
                         <motion.div 
                             className="ide-modal-card mode-switch-modal-card"
-                            initial={{ opacity: 0, scale: 0.94, y: 10 }}
+                            onClick={(e) => e.stopPropagation()}
+                            initial={{ opacity: 0, scale: 0.95, y: 8 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.94, y: 10 }}
-                            transition={{ duration: 0.16 }}
+                            exit={{ opacity: 0, scale: 0.95, y: 8 }}
+                            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                         >
                             <div className="ide-modal-header">
-                                <div className="modal-title-with-icon">
-                                    <i className="ri-shuffle-line modal-head-icon warning"></i>
+                                <div className="modal-title-wrap">
+                                    <i className="ri-shuffle-line modal-icon"></i>
                                     <h3>Switch Editor Mode?</h3>
                                 </div>
                                 <button
                                     type="button"
-                                    className="modal-close-icon-btn"
+                                    className="modal-close-btn"
                                     onClick={() => setIsModeSwitchModalOpen(false)}
                                 >
                                     <i className="ri-close-line"></i>
@@ -1632,7 +1633,7 @@ function CodeEditor({
                                 )}
                             </div>
 
-                            <div className="modal-footer-row">
+                            <div className="modal-actions mode-switch-footer">
                                 <button
                                     type="button"
                                     className="modal-btn secondary"

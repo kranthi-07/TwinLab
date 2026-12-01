@@ -1197,7 +1197,7 @@
     width: 96px;
     position: relative;
     user-select: none;
-    filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.6)) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.35));
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.16));
 }
 
 /* 1. Top Mounting Bracket & Protruding Terminals */
@@ -1628,7 +1628,7 @@
 .aa-battery-case {
     position: relative;
     user-select: none;
-    filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.6));
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.16));
 }
 
 .battery-leads-header {
@@ -1782,7 +1782,7 @@
     width: 176px;
     position: relative;
     user-select: none;
-    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65));
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.16));
 }
 
 .lcd-i2c-header {
@@ -2446,7 +2446,7 @@
     padding: 6px;
     position: relative;
     user-select: none;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.18);
 }
 
 .battery-case-lid {
@@ -2693,7 +2693,7 @@
     border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #f8fafc 0%, #cbd5e1 24%, #64748b 55%, #1e293b 85%, #0f172a 100%);
     border: 2px solid #475569;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7), inset 0 2px 6px rgba(255, 255, 255, 0.65);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22), inset 0 2px 6px rgba(255, 255, 255, 0.65);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -3022,7 +3022,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.75));
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.16));
     transition: transform 0.05s ease-out;
 }
 
@@ -3170,7 +3170,7 @@
     border-radius: 6px;
     background: linear-gradient(135deg, #fef08a 0%, #facc15 30%, #eab308 80%, #ca8a04 100%);
     border: 2px solid #a16207;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), inset 0 2px 5px rgba(255, 255, 255, 0.7);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2), inset 0 2px 5px rgba(255, 255, 255, 0.7);
     transform: translateZ(8px);
     display: flex;
     flex-direction: column;

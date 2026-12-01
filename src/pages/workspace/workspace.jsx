@@ -25,7 +25,7 @@ import { soundManager } from "../../utils/audioManager";
 import { copyTextToClipboard } from "../../utils/clipboard";
 import { migrateLegacyComponentWires } from "../../utils/componentGeometry";
 
-const CodeEditor = lazy(() => import("../../components/workspace/CodeEditor/CodeEditor"));
+import CodeEditor from "../../components/workspace/CodeEditor/CodeEditor";
 const SchematicView = lazy(() => import("../../components/workspace/SchematicView/SchematicView"));
 const Oscilloscope = lazy(() => import("../../components/workspace/Instruments/Oscilloscope"));
 const ComponentSearchModal = lazy(() => import("../../components/workspace/SearchModal/ComponentSearchModal"));
@@ -60,18 +60,20 @@ function calculateSymmetricalCenter(compsList, wiresList) {
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     compsList.forEach(c => {
         const compW = c.type?.startsWith("breadboard") ? (c.type === "breadboard-full" ? 560 : 320) :
-                      c.type?.includes("arduino") ? 140 :
-                      c.type?.includes("esp32") ? 100 :
+                      c.type?.includes("arduino") ? 180 :
+                      c.type?.includes("esp") || c.type?.includes("nodemcu") ? 240 :
+                      c.type?.includes("servo") ? 130 :
                       c.type === "sensor-pir" ? 110 :
                       c.type === "sensor-ultrasonic" ? 90 :
                       c.type === "motor-dc" ? 96 :
                       c.type?.startsWith("lcd") ? 180 : 70;
         const compH = c.type?.startsWith("breadboard") ? 288 :
-                      c.type?.includes("arduino") ? 100 :
-                      c.type?.includes("esp32") ? 130 :
+                      c.type?.includes("arduino") ? 130 :
+                      c.type?.includes("esp") || c.type?.includes("nodemcu") ? 130 :
+                      c.type?.includes("servo") ? 110 :
                       c.type === "sensor-pir" ? 80 :
                       c.type === "sensor-ultrasonic" ? 60 :
-                      c.type === "motor-dc" ? 96 :
+                      c.type === "motor-dc" ? 110 :
                       c.type?.startsWith("lcd") ? 75 : 70;
         minX = Math.min(minX, c.x || 0);
         maxX = Math.max(maxX, (c.x || 0) + compW);
@@ -99,8 +101,8 @@ function calculateSymmetricalCenter(compsList, wiresList) {
     const viewH = typeof window !== "undefined" ? (window.innerHeight || 800) : 800;
 
     let optimalZoom = 1;
-    const availW = viewW * 0.88;
-    const availH = viewH * 0.84;
+    const availW = viewW * 0.86;
+    const availH = (viewH - 130) * 0.86;
     if (circuitW > availW || circuitH > availH) {
         const scaleX = availW / circuitW;
         const scaleY = availH / circuitH;
@@ -108,11 +110,14 @@ function calculateSymmetricalCenter(compsList, wiresList) {
         optimalZoom = rawScale >= 0.92 ? 1 : Math.max(0.4, Math.round(rawScale * 20) / 20);
     }
 
+    // Offset vertical center slightly downward to clear the TopFloatingBar
+    const targetCenterY = Math.round(viewH * 0.54);
+
     return {
         zoom: optimalZoom,
         pan: {
             x: Math.round(viewW / 2 - circuitCenterX * optimalZoom),
-            y: Math.round(viewH / 2 - circuitCenterY * optimalZoom)
+            y: Math.round(targetCenterY - circuitCenterY * optimalZoom)
         }
     };
 }
@@ -2686,18 +2691,18 @@ function Workspace({ onBackToHome }) {
                     <motion.div 
                         className="exit-modal-overlay" 
                         onClick={() => setShowExitModal(false)}
-                        initial={{ opacity: 0, backdropFilter: "blur(0px)" }}
-                        animate={{ opacity: 1, backdropFilter: "blur(12px)" }}
-                        exit={{ opacity: 0, backdropFilter: "blur(0px)" }}
-                        transition={{ duration: 0.2 }}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                     >
                         <motion.div 
                             className="exit-modal" 
                             onClick={(e) => e.stopPropagation()}
-                            initial={{ opacity: 0, scale: 0.88, y: 20 }}
+                            initial={{ opacity: 0, scale: 0.95, y: 10 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.9, y: 12 }}
-                            transition={{ type: "spring", stiffness: 420, damping: 28 }}
+                            exit={{ opacity: 0, scale: 0.95, y: 8 }}
+                            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                         >
                             <div className="exit-modal-icon">
                                 <i className="ri-alert-line"></i>

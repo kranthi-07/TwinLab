@@ -11,25 +11,68 @@ const LearnPage = lazy(() => import("../pages/learn/LearnPage"));
 const ClassroomsPage = lazy(() => import("../pages/classrooms/ClassroomsPage"));
 const SettingsPage = lazy(() => import("../pages/settings/SettingsPage"));
 
+const TAB_TO_PATH = {
+    Dashboard: "/dashboard",
+    Components: "/components",
+    Learn: "/learn",
+    Classrooms: "/classrooms",
+    Settings: "/settings",
+};
+
+const PATH_TO_TAB = {
+    "/": "Dashboard",
+    "/dashboard": "Dashboard",
+    "/components": "Components",
+    "/learn": "Learn",
+    "/classrooms": "Classrooms",
+    "/settings": "Settings",
+};
+
 function HomepageLayout({ onOpenWorkspace }) {
     const [activeTab, setActiveTab] = useState(() => {
         const h = window.location.hash;
         if (h.startsWith("#classroom") || h.startsWith("#/classroom")) return "Classrooms";
-        return "Dashboard";
+        return PATH_TO_TAB[window.location.pathname.toLowerCase()] || "Dashboard";
     });
 
+    const handleSelectTab = (tabId) => {
+        setActiveTab(tabId);
+        const targetPath = TAB_TO_PATH[tabId] || "/dashboard";
+        if (window.location.pathname.toLowerCase() !== targetPath || window.location.hash) {
+            window.history.pushState({ tab: tabId }, "", targetPath + window.location.search);
+        }
+    };
+
     useEffect(() => {
-        const handleHash = () => {
+        // Normalize initial URL (e.g. "/" or "/#" -> "/dashboard") without adding a history entry
+        const h = window.location.hash;
+        const targetPath = TAB_TO_PATH[activeTab] || "/dashboard";
+        if (!h.startsWith("#classroom") && !h.startsWith("#/classroom")) {
+            if (window.location.pathname.toLowerCase() !== targetPath || h) {
+                window.history.replaceState({ tab: activeTab }, "", targetPath + window.location.search);
+            }
+        }
+    }, []);
+
+    useEffect(() => {
+        const syncFromLocation = () => {
             const h = window.location.hash;
             if (h.startsWith("#classroom") || h.startsWith("#/classroom")) {
                 setActiveTab("Classrooms");
+                return;
+            }
+            const nextTab = PATH_TO_TAB[window.location.pathname.toLowerCase()];
+            if (nextTab) {
+                setActiveTab(nextTab);
             }
         };
-        const handleEvent = () => setActiveTab("Classrooms");
-        window.addEventListener("hashchange", handleHash);
+        const handleEvent = () => handleSelectTab("Classrooms");
+        window.addEventListener("popstate", syncFromLocation);
+        window.addEventListener("hashchange", syncFromLocation);
         window.addEventListener("twinlab:open_classrooms", handleEvent);
         return () => {
-            window.removeEventListener("hashchange", handleHash);
+            window.removeEventListener("popstate", syncFromLocation);
+            window.removeEventListener("hashchange", syncFromLocation);
             window.removeEventListener("twinlab:open_classrooms", handleEvent);
         };
     }, []);
@@ -48,7 +91,7 @@ function HomepageLayout({ onOpenWorkspace }) {
                 <Sidebar 
                     onOpenWorkspace={onOpenWorkspace} 
                     activeTab={activeTab} 
-                    onSelectTab={setActiveTab} 
+                    onSelectTab={handleSelectTab} 
                 />
 
                 <main className="page">

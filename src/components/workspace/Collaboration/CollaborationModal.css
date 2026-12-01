@@ -471,3 +471,86 @@
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+/* Light Mode Overrides */
+[data-theme-category="light"] .collab-modal-card {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .collab-modal-header {
+    background: #f8fafc;
+    border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme-category="light"] .collab-subtitle,
+[data-theme-category="light"] .collab-section-title,
+[data-theme-category="light"] .connected-label,
+[data-theme-category="light"] .peer-role,
+[data-theme-category="light"] .no-peers-msg {
+    color: #475569;
+}
+
+[data-theme-category="light"] .collab-close-btn {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+[data-theme-category="light"] .collab-close-btn:hover {
+    background: #cbd5e1;
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .collab-section-card {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme-category="light"] .form-group label {
+    color: #334155;
+}
+
+[data-theme-category="light"] .collab-text-input,
+[data-theme-category="light"] .collab-select,
+[data-theme-category="light"] .chat-text-input {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.16);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .room-connected-banner,
+[data-theme-category="light"] .peer-row,
+[data-theme-category="light"] .chat-messages-container {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.12);
+}
+
+[data-theme-category="light"] .room-id-display {
+    color: #0284c7;
+}
+
+[data-theme-category="light"] .copy-collab-btn {
+    background: #f1f5f9;
+    border-color: rgba(15, 23, 42, 0.14);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .copy-collab-btn:hover {
+    background: #e2e8f0;
+    border-color: #0284c7;
+}
+
+[data-theme-category="light"] .peer-name {
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .chat-text {
+    color: #1e293b;
+}
+
+[data-theme-category="light"] .palette-swatch.active {
+    border-color: #0f172a;
+    box-shadow: 0 0 10px rgba(15, 23, 42, 0.25);
+}

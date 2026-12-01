@@ -505,3 +505,108 @@
 .login-switch-prompt button:hover {
     color: #7dd3fc;
 }
+
+/* Light Mode Overrides */
+[data-theme-category="light"] .login-modal-card.compact-clean-card {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .login-close-btn {
+    background: #f1f5f9;
+    border-color: rgba(15, 23, 42, 0.12);
+    color: #475569;
+}
+
+[data-theme-category="light"] .login-tabs {
+    background: #f1f5f9;
+    border-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme-category="light"] .login-tab {
+    color: #475569;
+}
+
+[data-theme-category="light"] .login-tab:hover {
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .login-tab.active {
+    background: #ffffff;
+    color: #0284c7;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme-category="light"] .guest-save-banner-title,
+[data-theme-category="light"] .guest-mode-pane h4 {
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .guest-save-banner-desc,
+[data-theme-category="light"] .guest-mode-pane p,
+[data-theme-category="light"] .login-field label {
+    color: #475569;
+}
+
+[data-theme-category="light"] .login-input-wrap {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.16);
+}
+
+[data-theme-category="light"] .login-input-wrap:focus-within {
+    background: #ffffff;
+    border-color: #0284c7;
+}
+
+[data-theme-category="light"] .login-input-wrap input,
+[data-theme-category="light"] .login-input-wrap select {
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .login-input-wrap select option {
+    background: #ffffff;
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .login-eye-btn:hover {
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .login-divider::before,
+[data-theme-category="light"] .login-divider::after {
+    background: rgba(15, 23, 42, 0.12);
+}
+
+[data-theme-category="light"] .google-auth-btn {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.14);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .google-auth-btn:hover:not(:disabled) {
+    background: #f1f5f9;
+    border-color: rgba(15, 23, 42, 0.24);
+}
+
+[data-theme-category="light"] .guest-feature-list {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme-category="light"] .guest-feature-item {
+    color: #334155;
+}
+
+[data-theme-category="light"] .login-feedback-banner.error {
+    color: #b91c1c;
+}
+
+[data-theme-category="light"] .login-feedback-banner.success {
+    color: #047857;
+}
+
+[data-theme-category="light"] .login-switch-prompt button {
+    color: #0284c7;
+}

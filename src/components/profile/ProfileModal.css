@@ -439,3 +439,75 @@
     background: rgba(255, 255, 255, 0.1);
     color: #ffffff;
 }
+
+/* Light Mode Overrides */
+[data-theme-category="light"] .simple-profile-card {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .simple-profile-header,
+[data-theme-category="light"] .simple-user-summary,
+[data-theme-category="light"] .simple-profile-footer {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme-category="light"] .simple-header-title,
+[data-theme-category="light"] .simple-user-name,
+[data-theme-category="light"] .simple-projects-title,
+[data-theme-category="light"] .simple-project-name,
+[data-theme-category="light"] .simple-info-value {
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .simple-avatar-dot {
+    border-color: #f8fafc;
+}
+
+[data-theme-category="light"] .simple-user-badge {
+    color: #0369a1;
+    background: rgba(2, 132, 199, 0.1);
+    border-color: rgba(2, 132, 199, 0.25);
+}
+
+[data-theme-category="light"] .simple-info-group {
+    border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme-category="light"] .simple-info-row,
+[data-theme-category="light"] .simple-project-item {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme-category="light"] .simple-info-label,
+[data-theme-category="light"] .simple-project-meta,
+[data-theme-category="light"] .simple-projects-count {
+    color: #475569;
+}
+
+[data-theme-category="light"] .simple-copy-btn,
+[data-theme-category="light"] .simple-action-btn.close {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.14);
+    color: #334155;
+}
+
+[data-theme-category="light"] .simple-copy-btn:hover,
+[data-theme-category="light"] .simple-action-btn.close:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .simple-projects-empty {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.14);
+    color: #475569;
+}
+
+[data-theme-category="light"] .simple-action-btn.logout {
+    color: #dc2626;
+}

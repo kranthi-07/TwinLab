@@ -1603,7 +1603,7 @@ function SmallComponent({
                                 fill={`url(#lcd-pcb-grad-${id})`}
                                 stroke="#14532d"
                                 strokeWidth="2"
-                                filter="drop-shadow(0 10px 24px rgba(0,0,0,0.65))"
+                                filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))"
                             />
 
                             {/* 4 White Corner Mounting Screw Holes */}
@@ -1845,7 +1845,7 @@ function SmallComponent({
                         className={`oled-module-container ${isPowered ? "powered-on" : ""}`}
                         style={{ width: pcbW, height: pcbH, position: "relative", userSelect: "none" }}
                     >
-                        <svg viewBox={`0 0 ${pcbW} ${pcbH}`} width={pcbW} height={pcbH} style={{ display: "block", filter: "drop-shadow(0 10px 22px rgba(0,0,0,0.65))" }}>
+                        <svg viewBox={`0 0 ${pcbW} ${pcbH}`} width={pcbW} height={pcbH} style={{ display: "block", filter: "drop-shadow(0 2px 5px rgba(0,0,0,0.16))" }}>
                             <defs>
                                 <linearGradient id={`oled-pcb-${id}`} x1="0" y1="0" x2="1" y2="1">
                                     <stop offset="0%" stopColor="#143a73" />
@@ -2000,7 +2000,7 @@ function SmallComponent({
                 ];
                 return (
                     <div style={{ width: 224, height: 224, position: "relative", userSelect: "none" }}>
-                        <svg viewBox="0 0 224 224" width="224" height="224" style={{ display: "block", filter: "drop-shadow(0 8px 16px rgba(0,0,0,0.45))" }}>
+                        <svg viewBox="0 0 224 224" width="224" height="224" style={{ display: "block", filter: "drop-shadow(0 2px 5px rgba(0,0,0,0.16))" }}>
                             <defs>
                                 <linearGradient id={`pv-frame-${id}`} x1="0" y1="0" x2="1" y2="1">
                                     <stop offset="0%" stopColor="#334155" />
@@ -2223,7 +2223,7 @@ function SmallComponent({
                 ];
                 return (
                     <div style={{ width: 160, height: 160, position: "relative", userSelect: "none" }}>
-                        <svg viewBox="0 0 160 160" width="160" height="160" style={{ display: "block", overflow: "visible", filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.45))" }}>
+                        <svg viewBox="0 0 160 160" width="160" height="160" style={{ display: "block", overflow: "visible", filter: "drop-shadow(0 2px 5px rgba(0,0,0,0.16))" }}>
                             {pins.map(p => (
                                 <g key={p.id}>
                                     <line x1={p.x} y1="130" x2={p.x} y2="160" stroke={p.id === "vcc" ? "#ef4444" : p.id === "gnd" ? "#475569" : "#22c55e"} strokeWidth="3.2" strokeLinecap="round" />
@@ -2306,7 +2306,7 @@ function SmallComponent({
                 ];
                 return (
                     <div style={{ width: 160, height: 80, position: "relative", userSelect: "none" }}>
-                        <svg viewBox="0 0 160 80" width="160" height="80" style={{ display: "block", filter: "drop-shadow(0 6px 12px rgba(0,0,0,0.45))" }}>
+                        <svg viewBox="0 0 160 80" width="160" height="80" style={{ display: "block", filter: "drop-shadow(0 2px 5px rgba(0,0,0,0.16))" }}>
                             {/* Blue-Black TM1637 PCB */}
                             <rect x="2" y="2" width="156" height="76" rx="5" fill="#0f172a" stroke="#334155" strokeWidth="1.6" />
                             {/* Mounting Holes */}
@@ -2413,7 +2413,7 @@ function SmallComponent({
                         display: "flex",
                         flexDirection: "column",
                         gap: 6,
-                        boxShadow: "0 12px 24px rgba(0,0,0,0.55), inset 0 1px 1px rgba(255,255,255,0.12)"
+                        boxShadow: "0 3px 6px rgba(0,0,0,0.18), inset 0 1px 1px rgba(255,255,255,0.12)"
                     }}>
                         {/* Top IR Emitter LED + Animated Pulse Waves */}
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 2px" }}>
@@ -2499,7 +2499,7 @@ function SmallComponent({
                 ];
                 return (
                     <div style={{ width: 80, height: 96, position: "relative", userSelect: "none" }}>
-                        <svg viewBox="0 0 80 96" width="80" height="96" style={{ display: "block", filter: "drop-shadow(0 6px 12px rgba(0,0,0,0.45))" }}>
+                        <svg viewBox="0 0 80 96" width="80" height="96" style={{ display: "block", filter: "drop-shadow(0 2px 5px rgba(0,0,0,0.16))" }}>
                             {pins.map(p => (
                                 <line key={p.id} x1={p.x} y1="78" x2={p.x} y2="96" stroke="#cbd5e1" strokeWidth="2.4" />
                             ))}
@@ -2558,7 +2558,7 @@ function SmallComponent({
                 ];
                 return (
                     <div style={{ width: 80, height: 96, position: "relative", userSelect: "none" }}>
-                        <svg viewBox="0 0 80 96" width="80" height="96" style={{ display: "block", filter: "drop-shadow(0 6px 12px rgba(0,0,0,0.45))" }}>
+                        <svg viewBox="0 0 80 96" width="80" height="96" style={{ display: "block", filter: "drop-shadow(0 2px 5px rgba(0,0,0,0.16))" }}>
                             {pins.map(p => (
                                 <line key={p.id} x1={p.x} y1="78" x2={p.x} y2="96" stroke="#cbd5e1" strokeWidth="2.2" />
                             ))}
@@ -2612,7 +2612,7 @@ function SmallComponent({
                 ];
                 return (
                     <div style={{ width: 128, height: 128, position: "relative", userSelect: "none" }}>
-                        <svg viewBox="0 0 128 128" width="128" height="128" style={{ display: "block", filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.48))" }}>
+                        <svg viewBox="0 0 128 128" width="128" height="128" style={{ display: "block", filter: "drop-shadow(0 2px 5px rgba(0,0,0,0.16))" }}>
                             {pins.map(p => (
                                 <line key={p.id} x1={p.x} y1="112" x2={p.x} y2="128" stroke="#cbd5e1" strokeWidth="2.4" />
                             ))}
@@ -2819,7 +2819,7 @@ function SmallComponent({
                 ];
                 return (
                     <div style={{ width: 128, height: 64, position: "relative", userSelect: "none" }}>
-                        <svg viewBox="0 0 128 64" width="128" height="64" style={{ display: "block", filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.6))" }}>
+                        <svg viewBox="0 0 128 64" width="128" height="64" style={{ display: "block", filter: "drop-shadow(0 2px 5px rgba(0,0,0,0.16))" }}>
                             <defs>
                                 <linearGradient id={`esc-wrap-${id}`} x1="0" y1="0" x2="0" y2="1">
                                     <stop offset="0%" stopColor="#27272a" />
@@ -2885,7 +2885,7 @@ function SmallComponent({
                 ];
                 return (
                     <div style={{ width: 96, height: 96, position: "relative", userSelect: "none" }}>
-                        <svg viewBox="0 0 96 96" width="96" height="96" style={{ display: "block", filter: "drop-shadow(0 8px 16px rgba(0,0,0,0.6))" }}>
+                        <svg viewBox="0 0 96 96" width="96" height="96" style={{ display: "block", filter: "drop-shadow(0 2px 5px rgba(0,0,0,0.16))" }}>
                             <defs>
                                 <linearGradient id={`nema-alu-${id}`} x1="0" y1="0" x2="1" y2="1">
                                     <stop offset="0%" stopColor="#e2e8f0" />
@@ -2960,7 +2960,7 @@ function SmallComponent({
                 ];
                 return (
                     <div style={{ width: 96, height: 80, position: "relative", userSelect: "none" }}>
-                        <svg viewBox="0 0 96 80" width="96" height="80" style={{ display: "block", filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.6))" }}>
+                        <svg viewBox="0 0 96 80" width="96" height="80" style={{ display: "block", filter: "drop-shadow(0 2px 5px rgba(0,0,0,0.16))" }}>
                             <defs>
                                 <linearGradient id={`a4988-hs-${id}`} x1="0" y1="0" x2="1" y2="1">
                                     <stop offset="0%" stopColor="#e2e8f0" />
@@ -3794,7 +3794,7 @@ function SmallComponent({
                                     </defs>
 
                                     {/* Main 130 Cylindrical Brushed Steel Can (Diameter 92px centered at 24, -65) */}
-                                    <circle cx="24" cy="-65" r="46" fill={`url(#motor-can-grad-2d-${id})`} stroke="#475569" strokeWidth="2.5" filter="drop-shadow(0 10px 22px rgba(0,0,0,0.65))" />
+                                    <circle cx="24" cy="-65" r="46" fill={`url(#motor-can-grad-2d-${id})`} stroke="#475569" strokeWidth="2.5" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" />
                                     <circle cx="24" cy="-65" r="43" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="1" />
                                     <circle cx="24" cy="-65" r="39" fill="#0f172a" opacity="0.08" />
 
@@ -3823,7 +3823,7 @@ function SmallComponent({
                                     <text x="24" y="-88" fill="#94a3b8" fontSize="4.5" fontWeight="bold" textAnchor="middle">3V - 6V DC</text>
 
                                     {/* Center Raised Zinc Bearing Boss Collar (Matching Image 1) */}
-                                    <circle cx="24" cy="-65" r="16" fill={`url(#zinc-boss-grad-${id})`} stroke="#64748b" strokeWidth="1.8" filter="drop-shadow(0 3px 6px rgba(0,0,0,0.45))" />
+                                    <circle cx="24" cy="-65" r="16" fill={`url(#zinc-boss-grad-${id})`} stroke="#64748b" strokeWidth="1.8" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" />
                                     <circle cx="24" cy="-65" r="13" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="0.8" />
 
                                     {/* Sintered Bronze Bushing Ring */}
@@ -3854,9 +3854,9 @@ function SmallComponent({
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <path d="M 0 0 C -6 -16, -11 -32, 0 -42 C 11 -32, 6 -16, 0 0" fill={`url(#prop-blade-grad-${id})`} stroke="#0284c7" strokeWidth="1.2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.4))" />
-                                                        <path d="M 0 0 C -6 -16, -11 -32, 0 -42 C 11 -32, 6 -16, 0 0" fill={`url(#prop-blade-grad-${id})`} stroke="#0284c7" strokeWidth="1.2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.4))" transform="rotate(120)" />
-                                                        <path d="M 0 0 C -6 -16, -11 -32, 0 -42 C 11 -32, 6 -16, 0 0" fill={`url(#prop-blade-grad-${id})`} stroke="#0284c7" strokeWidth="1.2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.4))" transform="rotate(240)" />
+                                                        <path d="M 0 0 C -6 -16, -11 -32, 0 -42 C 11 -32, 6 -16, 0 0" fill={`url(#prop-blade-grad-${id})`} stroke="#0284c7" strokeWidth="1.2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" />
+                                                        <path d="M 0 0 C -6 -16, -11 -32, 0 -42 C 11 -32, 6 -16, 0 0" fill={`url(#prop-blade-grad-${id})`} stroke="#0284c7" strokeWidth="1.2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" transform="rotate(120)" />
+                                                        <path d="M 0 0 C -6 -16, -11 -32, 0 -42 C 11 -32, 6 -16, 0 0" fill={`url(#prop-blade-grad-${id})`} stroke="#0284c7" strokeWidth="1.2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" transform="rotate(240)" />
                                                         <circle cx="0" cy="0" r="7.5" fill="radial-gradient(circle, #ffffff 0%, #cbd5e1 50%, #0284c7 100%)" stroke="#0369a1" strokeWidth="1.5" />
                                                         <circle cx="0" cy="0" r="3.2" fill="#f8fafc" stroke="#94a3b8" strokeWidth="0.8" />
                                                     </>
@@ -4191,7 +4191,7 @@ function SmallComponent({
                                     <g transform="translate(24, -132)">
                                         <g ref={rotorRef}>
                                             {/* Outer optical speed encoder ring (34px diameter) */}
-                                            <circle cx="0" cy="0" r="17" fill="#18181b" stroke="#3f3f46" strokeWidth="1" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.45))" />
+                                            <circle cx="0" cy="0" r="17" fill="#18181b" stroke="#3f3f46" strokeWidth="1" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" />
                                             <circle cx="0" cy="0" r="13.5" fill="none" stroke="#facc15" strokeWidth="2.4" strokeDasharray="3 2" />
                                             <circle cx="0" cy="0" r="10" fill="#27272a" stroke="#52525b" strokeWidth="0.8" />
 
@@ -4311,7 +4311,7 @@ function SmallComponent({
                             {/* Full Hit-Box to ensure 100% reliable click-to-select anywhere on servo */}
                             <rect x="-80" y="-165" width="192" height="175" fill="transparent" pointerEvents="all" cursor="pointer" />
                             {/* Translucent Cobalt Sky Blue Servo Enclosure: Width 140px, Height 86px from Y=-146 to Y=-60 */}
-                            <rect x="-54" y="-146" width="140" height="86" rx="7" fill={isPowered ? "#0284c7" : "#0f3a56"} stroke={isPowered ? "#0369a1" : "#082f49"} strokeWidth="2.5" filter="drop-shadow(0 10px 24px rgba(0,0,0,0.65))" />
+                            <rect x="-54" y="-146" width="140" height="86" rx="7" fill={isPowered ? "#0284c7" : "#0f3a56"} stroke={isPowered ? "#0369a1" : "#082f49"} strokeWidth="2.5" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" />
                             <rect x="-48" y="-140" width="128" height="4" fill={isPowered ? "rgba(255,255,255,0.4)" : "rgba(255,255,255,0.15)"} rx="2" />
 
                             {/* Status Header Badge (Tells user if 5V power is connected) */}
@@ -4334,11 +4334,11 @@ function SmallComponent({
                             <circle cx="97" cy="-102" r="2.2" fill="#0f172a" />
 
                             {/* Splined Drive Gear Output Shaft Hub (Center at (16, -112)) */}
-                            <circle cx="16" cy="-112" r="18" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.3))" />
+                            <circle cx="16" cy="-112" r="18" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" />
 
                             {/* Large Rotating White Nylon Servo Horn with multiple linkage pushrod holes */}
                             <g style={{ transform: `rotate(${hornAngle - 90}deg)`, transformOrigin: "16px -112px", transition: "transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1)" }}>
-                                <rect x="-38" y="-120" width="108" height="16" rx="8" fill={isPowered ? "#ffffff" : "#cbd5e1"} stroke="#94a3b8" strokeWidth="1.5" filter="drop-shadow(0 4px 8px rgba(0,0,0,0.4))" />
+                                <rect x="-38" y="-120" width="108" height="16" rx="8" fill={isPowered ? "#ffffff" : "#cbd5e1"} stroke="#94a3b8" strokeWidth="1.5" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" />
                                 <circle cx="-26" cy="-112" r="2.5" fill="#475569" />
                                 <circle cx="-14" cy="-112" r="2.5" fill="#475569" />
                                 <circle cx="46" cy="-112" r="2.5" fill="#475569" />
@@ -4590,7 +4590,7 @@ function SmallComponent({
                                 fill={`url(#dip-body-grad-${id})`}
                                 stroke="#27272a"
                                 strokeWidth="1"
-                                filter="drop-shadow(0 4px 10px rgba(0,0,0,0.75))"
+                                filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))"
                             />
                             {/* Inner Bevel Border */}
                             <rect
@@ -4816,7 +4816,7 @@ function SmallComponent({
                             </defs>
 
                             {/* Blue FR-4 PCB: Width 220px, Height 96px from Y=-104 to Y=-8, X=-86 to X=134 */}
-                            <rect x="-86" y="-104" width="220" height="96" rx="8" fill="#0284c7" stroke="#0369a1" strokeWidth="2.5" filter="drop-shadow(0 10px 24px rgba(0,0,0,0.65))" />
+                            <rect x="-86" y="-104" width="220" height="96" rx="8" fill="#0284c7" stroke="#0369a1" strokeWidth="2.5" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" />
 
                             {/* 4 Corner Gold-Plated Mounting Holes with Annular Copper Rings */}
                             <circle cx="-76" cy="-94" r="3.5" fill="#ca8a04" stroke="#713f12" strokeWidth="1" />
@@ -4838,24 +4838,24 @@ function SmallComponent({
 
                             {/* Dual HUGE Aluminum Ultrasonic Transducers (Diameter 64px, radius 32px each) */}
                             {/* T (Transmitter) on Left: Center (-36, -56) */}
-                            <circle cx="-36" cy="-56" r="32" fill={`url(#sonar-transducer-grad-${id})`} stroke="#475569" strokeWidth="2.8" filter="drop-shadow(0 4px 8px rgba(0,0,0,0.45))" />
+                            <circle cx="-36" cy="-56" r="32" fill={`url(#sonar-transducer-grad-${id})`} stroke="#475569" strokeWidth="2.8" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" />
                             <circle cx="-36" cy="-56" r="29" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="1.2" />
                             <circle cx="-36" cy="-56" r="23" fill={`url(#sonar-cone-grad-${id})`} />
                             <circle cx="-36" cy="-56" r="14" fill="#334155" opacity="0.4" />
                             {/* Protective Metallic Speaker Mesh Hatch */}
                             <line x1="-50" y1="-56" x2="-22" y2="-56" stroke="rgba(255,255,255,0.2)" strokeWidth="1" />
                             <line x1="-36" y1="-70" x2="-36" y2="-42" stroke="rgba(255,255,255,0.2)" strokeWidth="1" />
-                            <text x="-36" y="-50" fill="#f8fafc" fontSize="18" fontWeight="900" textAnchor="middle" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.8))">T</text>
+                            <text x="-36" y="-50" fill="#f8fafc" fontSize="18" fontWeight="900" textAnchor="middle" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))">T</text>
 
                             {/* R (Receiver) on Right: Center (84, -56) */}
-                            <circle cx="84" cy="-56" r="32" fill={`url(#sonar-transducer-grad-${id})`} stroke="#475569" strokeWidth="2.8" filter="drop-shadow(0 4px 8px rgba(0,0,0,0.45))" />
+                            <circle cx="84" cy="-56" r="32" fill={`url(#sonar-transducer-grad-${id})`} stroke="#475569" strokeWidth="2.8" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" />
                             <circle cx="84" cy="-56" r="29" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="1.2" />
                             <circle cx="84" cy="-56" r="23" fill={`url(#sonar-cone-grad-${id})`} />
                             <circle cx="84" cy="-56" r="14" fill="#334155" opacity="0.4" />
                             {/* Protective Metallic Speaker Mesh Hatch */}
                             <line x1="70" y1="-56" x2="98" y2="-56" stroke="rgba(255,255,255,0.2)" strokeWidth="1" />
                             <line x1="84" y1="-70" x2="84" y2="-42" stroke="rgba(255,255,255,0.2)" strokeWidth="1" />
-                            <text x="84" y="-50" fill="#f8fafc" fontSize="18" fontWeight="900" textAnchor="middle" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.8))">R</text>
+                            <text x="84" y="-50" fill="#f8fafc" fontSize="18" fontWeight="900" textAnchor="middle" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))">R</text>
 
                             {/* Silkscreen Brand & Spec Labels */}
                             <text x="24" y="-88" fill="#ffffff" fontSize="9.5" fontWeight="900" textAnchor="middle" letterSpacing="0.05em">HC-SR04</text>
@@ -4980,7 +4980,7 @@ function SmallComponent({
                                         fill="rgba(15, 23, 42, 0.92)"
                                         stroke={isBallInRange ? "#38bdf8" : "rgba(100, 116, 139, 0.5)"}
                                         strokeWidth={isBallInRange ? "1.8" : "1"}
-                                        filter={isBallInRange ? "drop-shadow(0 0 12px rgba(56, 189, 248, 0.55)) drop-shadow(0 4px 8px rgba(0,0,0,0.5))" : "drop-shadow(0 4px 8px rgba(0,0,0,0.4))"}
+                                        filter={isBallInRange ? "drop-shadow(0 0 12px rgba(56, 189, 248, 0.55)) drop-shadow(0 2px 5px rgba(0,0,0,0.16))" : "drop-shadow(0 2px 5px rgba(0,0,0,0.16))"}
                                     />
                                     {/* Status Indicator LED Dot */}
                                     <circle
@@ -5143,7 +5143,7 @@ function SmallComponent({
                             {/* Hitbox strictly matching PCB dimensions to prevent intercepting clicks on the cone/ball */}
                             <rect x="-84" y="-132" width="200" height="124" rx="8" fill="transparent" pointerEvents="all" cursor="pointer" />
                             {/* Dark Green FR-4 PCB: Width 200px, Height 124px from Y=-132 to Y=-8, X=-84 to X=116 */}
-                            <rect x="-84" y="-132" width="200" height="124" rx="8" fill="#15803d" stroke="#166534" strokeWidth="2.5" filter="drop-shadow(0 10px 24px rgba(0,0,0,0.65))" />
+                            <rect x="-84" y="-132" width="200" height="124" rx="8" fill="#15803d" stroke="#166534" strokeWidth="2.5" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" />
 
                             {/* 4 Corner Gold Mounting Holes with Annular Copper Rings */}
                             <circle cx="-74" cy="-122" r="3.5" fill="#ca8a04" stroke="#713f12" strokeWidth="1" />
@@ -5213,7 +5213,7 @@ function SmallComponent({
                             <text x="92" y="-39" fill={isMotion ? "#fca5a5" : "#94a3b8"} fontSize="4.5" fontWeight="900" textAnchor="middle" fontFamily="monospace">DET-2</text>
 
                             {/* Center: HUGE Hemispherical White Fresnel Dome (Diameter 80px, Radius 40px at (16, -70)) */}
-                            <circle cx="16" cy="-70" r="40" fill={isMotion ? "#fee2e2" : "#f8fafc"} stroke={isMotion ? "#ef4444" : "#cbd5e1"} strokeWidth={isMotion ? "3.5" : "2.5"} filter={isMotion ? "drop-shadow(0 0 20px rgba(239,68,68,0.75))" : "drop-shadow(0 6px 14px rgba(0,0,0,0.35))"} />
+                            <circle cx="16" cy="-70" r="40" fill={isMotion ? "#fee2e2" : "#f8fafc"} stroke={isMotion ? "#ef4444" : "#cbd5e1"} strokeWidth={isMotion ? "3.5" : "2.5"} filter={isMotion ? "drop-shadow(0 0 20px rgba(239,68,68,0.75))" : "drop-shadow(0 2px 5px rgba(0,0,0,0.16))"} />
                             {isMotion && <circle cx="16" cy="-70" r="36" fill="rgba(239, 68, 68, 0.18)" />}
                             {/* Motion Alert Aura Ring around Fresnel Dome */}
                             {isMotion && (
@@ -5573,7 +5573,7 @@ function SmallComponent({
                             </defs>
 
                             {/* Main Upper Control Board (Width 48, Height 46 from Y=-116 to Y=-70) */}
-                            <rect x="-8" y="-116" width="48" height="46" rx="4" fill={`url(#soil-pcb-grad-${id})`} stroke="#7f1d1d" strokeWidth="1.2" filter="drop-shadow(0 6px 14px rgba(0,0,0,0.5))" />
+                            <rect x="-8" y="-116" width="48" height="46" rx="4" fill={`url(#soil-pcb-grad-${id})`} stroke="#7f1d1d" strokeWidth="1.2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" />
 
                             {/* Mounting Hole */}
                             <circle cx="16" cy="-94" r="3.2" fill="#ca8a04" stroke="#713f12" strokeWidth="0.8" />
@@ -6319,7 +6319,7 @@ function SmallComponent({
                             display: "flex",
                             flexDirection: "column",
                             gap: 8,
-                            boxShadow: "0 10px 22px rgba(0,0,0,0.5)"
+                            boxShadow: "0 3px 6px rgba(0,0,0,0.18)"
                         }}>
                             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 7, flex: 1 }}>
                                 {rows.flat().map((k) => {
@@ -6645,7 +6645,7 @@ function SmallComponent({
                 ];
                 return (
                     <div style={{ width: 80, height: 48, position: "relative", userSelect: "none" }}>
-                        <svg viewBox="0 0 80 48" width="80" height="48" style={{ display: "block", filter: "drop-shadow(0 4px 10px rgba(0,0,0,0.45))" }}>
+                        <svg viewBox="0 0 80 48" width="80" height="48" style={{ display: "block", filter: "drop-shadow(0 2px 5px rgba(0,0,0,0.16))" }}>
                             <rect x="2" y="4" width="76" height="40" rx="4" fill="#18181b" stroke={isEnergized ? "#22c55e" : "#3f3f46"} strokeWidth="1.5" />
                             <text x="26" y="18" fill="#e2e8f0" fontSize="7" fontFamily="monospace" fontWeight="900">LU-5-R</text>
                             <text x="26" y="27" fill="#94a3b8" fontSize="5" fontFamily="monospace">5V DC / 10A</text>

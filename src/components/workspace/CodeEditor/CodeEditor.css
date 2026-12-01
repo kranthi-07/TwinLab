@@ -89,21 +89,25 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 10px;
-    gap: 8px;
+    padding: 0 10px 0 12px;
+    gap: 6px;
+    min-width: 0;
 }
 
 /* Board Name Section */
 .topbar-board-section {
     display: flex;
     align-items: center;
-    flex-shrink: 0;
+    flex: 0 1 auto;
     min-width: 0;
+    overflow: hidden;
 }
 
 .board-selector-wrap {
     position: relative;
     display: inline-flex;
+    max-width: 100%;
+    min-width: 0;
 }
 
 .board-pill-btn {
@@ -112,6 +116,8 @@
     gap: 7px;
     height: 30px;
     padding: 0 10px;
+    max-width: 100%;
+    overflow: hidden;
     border-radius: 7px;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.08);
@@ -343,7 +349,9 @@
 .topbar-language-section {
     display: flex;
     align-items: center;
-    flex-shrink: 0;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .custom-lang-selector-wrap {
@@ -601,6 +609,7 @@
 .ide-topbar-close-btn {
     width: 28px;
     height: 28px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1805,4 +1814,8 @@
 .editor-inline-toast i {
     font-size: 13px;
     color: #10b981;
+}
+
+.mode-switch-footer {
+    padding: 0 18px 16px;
 }

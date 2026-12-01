@@ -23,19 +23,23 @@ function App() {
     const [showIntro, setShowIntro] = useState(() => !parseRemoteSessionFromHash(window.location.hash));
     const [welcomeUsername, setWelcomeUsername] = useState(null);
 
-    // Stay in workspace on page reload (#workspace), but load Homepage on fresh open/reopen
+    // Stay in workspace on page reload (/workspace or #workspace), but load Dashboard on fresh open/reopen
     const [view, setView] = useState(() => {
         const h = window.location.hash;
+        const p = window.location.pathname.toLowerCase();
         if (h.startsWith("#share=") || h.startsWith("#/share=")) {
             return "workspace";
         }
         const navEntry = performance.getEntriesByType?.("navigation")?.[0];
         const isReload = navEntry?.type === "reload" || performance?.navigation?.type === 1;
-        if (isReload && (h === "#workspace" || h === "#/workspace")) {
+        if (isReload && (p === "/workspace" || h === "#workspace" || h === "#/workspace")) {
+            if (p !== "/workspace") {
+                window.history.replaceState(null, "", "/workspace" + window.location.search);
+            }
             return "workspace";
         }
-        if (h === "#workspace" || h === "#/workspace") {
-            window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        if (p === "/workspace" || h === "#workspace" || h === "#/workspace") {
+            window.history.replaceState(null, "", "/dashboard" + window.location.search);
         }
         try {
             localStorage.setItem(VIEW_STORAGE_KEY, "home");
@@ -43,34 +47,43 @@ function App() {
         return "home";
     });
 
-    // Sync hash and storage whenever view changes
+    // Sync clean path URL and storage whenever view changes
     const navigateTo = (nextView) => {
         setView(nextView);
         localStorage.setItem(VIEW_STORAGE_KEY, nextView);
         if (nextView === "workspace") {
-            if (!window.location.hash.startsWith("#share=")) {
-                window.location.hash = "workspace";
+            if (!window.location.hash.startsWith("#share=") && !window.location.hash.startsWith("#/share=")) {
+                if (window.location.pathname.toLowerCase() !== "/workspace" || window.location.hash) {
+                    window.history.pushState({ view: "workspace" }, "", "/workspace" + window.location.search);
+                }
             }
         } else {
-            window.location.hash = "";
+            if (window.location.pathname.toLowerCase() === "/workspace" || window.location.pathname === "/" || window.location.hash) {
+                window.history.pushState({ view: "home" }, "", "/dashboard" + window.location.search);
+            }
         }
     };
 
-    // Listen to hash changes (e.g. forward/back in browser or clicking share link)
+    // Listen to browser navigation (Back/Forward) and hash changes (share/remote links)
     useEffect(() => {
-        const handleHashChange = () => {
+        const handleLocationChange = () => {
             const h = window.location.hash;
+            const p = window.location.pathname.toLowerCase();
             const remoteId = parseRemoteSessionFromHash(h);
             setRemoteSessionId(remoteId);
             if (remoteId) return;
-            const isWorkspace = h === "#workspace" || h === "#/workspace" || h.startsWith("#share=") || h.startsWith("#/share=");
+            const isWorkspace = p === "/workspace" || h === "#workspace" || h === "#/workspace" || h.startsWith("#share=") || h.startsWith("#/share=");
             const targetView = isWorkspace ? "workspace" : "home";
             setView(targetView);
             localStorage.setItem(VIEW_STORAGE_KEY, targetView);
         };
 
-        window.addEventListener("hashchange", handleHashChange);
-        return () => window.removeEventListener("hashchange", handleHashChange);
+        window.addEventListener("popstate", handleLocationChange);
+        window.addEventListener("hashchange", handleLocationChange);
+        return () => {
+            window.removeEventListener("popstate", handleLocationChange);
+            window.removeEventListener("hashchange", handleLocationChange);
+        };
     }, []);
 
     // Global Top-Level Shortcuts: Ctrl+L (Launch Workspace), Ctrl+D (Launch Code Editor)

@@ -284,3 +284,109 @@
     font-size: 13px;
     cursor: pointer;
 }
+
+/* Light Mode Overrides */
+[data-theme-category="light"] .bt-modal {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .bt-header {
+    background: #f8fafc;
+    border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme-category="light"] .bt-icon {
+    background: rgba(2, 132, 199, 0.1);
+    border-color: rgba(2, 132, 199, 0.3);
+    color: #0284c7;
+}
+
+[data-theme-category="light"] .bt-title-wrap p {
+    color: #475569;
+}
+
+[data-theme-category="light"] .bt-status-pill {
+    background: #f1f5f9;
+    color: #475569;
+    border-color: rgba(15, 23, 42, 0.12);
+}
+
+[data-theme-category="light"] .bt-status-pill.connected {
+    background: rgba(2, 132, 199, 0.12);
+    color: #0369a1;
+    border-color: rgba(2, 132, 199, 0.35);
+}
+
+[data-theme-category="light"] .bt-close-btn {
+    border-color: rgba(15, 23, 42, 0.12);
+    color: #475569;
+}
+
+[data-theme-category="light"] .bt-toolbar {
+    background: #f1f5f9;
+    border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme-category="light"] .bt-btn.primary {
+    background: rgba(2, 132, 199, 0.12);
+    border-color: rgba(2, 132, 199, 0.35);
+    color: #0369a1;
+}
+
+[data-theme-category="light"] .bt-btn.ble {
+    background: rgba(5, 150, 105, 0.12);
+    border-color: rgba(5, 150, 105, 0.35);
+    color: #047857;
+}
+
+[data-theme-category="light"] .bt-btn.danger {
+    background: rgba(220, 38, 38, 0.1);
+    border-color: rgba(220, 38, 38, 0.35);
+    color: #b91c1c;
+}
+
+[data-theme-category="light"] .bt-btn.ghost {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.15);
+    color: #334155;
+}
+
+[data-theme-category="light"] .bt-error-banner {
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #b91c1c;
+}
+
+[data-theme-category="light"] .bt-log-box {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.14);
+}
+
+[data-theme-category="light"] .bt-log-line .txt {
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .bt-quick-pad button {
+    background: #f1f5f9;
+    border-color: rgba(15, 23, 42, 0.14);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .bt-quick-pad button:hover {
+    border-color: #0284c7;
+    color: #0284c7;
+}
+
+[data-theme-category="light"] .bt-send-form input {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.16);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .bt-send-form button {
+    background: #0284c7;
+    color: #ffffff;
+}

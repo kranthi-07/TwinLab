@@ -377,17 +377,18 @@ function Canvas({
     const screenToWorld = useCallback((clientX, clientY) => {
         if (!canvasRef.current) return { worldX: 0, worldY: 0, snappedX: 0, snappedY: 0 };
         const rect = canvasRef.current.getBoundingClientRect();
+        const activeVp = pendingViewportRef.current || viewportRef.current;
         const screenX = clientX - rect.left;
         const screenY = clientY - rect.top;
-        const worldX = (screenX - pan.x) / zoom;
-        const worldY = (screenY - pan.y) / zoom;
+        const worldX = (screenX - activeVp.pan.x) / activeVp.zoom;
+        const worldY = (screenY - activeVp.pan.y) / activeVp.zoom;
         return {
             worldX,
             worldY,
             snappedX: snapToGrid(worldX),
             snappedY: snapToGrid(worldY)
         };
-    }, [pan, zoom]);
+    }, []);
 
     // Initialize placement position & rotation when entering placement mode
     useEffect(() => {
@@ -641,18 +642,39 @@ function Canvas({
     const infiniteDotGridRef = useRef(null);
     const isCanvasPanningRef = useRef(null);
     const rafIdRef = useRef(null);
+    const commitTimerRef = useRef(null);
     const pendingViewportRef = useRef(null);
 
+    const applyViewportDom = useCallback((vp) => {
+        if (!vp) return;
+        if (viewportLayerRef.current) {
+            viewportLayerRef.current.style.transform = `translate3d(${vp.pan.x}px, ${vp.pan.y}px, 0) scale(${vp.zoom})`;
+        }
+        if (infiniteDotGridRef.current) {
+            infiniteDotGridRef.current.style.backgroundPosition = `${vp.pan.x}px ${vp.pan.y}px, ${vp.pan.x}px ${vp.pan.y}px`;
+            infiniteDotGridRef.current.style.backgroundSize = `${16 * vp.zoom}px ${16 * vp.zoom}px, ${80 * vp.zoom}px ${80 * vp.zoom}px`;
+        }
+    }, []);
+
     const scheduleViewportCommit = useCallback(() => {
-        if (rafIdRef.current) return;
-        rafIdRef.current = requestAnimationFrame(() => {
-            rafIdRef.current = null;
+        if (!rafIdRef.current) {
+            rafIdRef.current = requestAnimationFrame(() => {
+                rafIdRef.current = null;
+                if (pendingViewportRef.current) {
+                    applyViewportDom(pendingViewportRef.current);
+                }
+            });
+        }
+        // Debounce React state commit so active scrolling/panning stays 100% on the GPU without re-renders
+        if (commitTimerRef.current) clearTimeout(commitTimerRef.current);
+        commitTimerRef.current = setTimeout(() => {
+            commitTimerRef.current = null;
             if (pendingViewportRef.current) {
                 onUpdateViewportRef.current && onUpdateViewportRef.current(pendingViewportRef.current);
                 pendingViewportRef.current = null;
             }
-        });
-    }, []);
+        }, 110);
+    }, [applyViewportDom]);
 
     useEffect(() => {
         const canvasEl = canvasRef.current;
@@ -676,7 +698,6 @@ function Canvas({
                 const worldY = (mouseY - currentPan.y) / currentZoom;
 
                 // High-precision smooth exponential scaling
-                // Clamping delta to avoid wheel flick spikes while preserving continuous pinch
                 const clampedDelta = Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 40);
                 const factor = Math.exp(-clampedDelta * 0.007);
                 const newZoom = Math.min(3.0, Math.max(0.25, currentZoom * factor));
@@ -689,33 +710,18 @@ function Canvas({
                     pan: { x: newPanX, y: newPanY }
                 };
 
-                // Immediate GPU transform without waiting for React cycle!
-                if (viewportLayerRef.current) {
-                    viewportLayerRef.current.style.transform = `translate3d(${newPanX}px, ${newPanY}px, 0) scale(${newZoom})`;
-                }
-                if (infiniteDotGridRef.current) {
-                    infiniteDotGridRef.current.style.backgroundPosition = `${newPanX}px ${newPanY}px, ${newPanX}px ${newPanY}px`;
-                    infiniteDotGridRef.current.style.backgroundSize = `${16 * newZoom}px ${16 * newZoom}px, ${80 * newZoom}px ${80 * newZoom}px`;
-                }
-
                 scheduleViewportCommit();
             } else {
-                // NORMAL PANNING: Smooth trackpad/mouse scroll across infinite space
-                const newPanX = currentPan.x - e.deltaX;
-                const newPanY = currentPan.y - e.deltaY;
+                // NORMAL PANNING: Smooth 2D trackpad / Shift+Wheel horizontal / mouse wheel scroll
+                const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+                const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+                const newPanX = currentPan.x - dx;
+                const newPanY = currentPan.y - dy;
 
                 pendingViewportRef.current = {
                     zoom: currentZoom,
                     pan: { x: newPanX, y: newPanY }
                 };
-
-                if (viewportLayerRef.current) {
-                    viewportLayerRef.current.style.transform = `translate3d(${newPanX}px, ${newPanY}px, 0) scale(${currentZoom})`;
-                }
-                if (infiniteDotGridRef.current) {
-                    infiniteDotGridRef.current.style.backgroundPosition = `${newPanX}px ${newPanY}px, ${newPanX}px ${newPanY}px`;
-                    infiniteDotGridRef.current.style.backgroundSize = `${16 * currentZoom}px ${16 * currentZoom}px, ${80 * currentZoom}px ${80 * currentZoom}px`;
-                }
 
                 scheduleViewportCommit();
             }
@@ -725,8 +731,9 @@ function Canvas({
         return () => {
             canvasEl.removeEventListener("wheel", handleWheel);
             if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
+            if (commitTimerRef.current) clearTimeout(commitTimerRef.current);
         };
-    }, []);
+    }, [scheduleViewportCommit]);
 
     // DRAGGING PLACED COMPONENTS & BREADBOARDS WITH HIGH-FRAMERATE rAF SMOOTHING
     useEffect(() => {

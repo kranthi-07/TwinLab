@@ -333,3 +333,131 @@
     border-color: rgba(245, 158, 11, 0.3);
     color: #fde68a;
 }
+
+/* Light Mode Overrides */
+[data-theme-category="light"] .wifi-remote-modal {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .wifi-remote-header {
+    background: #f8fafc;
+    border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme-category="light"] .wifi-remote-icon {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(6, 182, 212, 0.14));
+    border-color: rgba(16, 185, 129, 0.35);
+    color: #059669;
+}
+
+[data-theme-category="light"] .wifi-remote-title-wrap h3 {
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .wifi-remote-title-wrap p {
+    color: #475569;
+}
+
+[data-theme-category="light"] .wifi-peer-pill {
+    background: #f1f5f9;
+    color: #334155;
+    border-color: rgba(15, 23, 42, 0.12);
+}
+
+[data-theme-category="light"] .wifi-peer-pill.online {
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+    border-color: rgba(16, 185, 129, 0.35);
+}
+
+[data-theme-category="light"] .wifi-close-btn {
+    border-color: rgba(15, 23, 42, 0.12);
+    color: #475569;
+}
+
+[data-theme-category="light"] .wifi-qr-card {
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme-category="light"] .wifi-session-badge {
+    background: #f1f5f9;
+    border-color: rgba(15, 23, 42, 0.12);
+    color: #475569;
+}
+
+[data-theme-category="light"] .wifi-session-badge strong {
+    color: #0284c7;
+}
+
+[data-theme-category="light"] .wifi-regen-btn {
+    color: #64748b;
+}
+
+[data-theme-category="light"] .wifi-regen-btn:hover {
+    color: #0284c7;
+}
+
+[data-theme-category="light"] .wifi-field-group label {
+    color: #475569;
+}
+
+[data-theme-category="light"] .wifi-ip-select,
+[data-theme-category="light"] .wifi-url-input {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.16);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .wifi-action-btn {
+    background: rgba(2, 132, 199, 0.1);
+    border-color: rgba(2, 132, 199, 0.3);
+    color: #0369a1;
+}
+
+[data-theme-category="light"] .wifi-action-btn:hover {
+    background: rgba(2, 132, 199, 0.18);
+}
+
+[data-theme-category="light"] .wifi-test-tab-btn {
+    background: rgba(5, 150, 105, 0.1);
+    border-color: rgba(5, 150, 105, 0.3);
+    color: #047857;
+}
+
+[data-theme-category="light"] .wifi-test-tab-btn:hover {
+    background: rgba(5, 150, 105, 0.18);
+}
+
+[data-theme-category="light"] .wifi-activity-box {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.12);
+}
+
+[data-theme-category="light"] .wifi-activity-head {
+    color: #334155;
+    border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme-category="light"] .wifi-activity-empty {
+    color: #475569;
+}
+
+[data-theme-category="light"] .wifi-activity-item .msg {
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .wifi-hint-banner {
+    background: rgba(2, 132, 199, 0.08);
+    border-color: rgba(2, 132, 199, 0.25);
+    color: #0369a1;
+}
+
+[data-theme-category="light"] .wifi-hint-banner.warn {
+    background: rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.3);
+    color: #92400e;
+}

@@ -22,7 +22,7 @@
 
 .canvas-breadboard.selected .breadboard-svg {
     cursor: default;
-    filter: drop-shadow(0 0 0 2px var(--project-accent, #FF8A00)) drop-shadow(0 16px 40px rgba(0, 0, 0, 0.6));
+    filter: drop-shadow(0 0 0 2px var(--project-accent, #FF8A00)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.18));
 }
 
 .breadboard-svg {

@@ -1414,3 +1414,103 @@
         margin-top: 24px;
     }
 }
+
+/* ============================================================
+   LIGHT MODE OVERRIDES
+   ============================================================ */
+[data-theme-category="light"] .components-page-root {
+    color: #1e293b;
+}
+
+[data-theme-category="light"] .components-global-header {
+    border-bottom-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme-category="light"] .header-brand-block h1,
+[data-theme-category="light"] .card-part-title,
+[data-theme-category="light"] .tb-part-name,
+[data-theme-category="light"] .wb-card-title,
+[data-theme-category="light"] .nav-label-main,
+[data-theme-category="light"] .topbar-cat-name,
+[data-theme-category="light"] .empty-catalog-message h3,
+[data-theme-category="light"] .status-count-lead strong {
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .header-brand-block p,
+[data-theme-category="light"] .card-part-desc,
+[data-theme-category="light"] .nav-label-sub,
+[data-theme-category="light"] .topbar-cat-count,
+[data-theme-category="light"] .status-count-lead,
+[data-theme-category="light"] .status-guide-text,
+[data-theme-category="light"] .empty-catalog-message p,
+[data-theme-category="light"] .wb-label {
+    color: #475569;
+}
+
+[data-theme-category="light"] .components-search-box,
+[data-theme-category="light"] .view-mode-button-group,
+[data-theme-category="light"] .layout-toggle-button-group,
+[data-theme-category="light"] .topbar-category-grid,
+[data-theme-category="light"] .components-category-sidebar,
+[data-theme-category="light"] .component-library-card,
+[data-theme-category="light"] .testbench-inner-card,
+[data-theme-category="light"] .wb-controls-card,
+[data-theme-category="light"] .empty-catalog-message {
+    background: rgba(255, 255, 255, 0.88);
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme-category="light"] .components-search-box:focus-within {
+    background: #ffffff;
+    border-color: #2563eb;
+}
+
+[data-theme-category="light"] .search-field-input {
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .mode-btn,
+[data-theme-category="light"] .layout-btn,
+[data-theme-category="light"] .sidebar-nav-item,
+[data-theme-category="light"] .topbar-cat-card,
+[data-theme-category="light"] .voltage-filter-pill,
+[data-theme-category="light"] .sidebar-voltage-item {
+    color: #475569;
+}
+
+[data-theme-category="light"] .mode-btn:hover,
+[data-theme-category="light"] .layout-btn:hover,
+[data-theme-category="light"] .sidebar-nav-item:hover,
+[data-theme-category="light"] .topbar-cat-card:hover {
+    background: rgba(15, 23, 42, 0.05);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .mode-btn.active,
+[data-theme-category="light"] .layout-btn.active {
+    background: rgba(37, 99, 235, 0.12);
+    border-color: rgba(37, 99, 235, 0.35);
+    color: #1d4ed8;
+}
+
+[data-theme-category="light"] .topbar-cat-card,
+[data-theme-category="light"] .card-artwork-frame,
+[data-theme-category="light"] .testbench-visual-stage,
+[data-theme-category="light"] .wb-preset-chip,
+[data-theme-category="light"] .card-btn-test {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.1);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .card-btn-test:hover,
+[data-theme-category="light"] .wb-preset-chip:hover {
+    background: #f1f5f9;
+}
+
+[data-theme-category="light"] .nav-count-badge {
+    background: #f1f5f9;
+    color: #334155;
+}

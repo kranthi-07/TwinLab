@@ -1230,7 +1230,7 @@ function McuBoard({
                     position: "relative", width: "100%", height: "100%",
                     background: "linear-gradient(135deg, #1e3a8a, #1d4ed8)",
                     borderRadius: 6, border: "2px solid #1e40af",
-                    boxShadow: "0 8px 20px rgba(0,0,0,0.55)", overflow: "hidden"
+                    boxShadow: "0 3px 8px rgba(0,0,0,0.22)", overflow: "hidden"
                 }}>
                     {/* Mini-USB Connector on Left */}
                     <div style={{ position: "absolute", top: 34, left: -2, width: 20, height: 28, background: "linear-gradient(90deg, #cbd5e1, #94a3b8)", borderRadius: "0 4px 4px 0", border: "1px solid #64748b" }}></div>
@@ -1293,7 +1293,7 @@ function McuBoard({
                     position: "relative", width: "100%", height: "100%",
                     background: "linear-gradient(145deg, #b91c1c, #7f1d1d)",
                     borderRadius: 6, border: "2px solid #991b1b",
-                    boxShadow: "0 8px 20px rgba(0,0,0,0.55)", overflow: "hidden"
+                    boxShadow: "0 3px 8px rgba(0,0,0,0.22)", overflow: "hidden"
                 }}>
                     {/* Top Debug Micro-USB & Left Device Micro-USB */}
                     <div style={{ position: "absolute", top: -2, left: 94, width: 36, height: 16, background: "linear-gradient(180deg, #cbd5e1, #94a3b8)", borderRadius: "0 0 3px 3px", border: "1px solid #64748b" }}></div>
@@ -1353,7 +1353,7 @@ function McuBoard({
                     position: "relative", width: "100%", height: "100%",
                     background: "linear-gradient(145deg, #b91c1c, #7f1d1d)",
                     borderRadius: 6, border: "2px solid #991b1b",
-                    boxShadow: "0 8px 20px rgba(0,0,0,0.55)", overflow: "hidden"
+                    boxShadow: "0 3px 8px rgba(0,0,0,0.22)", overflow: "hidden"
                 }}>
                     {/* Mini-USB on Left */}
                     <div style={{ position: "absolute", top: 48, left: -2, width: 18, height: 32, background: "linear-gradient(90deg, #cbd5e1, #94a3b8)", borderRadius: "0 3px 3px 0", border: "1px solid #64748b" }}></div>
@@ -1457,7 +1457,7 @@ function McuBoard({
                     position: "relative", width: "100%", height: "100%",
                     background: "linear-gradient(135deg, #0369a1, #0284c7)",
                     borderRadius: 6, border: "2px solid #0ea5e9",
-                    boxShadow: "0 8px 20px rgba(0,0,0,0.55)", overflow: "hidden"
+                    boxShadow: "0 3px 8px rgba(0,0,0,0.22)", overflow: "hidden"
                 }}>
                     {/* Micro-USB Port on Left */}
                     <div style={{ position: "absolute", top: 34, left: -2, width: 18, height: 28, background: "linear-gradient(90deg, #cbd5e1, #94a3b8)", borderRadius: "0 4px 4px 0", border: "1px solid #64748b" }}></div>

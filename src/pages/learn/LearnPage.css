@@ -1384,3 +1384,90 @@
     color: #38bdf8;
     flex-shrink: 0;
 }
+
+/* ============================================================
+   LIGHT MODE OVERRIDES
+   ============================================================ */
+[data-theme-category="light"] .learn-header h1,
+[data-theme-category="light"] .workbench-card-head h3,
+[data-theme-category="light"] .lessons-section-head h2,
+[data-theme-category="light"] .lesson-content h3,
+[data-theme-category="light"] .node-readout strong,
+[data-theme-category="light"] .kcl-box strong,
+[data-theme-category="light"] .motor-state-badge strong,
+[data-theme-category="light"] .calc-v,
+[data-theme-category="light"] .learn-missions-title {
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .learn-header p,
+[data-theme-category="light"] .workbench-sub,
+[data-theme-category="light"] .lesson-content p,
+[data-theme-category="light"] .node-readout small,
+[data-theme-category="light"] .kcl-box span,
+[data-theme-category="light"] .calc-k,
+[data-theme-category="light"] .slider-meta,
+[data-theme-category="light"] .stage-field-tip {
+    color: #475569;
+}
+
+[data-theme-category="light"] .sim-cat-btn,
+[data-theme-category="light"] .level-filter-btn,
+[data-theme-category="light"] .gate-btn {
+    background: rgba(255, 255, 255, 0.85);
+    border-color: rgba(15, 23, 42, 0.12);
+    color: #475569;
+}
+
+[data-theme-category="light"] .sim-cat-btn:hover,
+[data-theme-category="light"] .level-filter-btn:hover,
+[data-theme-category="light"] .gate-btn:hover {
+    background: #ffffff;
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .sim-cat-btn.active,
+[data-theme-category="light"] .level-filter-btn.active,
+[data-theme-category="light"] .gate-btn.active {
+    background: rgba(37, 99, 235, 0.12);
+    border-color: rgba(37, 99, 235, 0.35);
+    color: #1d4ed8;
+}
+
+[data-theme-category="light"] .workbench-card,
+[data-theme-category="light"] .lesson-card,
+[data-theme-category="light"] .learn-missions-panel {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme-category="light"] .vdiv-visual-display,
+[data-theme-category="light"] .hbridge-visual-box,
+[data-theme-category="light"] .schematic-visual-box,
+[data-theme-category="light"] .gate-circuit-box,
+[data-theme-category="light"] .calculated-result-box,
+[data-theme-category="light"] .kcl-box,
+[data-theme-category="light"] .mini-truth-table th,
+[data-theme-category="light"] .mini-truth-table td {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.1);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .topic-chip {
+    background: #f1f5f9;
+    border-color: rgba(15, 23, 42, 0.1);
+    color: #334155;
+}
+
+[data-theme-category="light"] .launch-lab-shortcut-btn {
+    background: rgba(5, 150, 105, 0.1);
+    border-color: rgba(5, 150, 105, 0.3);
+    color: #047857;
+}
+
+[data-theme-category="light"] .smb-badge {
+    background: rgba(15, 23, 42, 0.08);
+    color: #0f172a;
+}
