@@ -2,6 +2,7 @@ import "./RightSidebar.css";
 import { useState, useRef, useEffect } from "react";
 import { ComponentArt } from "../../common/ComponentArt";
 import { Component3DThumbnail } from "../SearchModal/ComponentSearchModal";
+import { getComponentRequirements } from "../../../data/componentRequirements";
 
 // ============================================================
 // VISUAL INSTRUMENT & COMPONENT ILLUSTRATION IMAGES
@@ -828,29 +829,30 @@ function RightSidebar({
                                                 </div>
                                             )}
 
-                                            {/* Technical Specs for New Output / Passive / Control Components */}
-                                            {["light-bulb", "neopixel-ring", "ir-remote", "keypad-4x4", "led-rgb", "relay-spdt", "motor-vibration", "inductor"].includes(selectedComponent.type) && (() => {
-                                                const specs = {
-                                                    "light-bulb": [["Rated Voltage", "6V–12V"], ["Filament", "48 Ω"]],
-                                                    "neopixel-ring": [["LEDs", "12× WS2812B"], ["Logic", "5V DIN"]],
-                                                    "ir-remote": [["Protocol", "NEC 38kHz"], ["Last Key", selectedComponent.lastIrKey || "--"]],
-                                                    "keypad-4x4": [["Matrix", "4×4 (8-Pin)"], ["Last Key", selectedComponent.lastKeypadKey || "--"]],
-                                                    "led-rgb": [["Polarity", "Common GND"], ["Channels", "R / G / B"]],
-                                                    "relay-spdt": [["Coil", "5V DC"], ["Contacts", "10A NC/COM/NO"]],
-                                                    "motor-vibration": [["Supply", "3V–5V DC"], ["Current", "~75 mA"]],
-                                                    "inductor": [["Inductance", "1 mH"], ["DC R", "0.05 Ω"]]
-                                                }[selectedComponent.type];
+                                            {/* Electrical Specifications & Wiring Requirements for ALL Components */}
+                                            {(() => {
+                                                const reqInfo = getComponentRequirements(selectedComponent);
+                                                if (!reqInfo) return null;
                                                 return (
                                                     <div className="inspector-stats-box">
-                                                        <span className="stats-box-title">ELECTRICAL SPECIFICATIONS</span>
+                                                        <span className="stats-box-title">REQUIREMENTS &amp; SPECS</span>
                                                         <div className="stats-grid">
-                                                            {specs.map(([label, val]) => (
-                                                                <div key={label} className="stat-pill">
-                                                                    <span className="stat-label">{label}</span>
-                                                                    <span className="stat-val">{val}</span>
-                                                                </div>
-                                                            ))}
+                                                            <div className="stat-pill">
+                                                                <span className="stat-label">Voltage</span>
+                                                                <span className="stat-val">{reqInfo.voltage}</span>
+                                                            </div>
+                                                            <div className="stat-pill">
+                                                                <span className="stat-label">Current / Power</span>
+                                                                <span className="stat-val">{reqInfo.current}</span>
+                                                            </div>
                                                         </div>
+                                                        {reqInfo.requirements?.length > 0 && (
+                                                            <ul style={{ margin: "8px 0 0", paddingLeft: 16, fontSize: 11, lineHeight: 1.45, color: "#94a3b8", display: "flex", flexDirection: "column", gap: 4 }}>
+                                                                {reqInfo.requirements.map((req, idx) => (
+                                                                    <li key={idx}>{req}</li>
+                                                                ))}
+                                                            </ul>
+                                                        )}
                                                     </div>
                                                 );
                                             })()}

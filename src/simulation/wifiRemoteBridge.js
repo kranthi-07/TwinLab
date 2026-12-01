@@ -1,4 +1,5 @@
 import virtualIotEngine from "./virtualIotEngine";
+import { CloudRemoteClient } from "./cloudRemoteClient";
 
 const SESSION_STORAGE_KEY = "twinlab_wifi_remote_session";
 
@@ -29,6 +30,10 @@ class WifiRemoteBridge {
         this.listeners = new Set();
         this.eventSource = null;
         this.broadcastChannel = null;
+        this.cloudClient = null;
+        this.cloudStatus = "idle";
+        this.cloudPeers = new Set();
+        this.processedCmdIds = new Set();
         this.relayStatus = "idle"; // "idle" | "connecting" | "connected" | "offline"
         this.peerCount = { hosts: 0, mobiles: 0 };
         this.activityLog = [];
@@ -66,6 +71,12 @@ class WifiRemoteBridge {
             this.broadcastChannel.close();
             this.broadcastChannel = null;
         }
+        if (this.cloudClient) {
+            this.cloudClient.close();
+            this.cloudClient = null;
+        }
+        this.cloudPeers.clear();
+        this.cloudStatus = "idle";
         if (this.iotUnsubscribe) {
             this.iotUnsubscribe();
             this.iotUnsubscribe = null;
@@ -91,6 +102,11 @@ class WifiRemoteBridge {
                 this.broadcastChannel.close();
                 this.broadcastChannel = null;
             }
+            if (this.cloudClient) {
+                this.cloudClient.close();
+                this.cloudClient = null;
+            }
+            this.cloudPeers.clear();
             this.connectRelay();
         }
         this.notify();
@@ -112,7 +128,7 @@ class WifiRemoteBridge {
                 ok: false,
                 ips: [],
                 primaryIp: window.location.hostname || "localhost",
-                port: Number(window.location.port) || 5174
+                port: window.location.port || ""
             };
             this.notify();
         }
@@ -139,7 +155,52 @@ class WifiRemoteBridge {
             } catch {}
         }
 
-        // LAN SSE Relay via Vite dev middleware
+        // Cloud Internet Relay (works over Mobile Data / 4G / 5G & different networks)
+        try {
+            this.cloudClient = new CloudRemoteClient({
+                topic: `twinlab/v3/remote/${this.sessionId}`,
+                onStatusChange: (status) => {
+                    this.cloudStatus = status;
+                    if (status === "connected") {
+                        this.relayStatus = "connected";
+                    }
+                    this.notify();
+                },
+                onConnect: () => {
+                    this.pushStateNow();
+                },
+                onMessage: (msg) => {
+                    if (!msg || msg.from === "host") return;
+                    if (msg.type === "mobile_hello") {
+                        const cid = msg.clientId || "mobile";
+                        const isNew = !this.cloudPeers.has(cid);
+                        this.cloudPeers.add(cid);
+                        this.peerCount = {
+                            hosts: Math.max(1, this.peerCount.hosts),
+                            mobiles: Math.max(this.peerCount.mobiles, this.cloudPeers.size)
+                        };
+                        if (isNew) {
+                            this.addLog("Mobile controller connected via Internet Relay");
+                        }
+                        this.pushStateNow();
+                        this.notify();
+                    } else if (msg.type === "mobile_bye") {
+                        if (msg.clientId) this.cloudPeers.delete(msg.clientId);
+                        this.peerCount = {
+                            hosts: Math.max(1, this.peerCount.hosts),
+                            mobiles: this.cloudPeers.size
+                        };
+                        this.addLog("Mobile controller disconnected");
+                        this.notify();
+                    } else if (msg.type === "command") {
+                        this.handleIncomingCommand(msg.payload);
+                    }
+                }
+            });
+            this.cloudClient.connect();
+        } catch {}
+
+        // LAN SSE Relay via Vite dev middleware (when running locally)
         try {
             const url = `/api/wifi-remote/events?session=${encodeURIComponent(this.sessionId)}&role=host`;
             const es = new EventSource(url);
@@ -155,11 +216,14 @@ class WifiRemoteBridge {
                 try {
                     const counts = JSON.parse(e.data);
                     const prevMobiles = this.peerCount.mobiles;
-                    this.peerCount = counts;
-                    if (counts.mobiles > prevMobiles) {
+                    this.peerCount = {
+                        hosts: Math.max(counts.hosts || 0, 1),
+                        mobiles: Math.max(counts.mobiles || 0, this.cloudPeers.size)
+                    };
+                    if (this.peerCount.mobiles > prevMobiles) {
                         this.addLog("Mobile controller connected via Wi-Fi");
                         this.pushStateNow();
-                    } else if (counts.mobiles < prevMobiles) {
+                    } else if (this.peerCount.mobiles < prevMobiles) {
                         this.addLog("Mobile controller disconnected");
                     }
                     this.notify();
@@ -174,12 +238,16 @@ class WifiRemoteBridge {
             });
 
             es.onerror = () => {
-                this.relayStatus = "offline";
-                this.notify();
+                if (this.cloudStatus !== "connected") {
+                    this.relayStatus = "offline";
+                    this.notify();
+                }
             };
         } catch {
-            this.relayStatus = "offline";
-            this.notify();
+            if (this.cloudStatus !== "connected") {
+                this.relayStatus = "offline";
+                this.notify();
+            }
         }
     }
 
@@ -241,6 +309,10 @@ class WifiRemoteBridge {
             } catch {}
         }
 
+        if (this.cloudClient && this.cloudStatus === "connected") {
+            this.cloudClient.publish({ from: "host", type: "state", payload: statePayload });
+        }
+
         if (this.relayStatus === "connected" || this.peerCount.mobiles > 0) {
             try {
                 await fetch("/api/wifi-remote/send", {
@@ -263,6 +335,9 @@ class WifiRemoteBridge {
                 this.broadcastChannel.postMessage({ from: "host", type, payload });
             } catch {}
         }
+        if (this.cloudClient && this.cloudStatus === "connected") {
+            this.cloudClient.publish({ from: "host", type, payload });
+        }
         try {
             await fetch("/api/wifi-remote/send", {
                 method: "POST",
@@ -279,6 +354,14 @@ class WifiRemoteBridge {
 
     async handleIncomingCommand(cmd) {
         if (!cmd || !cmd.action) return;
+        if (cmd.cmdId) {
+            if (this.processedCmdIds.has(cmd.cmdId)) return;
+            this.processedCmdIds.add(cmd.cmdId);
+            if (this.processedCmdIds.size > 150) {
+                const first = this.processedCmdIds.values().next().value;
+                this.processedCmdIds.delete(first);
+            }
+        }
 
         switch (cmd.action) {
             case "iot:control": {
@@ -297,9 +380,14 @@ class WifiRemoteBridge {
             }
             case "iot:web_request": {
                 const { path = "/", method = "GET", requestId } = cmd;
-                const res = await virtualIotEngine.handleWebRequest(path, method, cmd.query || {});
+                let finalPath = path;
+                let res = await virtualIotEngine.handleWebRequest(path, method, cmd.query || {});
+                if (res && [301, 302, 303, 307, 308].includes(res.status) && (res.headers?.Location || res.headers?.location)) {
+                    finalPath = res.headers.Location || res.headers.location;
+                    res = await virtualIotEngine.handleWebRequest(finalPath, "GET");
+                }
                 this.addLog(`Mobile HTTP ${method} ${path} (${res?.status || 200})`);
-                await this.sendToMobiles("web_response", { requestId, path, response: res });
+                await this.sendToMobiles("web_response", { requestId, path: finalPath, response: res });
                 break;
             }
             case "circuit:component_action": {
@@ -332,6 +420,7 @@ class WifiRemoteBridge {
         return {
             sessionId: this.sessionId,
             relayStatus: this.relayStatus,
+            cloudStatus: this.cloudStatus,
             peerCount: { ...this.peerCount },
             activityLog: [...this.activityLog],
             lanInfo: this.lanInfo

@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { COMPONENTS_CATALOG } from "../../data/componentsCatalog";
+import { getComponentRequirements } from "../../data/componentRequirements";
 import { ComponentArt } from "../../components/common/ComponentArt";
 import { soundManager } from "../../utils/audioManager";
 import "./ComponentsPage.css";
@@ -207,6 +208,18 @@ function getComponentSpecs(comp) {
             ]
         };
     }
+    const reqSpec = getComponentRequirements(comp);
+    if (reqSpec) {
+        return {
+            mcu: comp.name || "Electronic Component",
+            voltage: reqSpec.voltage,
+            current: reqSpec.current,
+            interface: reqSpec.interface,
+            requirements: reqSpec.requirements,
+            pins: reqSpec.pins
+        };
+    }
+
     return {
         mcu: comp.name || "Discrete Electronic Component",
         voltage: id.includes("esp") || id.includes("pico") ? "3.3V CMOS" : "5.0V TTL / DC",
@@ -1164,6 +1177,26 @@ export default function ComponentsPage({ onOpenWorkspace }) {
                                         <h3>Specifications</h3>
                                         <p>{inspectedComp.desc}</p>
                                     </div>
+
+                                    {(() => {
+                                        const req = getComponentRequirements(inspectedComp);
+                                        if (!req) return null;
+                                        return (
+                                            <div className="modal-spec-block">
+                                                <h3>Electrical &amp; Wiring Requirements</h3>
+                                                <p style={{ marginBottom: 6 }}>
+                                                    <strong>Voltage:</strong> {req.voltage} · <strong>Current:</strong> {req.current}
+                                                </p>
+                                                {req.requirements?.length > 0 && (
+                                                    <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.5, color: "#94a3b8" }}>
+                                                        {req.requirements.map((r, idx) => (
+                                                            <li key={idx}>{r}</li>
+                                                        ))}
+                                                    </ul>
+                                                )}
+                                            </div>
+                                        );
+                                    })()}
 
                                     {getComponentSpecs(inspectedComp)?.pins && (
                                         <div className="modal-spec-block">

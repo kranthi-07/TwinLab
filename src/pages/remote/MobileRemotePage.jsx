@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CloudRemoteClient } from "../../simulation/cloudRemoteClient";
 import "./MobileRemotePage.css";
 
 const INTERACTIVE_TYPES = new Set([
@@ -19,16 +20,31 @@ export default function MobileRemotePage({ sessionId }) {
     const [hostPresent, setHostPresent] = useState(false);
     const [remoteState, setRemoteState] = useState(null);
     const [webResponse, setWebResponse] = useState(null);
+    const [isWebLoading, setIsWebLoading] = useState(false);
     const [customPath, setCustomPath] = useState("/");
     const [serialInput, setSerialInput] = useState("");
     const [activeTab, setActiveTab] = useState("controls"); // controls | iot | serial
     const bcRef = useRef(null);
+    const cloudRef = useRef(null);
+    const clientIdRef = useRef(`mob_${Math.random().toString(36).slice(2, 9)}`);
 
     const sendCommand = useCallback(async (payload) => {
+        const enrichedPayload = {
+            ...payload,
+            cmdId: payload?.cmdId || `${clientIdRef.current}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+        };
         if (bcRef.current) {
             try {
-                bcRef.current.postMessage({ from: "mobile", type: "command", payload });
+                bcRef.current.postMessage({ from: "mobile", type: "command", payload: enrichedPayload });
             } catch {}
+        }
+        if (cloudRef.current?.isConnected) {
+            cloudRef.current.publish({
+                from: "mobile",
+                clientId: clientIdRef.current,
+                type: "command",
+                payload: enrichedPayload
+            });
         }
         try {
             await fetch("/api/wifi-remote/send", {
@@ -38,7 +54,7 @@ export default function MobileRemotePage({ sessionId }) {
                     session: sessionId,
                     from: "mobile",
                     type: "command",
-                    payload
+                    payload: enrichedPayload
                 })
             });
         } catch {}
@@ -46,6 +62,35 @@ export default function MobileRemotePage({ sessionId }) {
 
     useEffect(() => {
         if (!sessionId) return;
+
+        // Cloud Internet Relay (works on 4G/5G Mobile Data without same Wi-Fi)
+        const cloud = new CloudRemoteClient({
+            topic: `twinlab/v3/remote/${sessionId}`,
+            onStatusChange: (st) => {
+                if (st === "connected") setStatus("connected");
+            },
+            onConnect: () => {
+                cloud.publish({
+                    from: "mobile",
+                    clientId: clientIdRef.current,
+                    type: "mobile_hello"
+                });
+            },
+            onMessage: (msg) => {
+                if (!msg || msg.from === "mobile") return;
+                if (msg.type === "state") {
+                    setRemoteState(msg.payload);
+                    setHostPresent(true);
+                    setStatus("connected");
+                } else if (msg.type === "web_response") {
+                    setWebResponse(msg.payload?.response || null);
+                    if (msg.payload?.path) setCustomPath(msg.payload.path);
+                    setIsWebLoading(false);
+                }
+            }
+        });
+        cloudRef.current = cloud;
+        cloud.connect();
 
         // Same-browser BroadcastChannel fallback
         let bc = null;
@@ -62,13 +107,15 @@ export default function MobileRemotePage({ sessionId }) {
                         setStatus("connected");
                     } else if (msg.type === "web_response") {
                         setWebResponse(msg.payload?.response || null);
+                        if (msg.payload?.path) setCustomPath(msg.payload.path);
+                        setIsWebLoading(false);
                     }
                 };
                 bc.postMessage({ from: "mobile", type: "mobile_hello" });
             } catch {}
         }
 
-        // LAN SSE Relay
+        // LAN SSE Relay (when on local Vite dev server)
         const es = new EventSource(`/api/wifi-remote/events?session=${encodeURIComponent(sessionId)}&role=mobile`);
 
         es.addEventListener("connected", () => {
@@ -95,14 +142,33 @@ export default function MobileRemotePage({ sessionId }) {
             try {
                 const payload = JSON.parse(e.data);
                 setWebResponse(payload?.response || null);
+                if (payload?.path) setCustomPath(payload.path);
+                setIsWebLoading(false);
             } catch {}
         });
 
         es.onerror = () => {
-            setStatus("offline");
+            if (!cloud.isConnected) {
+                setStatus("offline");
+            }
         };
 
+        const handleBeforeUnload = () => {
+            if (cloud.isConnected) {
+                cloud.publish({
+                    from: "mobile",
+                    clientId: clientIdRef.current,
+                    type: "mobile_bye"
+                });
+            }
+        };
+        window.addEventListener("beforeunload", handleBeforeUnload);
+
         return () => {
+            window.removeEventListener("beforeunload", handleBeforeUnload);
+            handleBeforeUnload();
+            cloud.close();
+            cloudRef.current = null;
             es.close();
             if (bc) bc.close();
             bcRef.current = null;
@@ -116,6 +182,24 @@ export default function MobileRemotePage({ sessionId }) {
     const interactiveComponents = (workspace.components || []).filter((c) => INTERACTIVE_TYPES.has(c.type));
     const pins = workspace.pins || [];
     const serialLogs = workspace.serialLogs || [];
+
+    const requestWebPage = useCallback((path = "/") => {
+        const target = path || "/";
+        setCustomPath(target);
+        setIsWebLoading(true);
+        sendCommand({
+            action: "iot:web_request",
+            path: target,
+            method: "GET",
+            requestId: Date.now()
+        });
+    }, [sendCommand]);
+
+    useEffect(() => {
+        if (activeTab === "iot" && hostPresent && iot.webServer?.isRunning && !webResponse && !isWebLoading) {
+            requestWebPage("/");
+        }
+    }, [activeTab, hostPresent, iot.webServer?.isRunning, webResponse, isWebLoading, requestWebPage]);
 
     const handleSendSerial = (e) => {
         e.preventDefault();
@@ -422,59 +506,96 @@ export default function MobileRemotePage({ sessionId }) {
                 {activeTab === "iot" && (
                     <section className="mr-section">
                         <div className="mr-section-title">
-                            <span>ESP32 / Pico Virtual WebServer</span>
+                            <span>MCU Virtual Website</span>
                             <span className={`mr-tag ${iot.webServer?.isRunning ? "on" : ""}`}>
                                 {iot.webServer?.isRunning ? `PORT ${iot.webServer.port || 80}` : "STOPPED"}
                             </span>
                         </div>
 
                         <div className="mr-card">
-                            <div className="mr-route-pills">
-                                {(routes.length > 0 ? routes : ["/"]).map((r) => (
-                                    <button
-                                        key={r}
-                                        type="button"
-                                        className="mr-route-btn"
-                                        onClick={() =>
-                                            sendCommand({
-                                                action: "iot:web_request",
-                                                path: r,
-                                                method: "GET",
-                                                requestId: Date.now()
-                                            })
-                                        }
-                                    >
-                                        GET {r}
-                                    </button>
-                                ))}
-                            </div>
                             <form
-                                className="mr-path-form"
+                                className="mr-browser-bar"
                                 onSubmit={(e) => {
                                     e.preventDefault();
-                                    sendCommand({
-                                        action: "iot:web_request",
-                                        path: customPath || "/",
-                                        method: "GET",
-                                        requestId: Date.now()
-                                    });
+                                    requestWebPage(customPath || "/");
                                 }}
                             >
+                                <span className="mr-browser-prefix">
+                                    http://{iot.wifiState?.ip || "192.168.1.105"}
+                                </span>
                                 <input
                                     type="text"
                                     value={customPath}
                                     onChange={(e) => setCustomPath(e.target.value)}
-                                    placeholder="/api/led?state=1"
+                                    placeholder="/"
                                 />
-                                <button type="submit">Send</button>
+                                <button
+                                    type="button"
+                                    className="mr-refresh-btn"
+                                    onClick={() => requestWebPage(customPath || "/")}
+                                    title="Refresh Website"
+                                >
+                                    <i className={isWebLoading ? "ri-loader-4-line spin" : "ri-refresh-line"}></i>
+                                </button>
+                                <button type="submit" className="mr-go-btn">Go</button>
                             </form>
 
-                            {webResponse && (
-                                <div className="mr-http-resp">
-                                    <div className="mr-http-meta">
-                                        HTTP {webResponse.status} · {webResponse.contentType}
+                            {routes.length > 0 && (
+                                <div className="mr-route-pills">
+                                    {routes.map((r) => (
+                                        <button
+                                            key={r}
+                                            type="button"
+                                            className="mr-route-btn"
+                                            onClick={() => requestWebPage(r)}
+                                        >
+                                            {r}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+
+                            {webResponse?.body ? (
+                                typeof webResponse.body === "string" &&
+                                (webResponse.contentType?.includes("html") || webResponse.body.trim().startsWith("<")) ? (
+                                    <div
+                                        className="mr-html-viewport"
+                                        dangerouslySetInnerHTML={{ __html: webResponse.body }}
+                                        onClick={(e) => {
+                                            const anchor = e.target.closest("a");
+                                            if (anchor) {
+                                                e.preventDefault();
+                                                const href = anchor.getAttribute("href") || "/";
+                                                requestWebPage(href);
+                                            }
+                                        }}
+                                    />
+                                ) : (
+                                    <div className="mr-http-resp">
+                                        <div className="mr-http-meta">
+                                            HTTP {webResponse.status} · {webResponse.contentType}
+                                        </div>
+                                        <pre>{webResponse.body}</pre>
                                     </div>
-                                    <pre>{webResponse.body}</pre>
+                                )
+                            ) : (
+                                <div className="mr-web-empty">
+                                    <i className="ri-global-line"></i>
+                                    <p>
+                                        {iot.webServer?.isRunning
+                                            ? "Tap Go or Refresh to load the live MCU website."
+                                            : "Start the simulation on your PC (or tap Run above) to launch the MCU website."}
+                                    </p>
+                                    {iot.webServer?.isRunning && (
+                                        <button
+                                            type="button"
+                                            className="mr-launch-web-btn"
+                                            onClick={() => requestWebPage("/")}
+                                        >
+                                            <i className="ri-rocket-line"></i>
+                                            Load Website (/)
+                                        </button>
+                                    )}
                                 </div>
                             )}
                         </div>

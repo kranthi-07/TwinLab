@@ -19,24 +19,45 @@ export default function WifiRemoteModal({ isOpen, onClose }) {
         return unsub;
     }, [isOpen]);
 
+    const isLocalHost =
+        typeof window !== "undefined" &&
+        (window.location.hostname === "localhost" ||
+            window.location.hostname === "127.0.0.1" ||
+            /^\d+\.\d+\.\d+\.\d+$/.test(window.location.hostname));
+
     const availableIps = useMemo(() => {
-        const list = bridgeState.lanInfo?.ips || [];
-        if (list.length > 0) return list;
-        const host = typeof window !== "undefined" ? window.location.hostname : "localhost";
-        return [{ name: "Current Host", address: host }];
-    }, [bridgeState.lanInfo]);
+        const list = [
+            {
+                name: "Cloud Internet Relay (Mobile Data / Any Network)",
+                address: "cloud-relay"
+            }
+        ];
+        if (bridgeState.lanInfo?.ips?.length > 0) {
+            bridgeState.lanInfo.ips.forEach((ip) => list.push(ip));
+        } else if (isLocalHost) {
+            list.push({ name: "Local Host", address: window.location.hostname });
+        }
+        return list;
+    }, [bridgeState.lanInfo, isLocalHost]);
 
     useEffect(() => {
         if (!selectedIp && availableIps.length > 0) {
-            setSelectedIp(bridgeState.lanInfo?.primaryIp || availableIps[0].address);
+            if (isLocalHost && bridgeState.lanInfo?.primaryIp) {
+                setSelectedIp(bridgeState.lanInfo.primaryIp);
+            } else {
+                setSelectedIp("cloud-relay");
+            }
         }
-    }, [availableIps, bridgeState.lanInfo, selectedIp]);
+    }, [availableIps, bridgeState.lanInfo, isLocalHost, selectedIp]);
 
-    const activeIp = selectedIp || availableIps[0]?.address || "localhost";
-    const port = bridgeState.lanInfo?.port || (typeof window !== "undefined" ? window.location.port || "5174" : "5174");
-    const protocol = typeof window !== "undefined" ? window.location.protocol : "http:";
+    const activeIp = selectedIp || "cloud-relay";
+    const port = bridgeState.lanInfo?.port || (typeof window !== "undefined" ? window.location.port : "");
+    const protocol = typeof window !== "undefined" ? window.location.protocol : "https:";
 
-    const remoteUrl = `${protocol}//${activeIp}:${port}/#remote=${bridgeState.sessionId}`;
+    const remoteUrl =
+        activeIp === "cloud-relay"
+            ? `${isLocalHost ? "https://twinlabx.vercel.app" : window.location.origin}/#remote=${bridgeState.sessionId}`
+            : `${protocol}//${activeIp}${port ? `:${port}` : ""}/#remote=${bridgeState.sessionId}`;
 
     const [qrDataUrl, setQrDataUrl] = useState("");
     useEffect(() => {
@@ -186,7 +207,7 @@ export default function WifiRemoteModal({ isOpen, onClose }) {
                                 <div className="wifi-activity-list">
                                     {bridgeState.activityLog.length === 0 ? (
                                         <div className="wifi-activity-empty">
-                                            Scan the QR code on your phone (same Wi-Fi) to control buttons, sliders, IoT widgets & Serial in real time.
+                                            Scan the QR code on your phone (Mobile Data 4G/5G or Wi-Fi) to control buttons, sliders, IoT widgets &amp; Serial in real time.
                                         </div>
                                     ) : (
                                         bridgeState.activityLog.map((item) => (
@@ -203,14 +224,14 @@ export default function WifiRemoteModal({ isOpen, onClose }) {
                                 <div className="wifi-hint-banner warn">
                                     <i className="ri-error-warning-line"></i>
                                     <span>
-                                        No LAN IP detected. Make sure your PC is connected to Wi-Fi and running via <code>npm run dev</code>.
+                                        Localhost only works on this PC. Switch to <strong>Cloud Internet Relay</strong> above to connect from your phone on Mobile Data.
                                     </span>
                                 </div>
                             ) : (
                                 <div className="wifi-hint-banner">
-                                    <i className="ri-camera-line"></i>
+                                    <i className="ri-signal-tower-line"></i>
                                     <span>
-                                        Scan with your phone&apos;s <strong>Camera app / Google Lens</strong> (not Wi-Fi Settings QR scanner), or open the URL in Chrome/Safari on the same Wi-Fi.
+                                        Works on <strong>Mobile Data (4G/5G) &amp; any Wi-Fi</strong>. Scan with your phone&apos;s <strong>Camera app / Google Lens</strong> or open the URL in Chrome/Safari.
                                     </span>
                                 </div>
                             )}
