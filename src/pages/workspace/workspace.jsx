@@ -1,5 +1,6 @@
 import "./workspace.css";
-import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
+import { lazyWithRetry } from "../../utils/lazyWithRetry";
 import { solveCircuit } from "../../simulation/circuitSolver";
 import { getNextComponentDesignator, formatComponentName, isMcuType, getMcuBoardDetails } from "../../utils/componentNaming";
 import { motion, AnimatePresence } from "framer-motion";
@@ -26,17 +27,17 @@ import { copyTextToClipboard } from "../../utils/clipboard";
 import { migrateLegacyComponentWires } from "../../utils/componentGeometry";
 
 import CodeEditor from "../../components/workspace/CodeEditor/CodeEditor";
-const SchematicView = lazy(() => import("../../components/workspace/SchematicView/SchematicView"));
-const Oscilloscope = lazy(() => import("../../components/workspace/Instruments/Oscilloscope"));
-const ComponentSearchModal = lazy(() => import("../../components/workspace/SearchModal/ComponentSearchModal"));
-const BomModal = lazy(() => import("../../components/workspace/BomModal/BomModal"));
-const ShareModal = lazy(() => import("../../components/workspace/ShareModal/ShareModal"));
-const IotDashboard = lazy(() => import("../../components/workspace/IotDashboard/IotDashboard"));
-const WifiRemoteModal = lazy(() => import("../../components/workspace/WifiRemote/WifiRemoteModal"));
-const BluetoothTerminalModal = lazy(() => import("../../components/workspace/Bluetooth/BluetoothTerminalModal"));
-const DroneFlightHud = lazy(() => import("../../components/workspace/DroneFlightHud/DroneFlightHud"));
-const TroubleshootModal = lazy(() => import("../../components/workspace/TroubleshootModal/TroubleshootModal"));
-const CollaborationModal = lazy(() => import("../../components/workspace/Collaboration/CollaborationModal"));
+const SchematicView = lazyWithRetry(() => import("../../components/workspace/SchematicView/SchematicView"));
+const Oscilloscope = lazyWithRetry(() => import("../../components/workspace/Instruments/Oscilloscope"));
+const ComponentSearchModal = lazyWithRetry(() => import("../../components/workspace/SearchModal/ComponentSearchModal"));
+const BomModal = lazyWithRetry(() => import("../../components/workspace/BomModal/BomModal"));
+const ShareModal = lazyWithRetry(() => import("../../components/workspace/ShareModal/ShareModal"));
+const IotDashboard = lazyWithRetry(() => import("../../components/workspace/IotDashboard/IotDashboard"));
+const WifiRemoteModal = lazyWithRetry(() => import("../../components/workspace/WifiRemote/WifiRemoteModal"));
+const BluetoothTerminalModal = lazyWithRetry(() => import("../../components/workspace/Bluetooth/BluetoothTerminalModal"));
+const DroneFlightHud = lazyWithRetry(() => import("../../components/workspace/DroneFlightHud/DroneFlightHud"));
+const TroubleshootModal = lazyWithRetry(() => import("../../components/workspace/TroubleshootModal/TroubleshootModal"));
+const CollaborationModal = lazyWithRetry(() => import("../../components/workspace/Collaboration/CollaborationModal"));
 
 const STORAGE_KEY = "twinlab_active_project";
 const DRAFT_KEY = "twinlab_workspace_draft";
@@ -1929,8 +1930,18 @@ function Workspace({ onBackToHome }) {
         const designator = newComp.designator || getNextComponentDesignator(newComp.type, components);
         const name = newComp.name || formatComponentName(newComp.type, designator, newComp);
 
+        const currentComps = componentsRef.current || components;
+        const needsFreshId =
+            !newComp.id ||
+            Boolean(newComp.category || newComp.tag) ||
+            newComp.id === newComp.type ||
+            currentComps.some(c => c.id === newComp.id);
+        const uniqueInstanceId = needsFreshId
+            ? `${newComp.type}-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`
+            : newComp.id;
+
         const compPrepared = {
-            id: newComp.id || `${newComp.type}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+            id: uniqueInstanceId,
             type: newComp.type,
             designator,
             name,
@@ -1990,10 +2001,14 @@ function Workspace({ onBackToHome }) {
         }
 
         recordSnapshot();
-        setComponents(prev => [...prev, placedComp]);
-        setSelectedId(placedComp.id);
+        const currentComps = componentsRef.current || components;
+        const safePlacedComp = currentComps.some(c => c.id === placedComp.id)
+            ? { ...placedComp, id: `${placedComp.type}-${Date.now()}-${Math.random().toString(36).substring(2, 8)}` }
+            : placedComp;
+        setComponents(prev => [...prev, safePlacedComp]);
+        setSelectedId(safePlacedComp.id);
         if (collaborationService.roomId) {
-            collaborationService.broadcastMutation("ADD_COMPONENT", placedComp);
+            collaborationService.broadcastMutation("ADD_COMPONENT", safePlacedComp);
         }
         if (isMcuType(placedComp.type)) {
             setTargetMcuId(placedComp.id);
@@ -2062,6 +2077,12 @@ function Workspace({ onBackToHome }) {
             return;
         }
         setComponents(prev => prev.filter(c => c.id !== id));
+        setWires(prev => prev.filter(w =>
+            w.fromComponentId !== id &&
+            w.toComponentId !== id &&
+            w.from?.componentId !== id &&
+            w.to?.componentId !== id
+        ));
         if (selectedId === id || (Array.isArray(selectedId) && selectedId.includes(id))) setSelectedId(null);
         setIsUnsaved(true);
         setToastMessage("🗑 Deleted Component");

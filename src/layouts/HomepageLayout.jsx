@@ -1,4 +1,5 @@
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
+import { lazyWithRetry } from "../utils/lazyWithRetry";
 import { motion, AnimatePresence } from "framer-motion";
 import "./HomepageLayout.css";
 
@@ -6,10 +7,10 @@ import Sidebar from "../components/sidebar/sidebar";
 import Topbar from "../components/topbar/topbar";
 import Dashboard from "../pages/dashboard/dashboard";
 
-const ComponentsPage = lazy(() => import("../pages/components/ComponentsPage"));
-const LearnPage = lazy(() => import("../pages/learn/LearnPage"));
-const ClassroomsPage = lazy(() => import("../pages/classrooms/ClassroomsPage"));
-const SettingsPage = lazy(() => import("../pages/settings/SettingsPage"));
+const ComponentsPage = lazyWithRetry(() => import("../pages/components/ComponentsPage"));
+const LearnPage = lazyWithRetry(() => import("../pages/learn/LearnPage"));
+const ClassroomsPage = lazyWithRetry(() => import("../pages/classrooms/ClassroomsPage"));
+const SettingsPage = lazyWithRetry(() => import("../pages/settings/SettingsPage"));
 
 const TAB_TO_PATH = {
     Dashboard: "/dashboard",

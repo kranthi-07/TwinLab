@@ -1,12 +1,13 @@
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
+import { lazyWithRetry } from "./utils/lazyWithRetry";
 import { motion, AnimatePresence } from "framer-motion";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import IntroLoadingAnimation from "./components/common/IntroLoadingAnimation";
 import WelcomeOverlay from "./components/common/WelcomeOverlay";
 
-const WorkspaceLayout = lazy(() => import("./layouts/WorkspaceLayout"));
-const HomepageLayout = lazy(() => import("./layouts/HomepageLayout"));
-const MobileRemotePage = lazy(() => import("./pages/remote/MobileRemotePage"));
+const WorkspaceLayout = lazyWithRetry(() => import("./layouts/WorkspaceLayout"));
+const HomepageLayout = lazyWithRetry(() => import("./layouts/HomepageLayout"));
+const MobileRemotePage = lazyWithRetry(() => import("./pages/remote/MobileRemotePage"));
 
 function parseRemoteSessionFromHash(hash) {
     if (!hash) return null;
