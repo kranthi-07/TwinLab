@@ -15,6 +15,7 @@ import LogicProbe from "../../components/workspace/LogicProbe/LogicProbe";
 import CollaborationOverlay from "../../components/workspace/Collaboration/CollaborationOverlay";
 import collaborationService from "../../services/collaborationService";
 import WorkspaceLoader from "../../components/workspace/WorkspaceLoader";
+import ConfirmDeleteModal from "../../components/common/ConfirmDeleteModal";
 import { LoginModal } from "../../components/auth/LoginModal";
 import { McuExecutionSession, DEFAULT_SKETCHES } from "../../simulation/mcuRuntime";
 import cloudProjectService from "../../services/cloudProjectService";
@@ -469,6 +470,7 @@ function Workspace({ onBackToHome }) {
     const [isSimulating, setIsSimulating] = useState(false);
     const [isWifiRemoteOpen, setIsWifiRemoteOpen] = useState(false);
     const [isBtTerminalOpen, setIsBtTerminalOpen] = useState(false);
+    const [pendingDeleteTarget, setPendingDeleteTarget] = useState(null);
     const [viewMode, setViewMode] = useState("simulation"); // "simulation" | "schematic"
     const [isOscilloscopeOpen, setIsOscilloscopeOpen] = useState(false);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -1962,7 +1964,7 @@ function Workspace({ onBackToHome }) {
         updateComponentDirect(id, updates);
     };
 
-    const handleDeleteComponent = (id, record = true) => {
+    const executeDeleteComponent = (id, record = true) => {
         if (!id) return;
         if (record) recordSnapshot();
         if (id === "all") {
@@ -1988,7 +1990,33 @@ function Workspace({ onBackToHome }) {
         if (selectedId === id || (Array.isArray(selectedId) && selectedId.includes(id))) setSelectedId(null);
         setIsUnsaved(true);
         setToastMessage("🗑 Deleted Component");
-        setTimeout(() => setToastMessage(""), 1600);
+        setTimeout(() => setToastMessage(""), 1500);
+    };
+
+    const handleDeleteComponent = (id, record = true) => {
+        if (!id) return;
+        if (id === "all") {
+            if (components.length === 0 && wires.length === 0) return;
+            setPendingDeleteTarget({
+                id: "all",
+                record,
+                title: "Delete All Components & Wires?",
+                message: `This will remove all ${components.length} component(s) and ${wires.length} wire(s) from the canvas.`,
+                confirmLabel: "Delete All"
+            });
+            return;
+        }
+        if (Array.isArray(id) && id.length > 1) {
+            setPendingDeleteTarget({
+                id,
+                record,
+                title: `Delete ${id.length} Selected Components?`,
+                message: `Are you sure you want to delete these ${id.length} selected components and their connected wires?`,
+                confirmLabel: `Delete ${id.length} Items`
+            });
+            return;
+        }
+        executeDeleteComponent(id, record);
     };
 
     const handleRotateSelected = (targetId) => {
@@ -2579,6 +2607,19 @@ function Workspace({ onBackToHome }) {
             />
 
             {/* Smooth In-App Animated Toast (Ctrl+S / Save feedback) */}
+            <ConfirmDeleteModal
+                isOpen={Boolean(pendingDeleteTarget)}
+                title={pendingDeleteTarget?.title}
+                message={pendingDeleteTarget?.message}
+                confirmLabel={pendingDeleteTarget?.confirmLabel}
+                onConfirm={() => {
+                    if (pendingDeleteTarget) {
+                        executeDeleteComponent(pendingDeleteTarget.id, pendingDeleteTarget.record);
+                    }
+                    setPendingDeleteTarget(null);
+                }}
+                onCancel={() => setPendingDeleteTarget(null)}
+            />
             <WifiRemoteModal isOpen={isWifiRemoteOpen} onClose={() => setIsWifiRemoteOpen(false)} />
             <BluetoothTerminalModal isOpen={isBtTerminalOpen} onClose={() => setIsBtTerminalOpen(false)} />
             <AnimatePresence>

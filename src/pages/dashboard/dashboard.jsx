@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import NewProjectModal from "../../components/NewProjectModal/NewProjectModal";
 import ProjectPreviewModal from "../../components/common/ProjectPreviewModal";
+import ConfirmDeleteModal from "../../components/common/ConfirmDeleteModal";
 import { ComponentArt } from "../../components/common/ComponentArt";
 
 const PROJECTS_STORAGE_KEY = "twinlab_user_projects";
@@ -979,7 +980,7 @@ function getWireSvgPath(points, mode = "curved") {
     return d;
 }
 
-function ProjectCircuitMiniPreview({ project, onOpen }) {
+function ProjectCircuitMiniPreview({ project, onOpen, onDelete }) {
     const comps = project.components || [];
     const wires = project.wires || [];
     const hasComps = comps.length > 0;
@@ -1110,7 +1111,35 @@ function ProjectCircuitMiniPreview({ project, onOpen }) {
                     </span>
                     <span className="live-fps-tag font-mono">READY TO RUN</span>
                 </div>
-                <span className="mini-chip-tag font-mono">{project.chip || "Modular"}</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span className="mini-chip-tag font-mono">{project.chip || "Modular"}</span>
+                    {onDelete && (
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onDelete(e);
+                            }}
+                            title={`Delete ${project.name}`}
+                            style={{
+                                width: 26,
+                                height: 26,
+                                borderRadius: 7,
+                                border: "1px solid rgba(239, 68, 68, 0.35)",
+                                background: "rgba(239, 68, 68, 0.14)",
+                                color: "#f87171",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                                fontSize: 13,
+                                transition: "all 0.15s ease"
+                            }}
+                        >
+                            <i className="ri-delete-bin-line" />
+                        </button>
+                    )}
+                </div>
             </div>
 
             {/* Dynamic Mini Circuit Simulation Canvas */}
@@ -1203,6 +1232,76 @@ function ProjectCircuitMiniPreview({ project, onOpen }) {
                 </div>
             </div>
         </motion.div>
+    );
+}
+
+function ProjectCardCircuitThumb({ project }) {
+    const comps = project?.components || [];
+    const wires = project?.wires || [];
+
+    if (comps.length === 0) {
+        return (
+            <div className="tc-thumb-empty">
+                <i className={project?.icon || "ri-cpu-line"} style={{ color: project?.accent || "#ff8a00" }} />
+                <span>Empty Canvas</span>
+            </div>
+        );
+    }
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    comps.forEach(c => {
+        const w = c.type?.includes("breadboard") ? 300 : (c.type?.includes("arduino") || c.type?.includes("esp32") ? 200 : 80);
+        const h = c.type?.includes("breadboard") ? 200 : (c.type?.includes("arduino") || c.type?.includes("esp32") ? 180 : 80);
+        if (c.x < minX) minX = c.x;
+        if (c.y < minY) minY = c.y;
+        if (c.x + w > maxX) maxX = c.x + w;
+        if (c.y + h > maxY) maxY = c.y + h;
+    });
+    wires.forEach(w => {
+        (w.points || []).forEach(p => {
+            if (p.x < minX) minX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y > maxY) maxY = p.y;
+        });
+    });
+
+    if (!isFinite(minX)) { minX = 0; minY = 0; maxX = 400; maxY = 260; }
+    const pad = 50;
+    const width = Math.max(260, (maxX - minX) + pad * 2);
+    const height = Math.max(180, (maxY - minY) + pad * 2);
+    const centerX = minX + (maxX - minX) / 2;
+    const centerY = minY + (maxY - minY) / 2;
+    const targetAspect = 16 / 10;
+    let finalW = width;
+    let finalH = height;
+    if (finalW / finalH < targetAspect) finalW = finalH * targetAspect;
+    else finalH = finalW / targetAspect;
+
+    const vbX = Math.round(centerX - finalW / 2);
+    const vbY = Math.round(centerY - finalH / 2);
+    const vb = `${vbX} ${vbY} ${Math.round(finalW)} ${Math.round(finalH)}`;
+
+    return (
+        <svg className="tc-thumb-svg" viewBox={vb}>
+            {comps.map((c, idx) => renderMiniComponent(c, idx))}
+            {wires.map((w, idx) => {
+                const pts = w.points || [];
+                if (pts.length < 2) return null;
+                const pathStr = getWireSvgPath(pts, w.routingMode || "curved");
+                return (
+                    <path
+                        key={w.id || idx}
+                        d={pathStr}
+                        stroke={w.color || "#10b981"}
+                        strokeWidth="4"
+                        fill="none"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    />
+                );
+            })}
+        </svg>
     );
 }
 
@@ -1452,8 +1551,17 @@ function Dashboard({ onOpenWorkspace }) {
         }
     };
 
+    const [pendingDeleteProject, setPendingDeleteProject] = useState(null);
+
     const handleDeleteProject = (e, id) => {
-        e.stopPropagation();
+        e?.stopPropagation?.();
+        const target = projects.find(p => p.id === id);
+        if (target) setPendingDeleteProject(target);
+    };
+
+    const confirmDeleteProject = () => {
+        if (!pendingDeleteProject) return;
+        const id = pendingDeleteProject.id;
         const updated = projects.filter(p => p.id !== id);
         setProjects(updated);
         try {
@@ -1465,6 +1573,7 @@ function Dashboard({ onOpenWorkspace }) {
                 sessionStorage.removeItem(DRAFT_STORAGE_KEY);
             }
         } catch (e) {}
+        setPendingDeleteProject(null);
     };
 
     const handleQuickStart = (templateId) => {
@@ -1508,48 +1617,86 @@ function Dashboard({ onOpenWorkspace }) {
                 initial="hidden"
                 animate="visible"
             >
-                {/* ================= HERO SECTION: SIMPLE & WELCOMING ================= */}
+                {/* ================= HERO SECTION ================= */}
                 <motion.section className="hero hero-cockpit-grid compact-hero" variants={itemVariants}>
-                    {/* Left: Lead Card */}
-                    <div className="hero-content cockpit-lead-card">
-                        <div className="tech-corner-decor tl"></div>
-                        <div className="tech-corner-decor tr"></div>
-                        <div className="tech-corner-decor bl"></div>
-                        <div className="tech-corner-decor br"></div>
+                    {/* Left: ECE Circuit Board Lead Card */}
+                    <div className="hero-content cockpit-lead-card ece-hero-card">
+                        {/* Top-Right Cropped ECE Circuit & MCU Visual */}
+                        <svg className="ece-hero-circuit-art" viewBox="0 0 420 260" fill="none" aria-hidden="true">
+                            {/* Copper PCB Traces flowing from top-right board across card */}
+                            <path d="M 270 34 L 180 34 L 140 74 L 40 74" stroke="rgba(255,138,0,0.28)" strokeWidth="2" />
+                            <path d="M 270 52 L 195 52 L 155 92 L 70 92" stroke="rgba(56,189,248,0.25)" strokeWidth="2" />
+                            <path d="M 270 70 L 210 70 L 175 105 L 120 105" stroke="rgba(16,185,129,0.25)" strokeWidth="1.8" />
+                            <path d="M 320 140 L 320 195 L 250 245 L 140 245" stroke="rgba(56,189,248,0.22)" strokeWidth="2" />
+                            <path d="M 350 140 L 350 210 L 280 252" stroke="rgba(255,138,0,0.24)" strokeWidth="1.8" />
+                            <circle cx="40" cy="74" r="3.5" fill="#FF8A00" opacity="0.55" />
+                            <circle cx="70" cy="92" r="3.5" fill="#38bdf8" opacity="0.55" />
+                            <circle cx="120" cy="105" r="3" fill="#10b981" opacity="0.55" />
+                            <circle cx="140" cy="245" r="3.5" fill="#38bdf8" opacity="0.45" />
 
-                        <div className="hero-header-row">
-                            <span className="hero-pill tech-pill">
-                                <span className="dot pulse"></span>
-                                VIRTUAL ELECTRONICS LAB
-                            </span>
-                            <span className="system-tag font-mono">100% FREE &amp; IN BROWSER</span>
+                            {/* Cropped Top-Right Microcontroller PCB */}
+                            <g transform="translate(268, -18)">
+                                <rect x="0" y="0" width="168" height="156" rx="12" fill="rgba(15, 23, 42, 0.92)" stroke="rgba(56, 189, 248, 0.45)" strokeWidth="1.6" />
+                                <rect x="14" y="20" width="84" height="84" rx="6" fill="#090d16" stroke="rgba(148,163,184,0.35)" strokeWidth="1.2" />
+                                <text x="56" y="60" fill="#e2e8f0" fontSize="10" fontFamily="monospace" fontWeight="bold" textAnchor="middle">TWINLAB</text>
+                                <text x="56" y="74" fill="#38bdf8" fontSize="8" fontFamily="monospace" textAnchor="middle">ECE-SOC</text>
+                                {/* Gold Header Pins */}
+                                {[28, 44, 60, 76, 92, 108, 124].map((py, i) => (
+                                    <g key={i}>
+                                        <rect x="-5" y={py} width="8" height="6" rx="1.2" fill="#fbbf24" />
+                                        <circle cx="122" cy={py + 3} r="3" fill="#fbbf24" opacity="0.85" />
+                                    </g>
+                                ))}
+                                {/* Status LEDs */}
+                                <circle cx="24" cy="126" r="4" fill="#10b981" />
+                                <circle cx="40" cy="126" r="4" fill="#FF8A00" />
+                            </g>
+                        </svg>
+
+                        {/* Bottom-Left ECE PCB Circuit Traces */}
+                        <svg className="ece-hero-circuit-art-bl" viewBox="0 0 320 140" fill="none" aria-hidden="true">
+                            <path d="M -10 110 L 65 110 L 95 80 L 170 80" stroke="rgba(56,189,248,0.24)" strokeWidth="2" />
+                            <path d="M -10 126 L 80 126 L 112 94 L 210 94" stroke="rgba(255,138,0,0.22)" strokeWidth="1.8" />
+                            <path d="M 35 145 L 35 96 L 60 72" stroke="rgba(16,185,129,0.22)" strokeWidth="1.6" />
+                            <circle cx="170" cy="80" r="3" fill="#38bdf8" opacity="0.5" />
+                            <circle cx="210" cy="94" r="3" fill="#FF8A00" opacity="0.45" />
+                            <circle cx="60" cy="72" r="2.8" fill="#10b981" opacity="0.5" />
+                        </svg>
+
+                        <div className="ece-hero-top">
+                            <div className="hero-header-row" style={{ position: "relative", zIndex: 2 }}>
+                                <span className="hero-pill tech-pill">
+                                    <span className="dot pulse"></span>
+                                    ECE DIGITAL TWIN
+                                </span>
+                            </div>
+
+                            <h1 className="tech-hero-title" style={{ position: "relative", zIndex: 2 }}>
+                                Hardware &amp; Firmware. <br />
+                                <span className="hero-accent">TwinLab ECE.</span>
+                            </h1>
+
+                            <p className="hero-subtext" style={{ position: "relative", zIndex: 2 }}>
+                                Visual circuit physics + live embedded code in one real-time studio.
+                            </p>
                         </div>
 
-                        <h1 className="tech-hero-title">
-                            Build &amp; Code Circuits. <br />
-                            <span className="hero-accent">Completely Virtual.</span>
-                        </h1>
-
-                        <p className="hero-subtext">
-                            Drag and drop electronic components onto a breadboard, wire up microcontrollers like Arduino and ESP32, and write code with instant live simulation. No physical hardware needed.
-                        </p>
-
-                        <div className="hero-buttons">
+                        <div className="hero-buttons ece-hero-buttons" style={{ position: "relative", zIndex: 2 }}>
                             <motion.button 
-                                className="btn-primary tech-btn-primary"
+                                className="ece-btn-primary"
                                 onClick={() => {
                                     setSelectedTemplateForModal("arduino");
                                     setOpenModal(true);
                                 }}
-                                whileHover={{ scale: 1.02 }}
+                                whileHover={{ scale: 1.02, y: -1 }}
                                 whileTap={{ scale: 0.98 }}
                             >
-                                <i className="ri-add-circle-line"></i>
-                                <span>Start Building Circuit</span>
+                                <i className="ri-add-line"></i>
+                                <span>New Circuit</span>
                             </motion.button>
 
                             <motion.button 
-                                className="btn-secondary tech-btn-secondary"
+                                className="ece-btn-secondary"
                                 onClick={() => {
                                     if (activeProject) {
                                         handleOpenProject(activeProject);
@@ -1558,31 +1705,13 @@ function Dashboard({ onOpenWorkspace }) {
                                         setOpenModal(true);
                                     }
                                 }}
-                                whileHover={{ scale: 1.02 }}
+                                whileHover={{ scale: 1.02, y: -1 }}
                                 whileTap={{ scale: 0.98 }}
                             >
-                                <i className="ri-layout-masonry-line"></i>
-                                <span>Open Studio Workspace</span>
-                                <i className="ri-arrow-right-line"></i>
+                                <i className="ri-cpu-line"></i>
+                                <span>Launch Studio</span>
+                                <i className="ri-arrow-right-up-line"></i>
                             </motion.button>
-                        </div>
-
-                        {/* 3-Step Simple Guide Strip */}
-                        <div className="cockpit-gauge-row simple-workflow-strip">
-                            <div className="gauge-item">
-                                <span className="gauge-k">1. PICK PARTS</span>
-                                <span className="gauge-v font-mono">Arduino • ESP32 • LEDs</span>
-                            </div>
-                            <div className="gauge-sep">/</div>
-                            <div className="gauge-item">
-                                <span className="gauge-k">2. WIRE &amp; CODE</span>
-                                <span className="gauge-v highlight font-mono">C++ • Blocks • Python</span>
-                            </div>
-                            <div className="gauge-sep">/</div>
-                            <div className="gauge-item">
-                                <span className="gauge-k">3. RUN LIVE</span>
-                                <span className="gauge-v font-mono">Real-time Simulation</span>
-                            </div>
                         </div>
                     </div>
 
@@ -1591,6 +1720,7 @@ function Dashboard({ onOpenWorkspace }) {
                         <ProjectCircuitMiniPreview 
                             project={activeProject} 
                             onOpen={(proj) => setPreviewProject(proj)} 
+                            onDelete={(e) => handleDeleteProject(e, activeProject.id)}
                         />
                     ) : (
                         <HeroEmptyShowcase 
@@ -1645,56 +1775,43 @@ function Dashboard({ onOpenWorkspace }) {
                         </div>
                     </div>
 
-                    <div className="projects-grid">
+                    <div className="projects-grid tinkercad-projects-grid">
                         {filteredProjects.map((p) => (
                             <motion.div
                                 key={p.id}
-                                className="project-card tech-project-card"
-                                whileHover={{ y: -4, borderColor: p.accent || "#FF8A00" }}
+                                className="project-card tc-project-card"
+                                whileHover={{ y: -4 }}
                                 whileTap={{ scale: 0.98 }}
                                 onClick={() => setPreviewProject(p)}
                             >
-                                <div className="tech-corner-decor tl"></div>
-                                <div className="tech-corner-decor tr"></div>
-                                <div className="tech-corner-decor bl"></div>
-                                <div className="tech-corner-decor br"></div>
-
-                                <div className="card-top">
-                                    <div className="card-icon" style={{ color: p.accent || "#FF8A00" }}>
-                                        <i className={p.icon || "ri-cpu-line"}></i>
-                                    </div>
-                                    <div className="card-badges">
-                                        <span className="cloud-sync-badge" title="Saved locally and synced with cloud">
-                                            <i className="ri-cloud-line"></i> Cloud
-                                        </span>
-                                        <span className={`status-tag ${p.status?.toLowerCase() || "active"}`}>
-                                            {p.status || "Active"}
-                                        </span>
-                                        <button 
-                                            className="project-delete-btn"
-                                            onClick={(e) => handleDeleteProject(e, p.id)}
-                                            title="Delete Circuit"
-                                        >
-                                            <i className="ri-delete-bin-line"></i>
-                                        </button>
-                                    </div>
+                                <div className="tc-card-preview">
+                                    <ProjectCardCircuitThumb project={p} />
+                                    <button
+                                        type="button"
+                                        className="tc-open-pill"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleOpenProject(p);
+                                        }}
+                                    >
+                                        Twin this
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="tc-delete-btn"
+                                        onClick={(e) => handleDeleteProject(e, p.id)}
+                                        title={`Delete ${p.name}`}
+                                    >
+                                        <i className="ri-delete-bin-line"></i>
+                                    </button>
                                 </div>
 
-                                <div className="card-content">
+                                <div className="tc-card-footer">
                                     <h3>{p.name}</h3>
-                                    <div className="card-sub-info">
-                                        <span className="chip-badge font-mono">{p.chip || "Modular"}</span>
-                                        <span className="comp-count-badge">
-                                            <i className="ri-layout-grid-line"></i>
-                                            {p.components?.length || 0} {p.components?.length === 1 ? "part" : "parts"}
-                                        </span>
+                                    <div className="tc-card-meta">
+                                        <span>{p.lastEdited || "Recently"}</span>
+                                        <span>{p.components?.length || 0} parts</span>
                                     </div>
-                                    <p className="card-meta">Last edited {p.lastEdited || "Recently"}</p>
-                                </div>
-
-                                <div className="card-action">
-                                    <span>Open Circuit</span>
-                                    <i className="ri-arrow-right-up-line"></i>
                                 </div>
                             </motion.div>
                         ))}
@@ -1810,153 +1927,6 @@ function Dashboard({ onOpenWorkspace }) {
                         ))}
                     </div>
                 </motion.section>
-
-                {/* ================= HOW TWINLAB WORKS ================= */}
-                <motion.section className="capability-strip" variants={itemVariants}>
-                    <div className="cap-card">
-                        <div className="cap-top">
-                            <div className="cap-icon-box">
-                                <i className="ri-drag-drop-line"></i>
-                            </div>
-                            <span className="cap-code font-mono">01 // EASY WIRING</span>
-                        </div>
-                        <h4>Drag-and-Drop Circuits</h4>
-                        <p>Place breadboards, microcontrollers, LEDs, resistors, motors, and sensors with snap-to-pin jumper wires.</p>
-                    </div>
-
-                    <div className="cap-card">
-                        <div className="cap-top">
-                            <div className="cap-icon-box">
-                                <i className="ri-code-s-slash-line"></i>
-                            </div>
-                            <span className="cap-code font-mono">02 // YOUR WAY</span>
-                        </div>
-                        <h4>Code in C++, Python or Blocks</h4>
-                        <p>Write standard Arduino C++, flash MicroPython scripts, or snap visual coding blocks together with zero setup.</p>
-                    </div>
-
-                    <div className="cap-card">
-                        <div className="cap-top">
-                            <div className="cap-icon-box">
-                                <i className="ri-flashlight-line"></i>
-                            </div>
-                            <span className="cap-code font-mono">03 // REAL-TIME</span>
-                        </div>
-                        <h4>Instant Live Simulation</h4>
-                        <p>Press Run to watch your circuit react in real-time. Test button presses, measure voltages, and see serial output.</p>
-                    </div>
-
-                    <div className="cap-card">
-                        <div className="cap-top">
-                            <div className="cap-icon-box">
-                                <i className="ri-graduation-cap-line"></i>
-                            </div>
-                            <span className="cap-code font-mono">04 // LEARN BY DOING</span>
-                        </div>
-                        <h4>Tutorials &amp; Mystery Lab</h4>
-                        <p>Explore Ohm's Law calculators, discover logic gates, and diagnose fun circuit puzzles in the interactive Mystery Lab.</p>
-                    </div>
-                </motion.section>
-
-                {/* ================= SUPPORTED BOARDS GUIDE ================= */}
-                <motion.section className="section tech-arch-section" variants={itemVariants}>
-                    <div className="section-head tech-section-head">
-                        <div>
-                            <span className="tech-section-kicker">HARDWARE GUIDE</span>
-                            <h2>Explore Supported Microcontrollers</h2>
-                            <span className="section-meta">Learn what each board is best for and compare their features</span>
-                        </div>
-                        <div className="arch-tabs">
-                            {ARCHITECTURE_CORES.map(c => (
-                                <button
-                                    key={c.id}
-                                    type="button"
-                                    className={`arch-tab-btn ${activeCoreTab === c.id ? "active" : ""}`}
-                                    onClick={() => setActiveCoreTab(c.id)}
-                                >
-                                    <span className="tab-dot" style={{ background: c.accent }}></span>
-                                    <span>{c.name.split("(")[0].trim()}</span>
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className="arch-blueprint-card">
-                        <div className="arch-card-left">
-                            <div className="arch-header">
-                                <div className="arch-title-wrap">
-                                    <span className="arch-family-tag font-mono">{currentCore.family}</span>
-                                    <h3>{currentCore.name}</h3>
-                                </div>
-                                <span className="arch-status-pill font-mono" style={{ borderColor: `${currentCore.accent}40`, color: currentCore.accent }}>
-                                    <span className="pulse-dot" style={{ background: currentCore.accent }}></span>
-                                    {currentCore.status}
-                                </span>
-                            </div>
-
-                            <p className="arch-desc">{currentCore.desc}</p>
-
-                            <div className="arch-specs-grid">
-                                <div className="arch-spec-item">
-                                    <span className="spec-label">BEST FOR</span>
-                                    <span className="spec-value">{currentCore.bestFor}</span>
-                                </div>
-                                <div className="arch-spec-item">
-                                    <span className="spec-label">SPEED</span>
-                                    <span className="spec-value">{currentCore.clock}</span>
-                                </div>
-                                <div className="arch-spec-item">
-                                    <span className="spec-label">CPU CORE</span>
-                                    <span className="spec-value">{currentCore.cores}</span>
-                                </div>
-                                <div className="arch-spec-item">
-                                    <span className="spec-label">MEMORY</span>
-                                    <span className="spec-value">{currentCore.sram}</span>
-                                </div>
-                                <div className="arch-spec-item">
-                                    <span className="spec-label">PINS</span>
-                                    <span className="spec-value">{currentCore.gpio}</span>
-                                </div>
-                            </div>
-
-                            <div className="arch-cta-wrap">
-                                <motion.button
-                                    className="btn-primary arch-deploy-btn"
-                                    style={{ background: currentCore.accent }}
-                                    onClick={() => {
-                                        setSelectedTemplateForModal(currentCore.id === "logic" ? "blank" : currentCore.id);
-                                        setOpenModal(true);
-                                    }}
-                                    whileHover={{ scale: 1.02 }}
-                                    whileTap={{ scale: 0.98 }}
-                                >
-                                    <i className="ri-cpu-line"></i>
-                                    <span>Start Building with {currentCore.name.split("(")[0].trim()}</span>
-                                    <i className="ri-arrow-right-line"></i>
-                                </motion.button>
-                            </div>
-                        </div>
-
-                        <div className="arch-card-right">
-                            <div className="pinout-header">
-                                <span className="pinout-title font-mono">// COMMON PINS &amp; FUNCTIONS</span>
-                                <span className="pinout-status">POLLED LIVE</span>
-                            </div>
-                            <div className="pinout-list">
-                                {currentCore.pins.map((pin, pidx) => (
-                                    <div key={pidx} className="pinout-row">
-                                        <div className="pin-ident">
-                                            <span className="pin-dot" style={{ background: currentCore.accent }}></span>
-                                            <span className="pin-name font-mono">{pin.pin}</span>
-                                        </div>
-                                        <span className="pin-type font-mono">{pin.type}</span>
-                                        <span className="pin-state font-mono">{pin.state}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </motion.section>
             </motion.div>
 
             <NewProjectModal
@@ -1982,6 +1952,15 @@ function Dashboard({ onOpenWorkspace }) {
                         handleOpenProject(proj);
                     }
                 }}
+            />
+
+            <ConfirmDeleteModal
+                isOpen={Boolean(pendingDeleteProject)}
+                title="Delete Project?"
+                message={`Are you sure you want to delete "${pendingDeleteProject?.name || "this project"}"? This action cannot be undone.`}
+                confirmLabel="Delete Project"
+                onConfirm={confirmDeleteProject}
+                onCancel={() => setPendingDeleteProject(null)}
             />
         </>
     );

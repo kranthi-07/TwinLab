@@ -112,17 +112,18 @@ function NewProjectModal({
         }
     };
 
-    if (!open) return null;
-
     const activeColorObj = ACCENT_COLORS.find(c => c.color === selectedColor) || ACCENT_COLORS[0];
 
     return createPortal(
         <AnimatePresence>
+            {open && (
             <motion.div
+                key="new-project-modal-overlay"
                 className="modal-overlay"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                 onClick={onClose}
             >
                 <motion.form
@@ -133,10 +134,10 @@ function NewProjectModal({
                         "--accent-border": `${selectedColor}45`,
                         "--accent-glow": `${selectedColor}35`
                     }}
-                    initial={{ opacity: 0, scale: 0.93, y: 16 }}
+                    initial={{ opacity: 0, scale: 0.96, y: 10 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.93, y: 16 }}
-                    transition={{ type: "spring", stiffness: 340, damping: 28 }}
+                    exit={{ opacity: 0, scale: 0.96, y: 8 }}
+                    transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
                     onClick={(e) => e.stopPropagation()}
                     onSubmit={handleCreate}
                 >
@@ -292,6 +293,7 @@ function NewProjectModal({
                     </div>
                 </motion.form>
             </motion.div>
+            )}
         </AnimatePresence>,
         document.body
     );

@@ -208,9 +208,9 @@ export default function WifiRemoteModal({ isOpen, onClose }) {
                                 </div>
                             ) : (
                                 <div className="wifi-hint-banner">
-                                    <i className="ri-wifi-line"></i>
+                                    <i className="ri-camera-line"></i>
                                     <span>
-                                        Ensure your phone is on the same Wi-Fi network as this PC (port <strong>{port}</strong>).
+                                        Scan with your phone&apos;s <strong>Camera app / Google Lens</strong> (not Wi-Fi Settings QR scanner), or open the URL in Chrome/Safari on the same Wi-Fi.
                                     </span>
                                 </div>
                             )}

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { motion } from "framer-motion";
 import "./sidebar.css";
 
@@ -59,15 +58,7 @@ const MENU_ITEMS = [
     }
 ];
 
-const VOLTAGE_RAILS = [
-    { v: "3.3V", label: "CMOS", color: "#00f0ff" },
-    { v: "5.0V", label: "TTL", color: "#10b981" },
-    { v: "9.0V", label: "VIN", color: "#ff8a00" }
-];
-
 function Sidebar({ onOpenWorkspace, activeTab = "Dashboard", onSelectTab }) {
-    const [activeRailIndex, setActiveRailIndex] = useState(0);
-
     const handleItemClick = (id) => {
         if (id === "Workspace") {
             onOpenWorkspace && onOpenWorkspace();
@@ -76,19 +67,15 @@ function Sidebar({ onOpenWorkspace, activeTab = "Dashboard", onSelectTab }) {
         onSelectTab && onSelectTab(id);
     };
 
-    const cycleVoltageRail = () => {
-        setActiveRailIndex((prev) => (prev + 1) % VOLTAGE_RAILS.length);
-    };
-
-    const currentRail = VOLTAGE_RAILS[activeRailIndex];
-
     return (
         <aside className="nav-rail tech-nav-dock">
-            {/* Dock Corner Decorators */}
-            <div className="dock-corner-decor tl"></div>
-            <div className="dock-corner-decor tr"></div>
-            <div className="dock-corner-decor bl"></div>
-            <div className="dock-corner-decor br"></div>
+            {/* Subtle Vertical ECE Bus Trace */}
+            <svg className="sidebar-circuit-trace" viewBox="0 0 68 380" preserveAspectRatio="none" fill="none" aria-hidden="true">
+                <path d="M 14 24 L 14 140 L 22 152 L 22 250 L 14 264 L 14 356" stroke="rgba(56,189,248,0.22)" strokeWidth="1.4" />
+                <path d="M 54 32 L 54 190 L 46 204 L 46 340" stroke="rgba(255,138,0,0.18)" strokeWidth="1.2" />
+                <circle cx="22" cy="152" r="2" fill="#38bdf8" opacity="0.45" />
+                <circle cx="46" cy="204" r="2" fill="#FF8A00" opacity="0.4" />
+            </svg>
 
             {/* Top Indicator */}
             <div className="dock-top-beacon" title="Quantum SPICE Bus Synchronized">
@@ -134,23 +121,6 @@ function Sidebar({ onOpenWorkspace, activeTab = "Dashboard", onSelectTab }) {
                         </motion.button>
                     );
                 })}
-            </div>
-
-            {/* Interactive Bottom Voltage Rail Module */}
-            <div className="dock-bottom-widget">
-                <button 
-                    type="button" 
-                    className="voltage-rail-toggle"
-                    onClick={cycleVoltageRail}
-                    title="Click to switch global hardware bus simulation rail"
-                >
-                    <span 
-                        className="rail-led" 
-                        style={{ background: currentRail.color, boxShadow: `0 0 10px ${currentRail.color}` }}
-                    />
-                    <span className="rail-voltage font-mono" style={{ color: currentRail.color }}>{currentRail.v}</span>
-                    <span className="rail-type font-mono">{currentRail.label}</span>
-                </button>
             </div>
         </aside>
     );

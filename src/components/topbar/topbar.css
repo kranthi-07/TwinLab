@@ -1,48 +1,80 @@
-.topbar {
-    height: 64px;
-    margin: 16px 20px 0;
-    padding: 0 24px;
+.topbar,
+.topbar.topbar-split-glass {
+    height: 62px;
+    margin: 0;
+    padding: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: var(--bg-surface, rgba(18, 23, 31, 0.85));
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-    border-radius: var(--radius-sm, 16px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-    position: relative;
-    z-index: 50;
-    transition: all 0.25s ease;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    position: absolute;
+    top: 14px;
+    left: 20px;
+    right: 20px;
+    z-index: 1100;
+    pointer-events: none;
 }
 
-/* Corner Decorators */
+.topbar-glass-pill {
+    pointer-events: auto;
+    height: 54px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
 .topbar-corner-decor {
+    display: none;
+}
+
+.topbar-circuit-trace {
     position: absolute;
-    width: 6px;
-    height: 6px;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
-    z-index: 2;
+    z-index: 0;
 }
-.topbar-corner-decor.tl {
-    top: -1px; left: -1px;
-    border-top: 2px solid var(--primary, #ff8a00);
-    border-left: 2px solid var(--primary, #ff8a00);
+
+/* Crisp Frosted Glass in Light Mode */
+[data-theme-category="light"] .topbar-glass-pill {
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
-.topbar-corner-decor.tr {
-    top: -1px; right: -1px;
-    border-top: 2px solid var(--primary, #ff8a00);
-    border-right: 2px solid var(--primary, #ff8a00);
+
+[data-theme-category="light"] .topbar-glass-pill .brand-build-tag {
+    background: rgba(37, 99, 235, 0.08);
+    border-color: rgba(37, 99, 235, 0.2);
+    color: #1d4ed8;
 }
-.topbar-corner-decor.bl {
-    bottom: -1px; left: -1px;
-    border-bottom: 2px solid var(--primary, #ff8a00);
-    border-left: 2px solid var(--primary, #ff8a00);
+
+[data-theme-category="light"] .topbar-glass-pill .action-btn {
+    background: rgba(15, 23, 42, 0.05);
+    border-color: rgba(15, 23, 42, 0.1);
+    color: #1e293b;
 }
-.topbar-corner-decor.br {
-    bottom: -1px; right: -1px;
-    border-bottom: 2px solid var(--primary, #ff8a00);
-    border-right: 2px solid var(--primary, #ff8a00);
+
+[data-theme-category="light"] .topbar-glass-pill .action-btn:hover {
+    background: rgba(15, 23, 42, 0.1);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .topbar-glass-pill .launch-btn {
+    background: linear-gradient(135deg, #2563eb, #0284c7);
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
 }
 
 /* Brand */
