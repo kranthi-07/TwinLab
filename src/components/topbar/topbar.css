@@ -20,6 +20,8 @@
 }
 
 .topbar-glass-pill {
+    position: relative;
+    z-index: 2;
     pointer-events: auto;
     height: 54px;
     padding: 0 16px;
