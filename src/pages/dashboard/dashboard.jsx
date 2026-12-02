@@ -1318,14 +1318,15 @@ function ProjectCardCircuitThumb({ project }) {
     );
 }
 
-function HeroEmptyShowcase({ onCreate, onQuickStart }) {
+function HeroEmptyShowcase({ onCreate }) {
     return (
         <motion.div 
             className="hero-empty-showcase hero-plus-showcase"
             whileHover={{ y: -3 }}
             onClick={onCreate}
             style={{ cursor: "pointer" }}
-            title="Click to create a new circuit project"
+            title="Create New Circuit"
+            aria-label="Create New Circuit"
         >
             {/* Corner Decorators */}
             <div className="tech-corner-decor tl"></div>
@@ -1333,119 +1334,38 @@ function HeroEmptyShowcase({ onCreate, onQuickStart }) {
             <div className="tech-corner-decor bl"></div>
             <div className="tech-corner-decor br"></div>
 
-            {/* Top Bar */}
-            <div className="showcase-top-bar">
-                <div className="mini-badge-wrap">
-                    <span className="live-pill">
-                        <span className="live-dot pulse" />
-                        START A NEW CIRCUIT
-                    </span>
-                    <span className="live-fps-tag font-mono">INSTANT SETUP</span>
-                </div>
-                <button 
-                    type="button"
-                    className="showcase-pulse-btn active"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onCreate();
-                    }}
-                    title="Create New Circuit"
-                >
-                    <i className="ri-add-line"></i>
-                    <span>NEW PROJECT</span>
-                </button>
-            </div>
-
-            {/* Visual Canvas: ECE PCB Silicon Socket + Plus Orb */}
-            <div className="showcase-visual-canvas hero-plus-canvas">
-                <svg className="hero-plus-pcb-art" viewBox="0 0 480 180" fill="none" preserveAspectRatio="none" aria-hidden="true">
+            {/* Pure Visual PCB Silicon Canvas (No Text) */}
+            <div className="showcase-visual-canvas hero-plus-canvas hero-plus-canvas-only">
+                <svg className="hero-plus-pcb-art" viewBox="0 0 480 260" fill="none" preserveAspectRatio="none" aria-hidden="true">
                     {/* Left PCB Traces converging to center socket */}
-                    <path d="M 0 42 L 88 42 L 118 72 L 195 72" stroke="rgba(255,138,0,0.34)" strokeWidth="1.8" />
-                    <path d="M 0 90 L 185 90" stroke="rgba(56,189,248,0.32)" strokeWidth="2" />
-                    <path d="M 0 138 L 96 138 L 128 108 L 195 108" stroke="rgba(16,185,129,0.28)" strokeWidth="1.8" />
+                    <path d="M 0 54 L 88 54 L 128 96 L 196 96" stroke="rgba(255,138,0,0.38)" strokeWidth="2" />
+                    <path d="M 0 130 L 186 130" stroke="rgba(56,189,248,0.36)" strokeWidth="2.2" />
+                    <path d="M 0 206 L 96 206 L 136 164 L 196 164" stroke="rgba(16,185,129,0.32)" strokeWidth="2" />
+                    <path d="M 46 0 L 46 34 L 78 54" stroke="rgba(56,189,248,0.22)" strokeWidth="1.6" />
+                    <path d="M 64 260 L 64 226 L 96 206" stroke="rgba(255,138,0,0.22)" strokeWidth="1.6" />
+
                     {/* Right PCB Traces radiating out */}
-                    <path d="M 285 72 L 362 72 L 392 42 L 480 42" stroke="rgba(56,189,248,0.32)" strokeWidth="1.8" />
-                    <path d="M 295 90 L 480 90" stroke="rgba(255,138,0,0.34)" strokeWidth="2" />
-                    <path d="M 285 108 L 352 108 L 384 138 L 480 138" stroke="rgba(16,185,129,0.28)" strokeWidth="1.8" />
+                    <path d="M 284 96 L 352 96 L 392 54 L 480 54" stroke="rgba(56,189,248,0.36)" strokeWidth="2" />
+                    <path d="M 294 130 L 480 130" stroke="rgba(255,138,0,0.38)" strokeWidth="2.2" />
+                    <path d="M 284 164 L 344 164 L 384 206 L 480 206" stroke="rgba(16,185,129,0.32)" strokeWidth="2" />
+                    <path d="M 416 0 L 416 34 L 392 54" stroke="rgba(255,138,0,0.22)" strokeWidth="1.6" />
+                    <path d="M 402 260 L 402 226 L 384 206" stroke="rgba(56,189,248,0.22)" strokeWidth="1.6" />
+
                     {/* Solder Vias & Gold Pads */}
-                    <circle cx="88" cy="42" r="3" fill="#FF8A00" opacity="0.65" />
-                    <circle cx="118" cy="72" r="2.5" fill="#fbbf24" opacity="0.7" />
-                    <circle cx="96" cy="138" r="3" fill="#10b981" opacity="0.6" />
-                    <circle cx="362" cy="72" r="2.5" fill="#38bdf8" opacity="0.7" />
-                    <circle cx="392" cy="42" r="3" fill="#38bdf8" opacity="0.65" />
-                    <circle cx="384" cy="138" r="3" fill="#10b981" opacity="0.6" />
+                    <circle cx="88" cy="54" r="3.5" fill="#FF8A00" opacity="0.7" />
+                    <circle cx="128" cy="96" r="3" fill="#fbbf24" opacity="0.75" />
+                    <circle cx="96" cy="206" r="3.5" fill="#10b981" opacity="0.65" />
+                    <circle cx="352" cy="96" r="3" fill="#38bdf8" opacity="0.75" />
+                    <circle cx="392" cy="54" r="3.5" fill="#38bdf8" opacity="0.7" />
+                    <circle cx="384" cy="206" r="3.5" fill="#10b981" opacity="0.65" />
                 </svg>
 
                 <div className="hero-plus-container">
-                    <div className="hero-plus-icon-orb">
-                        <span className="orb-pin-row top" aria-hidden="true"><i></i><i></i><i></i></span>
-                        <span className="orb-pin-row bottom" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <div className="hero-plus-icon-orb hero-plus-icon-orb-lg">
+                        <span className="orb-pin-row top" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                        <span className="orb-pin-row bottom" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                         <i className="ri-add-line hero-big-plus-icon"></i>
                     </div>
-                    <div className="hero-plus-text-group">
-                        <span className="hero-plus-primary-text">Create New Circuit</span>
-                        <span className="hero-plus-sub-text">Click anywhere to start with Arduino, ESP32, Raspberry Pi Pico, or a blank canvas</span>
-                    </div>
-                </div>
-            </div>
-
-            {/* Captivating Headline, Caption & 1-Click Launchers */}
-            <div className="showcase-content-footer">
-                <div className="showcase-caption-block">
-                    <h3 className="showcase-lead-title">
-                        Where Code Meets Real Electronics.
-                    </h3>
-                    <p className="showcase-lead-desc">
-                        Connect microcontrollers, wire up breadboards, and run real code with interactive simulation. Safe, fast, and 100% free.
-                    </p>
-                </div>
-
-                <div className="showcase-starter-chips">
-                    <span className="starter-label font-mono">TRY A STARTER:</span>
-                    <button 
-                        type="button" 
-                        className="starter-chip"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onQuickStart("arduino");
-                        }}
-                    >
-                        <i className="ri-flashlight-line"></i>
-                        <span>Arduino Uno Blink</span>
-                    </button>
-                    <button 
-                        type="button" 
-                        className="starter-chip"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onQuickStart("esp32");
-                        }}
-                    >
-                        <i className="ri-wifi-line"></i>
-                        <span>ESP32 Wi-Fi Project</span>
-                    </button>
-                    <button 
-                        type="button" 
-                        className="starter-chip"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onQuickStart("pi");
-                        }}
-                    >
-                        <i className="ri-cpu-line"></i>
-                        <span>Raspberry Pi Pico</span>
-                    </button>
-                    <button 
-                        type="button" 
-                        className="starter-chip primary-starter-chip"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onCreate();
-                        }}
-                    >
-                        <i className="ri-add-line"></i>
-                        <span>New Custom Circuit</span>
-                    </button>
                 </div>
             </div>
         </motion.div>
@@ -1467,9 +1387,11 @@ function Dashboard({ onOpenWorkspace }) {
                 const saved = localStorage.getItem(PROJECTS_STORAGE_KEY);
                 if (saved) {
                     const parsed = JSON.parse(saved);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
+                    if (Array.isArray(parsed)) {
                         setProjects(sortProjectsByRecent(parsed));
                     }
+                } else {
+                    setProjects([]);
                 }
             } catch (e) {}
         };

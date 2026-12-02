@@ -470,6 +470,22 @@
     position: relative;
 }
 
+.hero-plus-canvas-only {
+    margin: 0;
+    height: 100%;
+    min-height: 220px;
+}
+
+.hero-plus-icon-orb-lg {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+}
+
+.hero-plus-icon-orb-lg .hero-big-plus-icon {
+    font-size: 38px;
+}
+
 .hero-plus-pcb-art {
     position: absolute;
     inset: 0;
