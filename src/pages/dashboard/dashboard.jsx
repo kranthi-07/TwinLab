@@ -86,8 +86,21 @@ function buildStarterCircuit(templateId, now = Date.now()) {
             ]
         };
     }
+    if (templateId === "pi") {
+        return {
+            components: [
+                { id: `pico-${now}`, type: "raspberry-pi-pico", name: "Raspberry Pi Pico", x: 160, y: 160 },
+                { id: `bb-${now + 1}`, type: "breadboard-half", name: "Breadboard (Half)", x: 480, y: 160 },
+                { id: `res-${now + 2}`, type: "resistor", name: "Resistor (220Ω)", resistance: 220, x: 672, y: 272 },
+                { id: `led-${now + 3}`, type: "led", name: "5mm LED (Green)", color: "#10b981", x: 736, y: 288 }
+            ],
+            wires: [
+                { id: `wire-${now + 4}`, color: "#10b981", points: [{ x: 304, y: 304 }, { x: 672, y: 240 }] },
+                { id: `wire-${now + 5}`, color: "#0f172a", points: [{ x: 304, y: 352 }, { x: 752, y: 240 }] }
+            ]
+        };
+    }
     const boardMap = {
-        pi: { type: "raspberry-pi-pico", name: "Raspberry Pi Pico" },
         "arduino-mega": { type: "arduino-mega", name: "Arduino Mega 2560" },
         "arduino-nano": { type: "arduino-nano", name: "Arduino Nano" },
         "esp8266-nodemcu": { type: "esp8266-nodemcu", name: "ESP8266 NodeMCU" },
@@ -1343,15 +1356,35 @@ function HeroEmptyShowcase({ onCreate, onQuickStart }) {
                 </button>
             </div>
 
-            {/* Visual Canvas: Big Prominent Plus Icon instead of Circuit */}
+            {/* Visual Canvas: ECE PCB Silicon Socket + Plus Orb */}
             <div className="showcase-visual-canvas hero-plus-canvas">
+                <svg className="hero-plus-pcb-art" viewBox="0 0 480 180" fill="none" preserveAspectRatio="none" aria-hidden="true">
+                    {/* Left PCB Traces converging to center socket */}
+                    <path d="M 0 42 L 88 42 L 118 72 L 195 72" stroke="rgba(255,138,0,0.34)" strokeWidth="1.8" />
+                    <path d="M 0 90 L 185 90" stroke="rgba(56,189,248,0.32)" strokeWidth="2" />
+                    <path d="M 0 138 L 96 138 L 128 108 L 195 108" stroke="rgba(16,185,129,0.28)" strokeWidth="1.8" />
+                    {/* Right PCB Traces radiating out */}
+                    <path d="M 285 72 L 362 72 L 392 42 L 480 42" stroke="rgba(56,189,248,0.32)" strokeWidth="1.8" />
+                    <path d="M 295 90 L 480 90" stroke="rgba(255,138,0,0.34)" strokeWidth="2" />
+                    <path d="M 285 108 L 352 108 L 384 138 L 480 138" stroke="rgba(16,185,129,0.28)" strokeWidth="1.8" />
+                    {/* Solder Vias & Gold Pads */}
+                    <circle cx="88" cy="42" r="3" fill="#FF8A00" opacity="0.65" />
+                    <circle cx="118" cy="72" r="2.5" fill="#fbbf24" opacity="0.7" />
+                    <circle cx="96" cy="138" r="3" fill="#10b981" opacity="0.6" />
+                    <circle cx="362" cy="72" r="2.5" fill="#38bdf8" opacity="0.7" />
+                    <circle cx="392" cy="42" r="3" fill="#38bdf8" opacity="0.65" />
+                    <circle cx="384" cy="138" r="3" fill="#10b981" opacity="0.6" />
+                </svg>
+
                 <div className="hero-plus-container">
                     <div className="hero-plus-icon-orb">
+                        <span className="orb-pin-row top" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span className="orb-pin-row bottom" aria-hidden="true"><i></i><i></i><i></i></span>
                         <i className="ri-add-line hero-big-plus-icon"></i>
                     </div>
                     <div className="hero-plus-text-group">
                         <span className="hero-plus-primary-text">Create New Circuit</span>
-                        <span className="hero-plus-sub-text">Click anywhere to start with Arduino, ESP32, or a blank canvas</span>
+                        <span className="hero-plus-sub-text">Click anywhere to start with Arduino, ESP32, Raspberry Pi Pico, or a blank canvas</span>
                     </div>
                 </div>
             </div>
@@ -1390,6 +1423,17 @@ function HeroEmptyShowcase({ onCreate, onQuickStart }) {
                     >
                         <i className="ri-wifi-line"></i>
                         <span>ESP32 Wi-Fi Project</span>
+                    </button>
+                    <button 
+                        type="button" 
+                        className="starter-chip"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onQuickStart("pi");
+                        }}
+                    >
+                        <i className="ri-cpu-line"></i>
+                        <span>Raspberry Pi Pico</span>
                     </button>
                     <button 
                         type="button" 
@@ -1577,10 +1621,15 @@ function Dashboard({ onOpenWorkspace }) {
     };
 
     const handleQuickStart = (templateId) => {
+        const meta = {
+            arduino: { name: "Arduino Uno Blink", color: "#00979C" },
+            esp32: { name: "ESP32 IoT Node", color: "#FF8A00" },
+            pi: { name: "Raspberry Pi Pico Lab", color: "#10b981" }
+        }[templateId] || { name: "New Circuit Project", color: "#38bdf8" };
         handleCreateProject({
-            name: templateId === "arduino" ? "Arduino Uno Blink" : "ESP32 IoT Node",
+            name: meta.name,
             template: templateId,
-            color: templateId === "arduino" ? "#00979C" : "#FF8A00"
+            color: meta.color
         });
     };
 
