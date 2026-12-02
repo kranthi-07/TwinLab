@@ -9,6 +9,7 @@ import { ComponentArt } from "../../common/ComponentArt";
 import { ECE_MOTIVATIONAL_QUOTES } from "../../../data/motivationalQuotes";
 import { getComponentTerminalPoints } from "../../../utils/componentGeometry";
 import collaborationService from "../../../services/collaborationService.js";
+import CollabCursorsLayer from "../Collaboration/CollabCursorsLayer";
 
 export { getComponentTerminalPoints };
 
@@ -340,7 +341,6 @@ function Canvas({
         const unsub = collaborationService.subscribe(({ event }) => {
             if (
                 event === "PEER_LIST_CHANGED" ||
-                event === "CURSOR_UPDATE" ||
                 event === "SELECTION_UPDATE" ||
                 event === "WIRE_PREVIEW_UPDATE" ||
                 event === "PLACING_PREVIEW_UPDATE" ||
@@ -2018,39 +2018,8 @@ function Canvas({
                             );
                         })}
 
-                        {/* Remote Live Pointing Cursors (Zoom-Invariant Size, Exact World Tip) */}
-                        {collabPeers.map((peer) => {
-                            if (!peer.cursor || (peer.cursor.x === 0 && peer.cursor.y === 0)) return null;
-                            return (
-                                <div
-                                    key={`world_cursor_${peer.id}`}
-                                    className="collab-remote-cursor"
-                                    style={{
-                                        transform: `translate3d(${peer.cursor.x}px, ${peer.cursor.y}px, 0) scale(${1 / (zoom || 1)})`,
-                                        transformOrigin: "0 0"
-                                    }}
-                                >
-                                    <svg
-                                        width="22"
-                                        height="22"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        className="collab-cursor-svg"
-                                    >
-                                        <path
-                                            d="M5.65376 12.3673H5.46026L5.31717 12.4976L0.500002 16.8829L0.500002 1.19841L11.7841 12.3673H5.65376Z"
-                                            fill={peer.color}
-                                            stroke="#ffffff"
-                                            strokeWidth="1.5"
-                                        />
-                                    </svg>
-                                    <div className="collab-cursor-label" style={{ backgroundColor: peer.color }}>
-                                        <span>{peer.name}</span>
-                                    </div>
-                                </div>
-                            );
-                        })}
+                        {/* Remote Live Pointing Cursors (Zero React rerender, 60fps/120fps rAF lerp) */}
+                        <CollabCursorsLayer zoom={zoom} />
                     </div>
                 )}
             </div>

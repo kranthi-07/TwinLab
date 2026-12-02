@@ -125,7 +125,6 @@
     left: 0;
     pointer-events: none;
     will-change: transform;
-    transition: transform 0.05s linear;
     z-index: 100;
 }
 

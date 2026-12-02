@@ -591,7 +591,7 @@ function Workspace({ onBackToHome }) {
     const handleWorkspaceMouseMove = useCallback((e) => {
         if (!collabActive) return;
         const now = Date.now();
-        if (now - lastCursorBroadcastRef.current > 40) {
+        if (now - lastCursorBroadcastRef.current > 18) {
             lastCursorBroadcastRef.current = now;
             const canvasEl = document.querySelector(".canvas");
             const rect = canvasEl ? canvasEl.getBoundingClientRect() : e.currentTarget.getBoundingClientRect();
