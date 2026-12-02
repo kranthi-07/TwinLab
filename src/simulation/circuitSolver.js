@@ -2600,6 +2600,11 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                                 status: "burned",
                                 powerSourceId: powerConn.powerSource.id
                             };
+                            simLogs.push({
+                                time: "0.02s",
+                                type: "warn",
+                                text: `💥 [OVERLOAD BURNOUT] LED destroyed by excessive current (${Math.round(currentMa)}mA at ${vSupply.toFixed(1)}V)! Add a current-limiting resistor (e.g. 220Ω).`
+                            });
                             return;
                         } else if (currentMa > 25) {
                             // High current with resistor (e.g. 9V with 220 ohm resistor -> ~32.4mA): bright glowing!
