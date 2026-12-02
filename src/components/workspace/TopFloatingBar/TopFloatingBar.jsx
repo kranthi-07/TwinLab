@@ -1944,13 +1944,12 @@ function TopFloatingBar({
                                 <div className="top-divider"></div>
                                 {selectedId === "all" ? (
                                     <button 
-                                        className="top-icon-btn delete-btn" 
+                                        className="top-delete-all-btn" 
                                         onClick={() => {
                                             if (onDeleteAll) onDeleteAll();
                                             else if (onDelete) onDelete();
                                         }} 
                                         title="Delete All Components & Wires (Del)"
-                                        style={{ color: "#ef4444", background: "rgba(239, 68, 68, 0.15)", borderRadius: "6px", padding: "4px 8px", display: "flex", alignItems: "center", gap: 5, fontSize: "11px", fontWeight: 700 }}
                                     >
                                         <i className="ri-delete-bin-line"></i>
                                         <span>Delete All</span>
