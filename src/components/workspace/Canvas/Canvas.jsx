@@ -335,7 +335,9 @@ function Canvas({
     const [placingPos, setPlacingPos] = useState(null);
     const [placingRotation, setPlacingRotation] = useState(0);
     const [collabPeers, setCollabPeers] = useState(() => collaborationService.getPeers());
-    const lastCollabPreviewRef = useRef(0);
+    const lastPlacingPreviewRef = useRef(0);
+    const lastWirePreviewRef = useRef(0);
+    const lastCursorSendRef = useRef(0);
 
     useEffect(() => {
         const unsub = collaborationService.subscribe(({ event }) => {
@@ -358,8 +360,8 @@ function Canvas({
         if (!collaborationService.roomId) return;
         const now = Date.now();
         if (placingComponent && placingPos) {
-            if (now - lastCollabPreviewRef.current > 45) {
-                lastCollabPreviewRef.current = now;
+            if (now - lastPlacingPreviewRef.current > 45) {
+                lastPlacingPreviewRef.current = now;
                 collaborationService.broadcastPlacingPreview({
                     active: true,
                     isStarter: Boolean(placingComponent.isStarter),
@@ -380,8 +382,8 @@ function Canvas({
         if (!collaborationService.roomId) return;
         const now = Date.now();
         if (activeWire && activeWire.points?.length > 0) {
-            if (now - lastCollabPreviewRef.current > 45) {
-                lastCollabPreviewRef.current = now;
+            if (now - lastWirePreviewRef.current > 45) {
+                lastWirePreviewRef.current = now;
                 collaborationService.broadcastWirePreview({
                     active: true,
                     points: activeWire.points,
@@ -804,6 +806,15 @@ function Canvas({
         const processMouseMove = () => {
             const e = latestMoveEvt;
             if (!e) return;
+
+            if (collaborationService.roomId) {
+                const now = Date.now();
+                if (now - lastCursorSendRef.current > 20) {
+                    lastCursorSendRef.current = now;
+                    const { worldX, worldY } = screenToWorld(e.clientX, e.clientY);
+                    collaborationService.broadcastCursor(worldX, worldY);
+                }
+            }
 
             // 0. Active Component Placement Mode: Cursor-Following
             if (placingComponentRef.current) {

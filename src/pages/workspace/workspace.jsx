@@ -596,31 +596,9 @@ function Workspace({ onBackToHome }) {
         setTimeout(() => setToastMessage(""), 3500);
     };
 
-    const lastCursorBroadcastRef = useRef(0);
-    const handleWorkspaceMouseMove = useCallback((e) => {
-        if (!collabActive) return;
-        const now = Date.now();
-        if (now - lastCursorBroadcastRef.current > 18) {
-            lastCursorBroadcastRef.current = now;
-            const canvasEl = document.querySelector(".canvas");
-            const rect = canvasEl ? canvasEl.getBoundingClientRect() : e.currentTarget.getBoundingClientRect();
-            const vpLayer = document.querySelector(".canvas-viewport-layer");
-            let curPanX = viewport.pan.x;
-            let curPanY = viewport.pan.y;
-            let curZoom = viewport.zoom;
-            if (vpLayer && vpLayer.style.transform) {
-                const m = vpLayer.style.transform.match(/translate3d\(([-\d.]+)px,\s*([-\d.]+)px,\s*[-\d.]+px\)\s*scale\(([-\d.]+)\)/);
-                if (m) {
-                    curPanX = parseFloat(m[1]);
-                    curPanY = parseFloat(m[2]);
-                    curZoom = parseFloat(m[3]) || 1;
-                }
-            }
-            const worldX = (e.clientX - rect.left - curPanX) / curZoom;
-            const worldY = (e.clientY - rect.top - curPanY) / curZoom;
-            collaborationService.broadcastCursor(worldX, worldY);
-        }
-    }, [collabActive, viewport]);
+    const handleWorkspaceMouseMove = useCallback(() => {
+        // Cursor broadcasting is handled directly inside Canvas.jsx via screenToWorld()
+    }, []);
 
     useEffect(() => {
         if (collabActive) {

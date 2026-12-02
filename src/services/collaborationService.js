@@ -288,6 +288,13 @@ class CollaborationService {
                 break;
 
             case "MUTATION":
+                if (payload.actionType === "ADD_WIRE" && peer.wirePreview) {
+                    peer.wirePreview = null;
+                    this.notify("WIRE_PREVIEW_UPDATE", { peerId: senderId, wirePreview: null, peer });
+                } else if (payload.actionType === "ADD_COMPONENT" && peer.placingPreview) {
+                    peer.placingPreview = null;
+                    this.notify("PLACING_PREVIEW_UPDATE", { peerId: senderId, placingPreview: null, peer });
+                }
                 this.notify("REMOTE_MUTATION", {
                     senderId,
                     peer,
