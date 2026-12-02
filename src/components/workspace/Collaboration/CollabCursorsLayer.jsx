@@ -11,9 +11,53 @@ export default function CollabCursorsLayer({ zoom = 1 }) {
     const cursorElRefs = useRef(new Map());
     const cursorPosRefs = useRef(new Map());
     const zoomRef = useRef(zoom);
+    const scheduleTickRef = useRef(null);
     zoomRef.current = zoom || 1;
 
     useEffect(() => {
+        let rafId = null;
+        let lastTime = performance.now();
+
+        const tick = (now) => {
+            rafId = null;
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+            const alpha = 1 - Math.exp(-32 * dt);
+            const invZoom = 1 / (zoomRef.current || 1);
+            let needsMoreFrames = false;
+
+            cursorPosRefs.current.forEach((pos, peerId) => {
+                const el = cursorElRefs.current.get(peerId);
+                if (!el) return;
+
+                const dx = pos.tx - pos.cx;
+                const dy = pos.ty - pos.cy;
+                if (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05) {
+                    pos.cx += dx * alpha;
+                    pos.cy += dy * alpha;
+                    needsMoreFrames = true;
+                } else {
+                    pos.cx = pos.tx;
+                    pos.cy = pos.ty;
+                }
+
+                el.style.opacity = pos.visible ? "1" : "0";
+                el.style.transform = `translate3d(${pos.cx}px, ${pos.cy}px, 0) scale(${invZoom})`;
+            });
+
+            if (needsMoreFrames) {
+                rafId = requestAnimationFrame(tick);
+            }
+        };
+
+        const scheduleTick = () => {
+            if (!rafId && cursorPosRefs.current.size > 0) {
+                lastTime = performance.now();
+                rafId = requestAnimationFrame(tick);
+            }
+        };
+        scheduleTickRef.current = scheduleTick;
+
         // Seed initial positions for any existing peers
         collaborationService.getPeers().forEach((p) => {
             if (p.cursor && (p.cursor.x !== 0 || p.cursor.y !== 0)) {
@@ -26,6 +70,7 @@ export default function CollabCursorsLayer({ zoom = 1 }) {
                 });
             }
         });
+        scheduleTick();
 
         const unsub = collaborationService.subscribe(({ event, data }) => {
             if (event === "CURSOR_UPDATE" && data?.peerId && data?.cursor) {
@@ -45,6 +90,7 @@ export default function CollabCursorsLayer({ zoom = 1 }) {
                         visible: true
                     });
                 }
+                scheduleTick();
             } else if (event === "PEER_LIST_CHANGED" || event === "ROOM_JOINED") {
                 const nextPeers = collaborationService.getPeers();
                 setPeers(nextPeers);
@@ -52,51 +98,23 @@ export default function CollabCursorsLayer({ zoom = 1 }) {
                 for (const id of cursorPosRefs.current.keys()) {
                     if (!activeIds.has(id)) cursorPosRefs.current.delete(id);
                 }
+                scheduleTick();
             } else if (event === "ROOM_LEFT") {
                 setPeers([]);
                 cursorPosRefs.current.clear();
             }
         });
 
-        return unsub;
-    }, []);
-
-    useEffect(() => {
-        let rafId = null;
-        let lastTime = performance.now();
-
-        const tick = (now) => {
-            const dt = Math.min(0.05, (now - lastTime) / 1000);
-            lastTime = now;
-            const alpha = 1 - Math.exp(-26 * dt);
-            const invZoom = 1 / (zoomRef.current || 1);
-
-            cursorPosRefs.current.forEach((pos, peerId) => {
-                const el = cursorElRefs.current.get(peerId);
-                if (!el) return;
-
-                const dx = pos.tx - pos.cx;
-                const dy = pos.ty - pos.cy;
-                if (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05) {
-                    pos.cx += dx * alpha;
-                    pos.cy += dy * alpha;
-                } else {
-                    pos.cx = pos.tx;
-                    pos.cy = pos.ty;
-                }
-
-                el.style.opacity = pos.visible ? "1" : "0";
-                el.style.transform = `translate3d(${pos.cx}px, ${pos.cy}px, 0) scale(${invZoom})`;
-            });
-
-            rafId = requestAnimationFrame(tick);
-        };
-
-        rafId = requestAnimationFrame(tick);
         return () => {
+            unsub();
+            scheduleTickRef.current = null;
             if (rafId) cancelAnimationFrame(rafId);
         };
     }, []);
+
+    useEffect(() => {
+        if (scheduleTickRef.current) scheduleTickRef.current();
+    }, [zoom, peers]);
 
     if (peers.length === 0) return null;
 

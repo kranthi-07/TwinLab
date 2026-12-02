@@ -10,6 +10,22 @@
     background: #0d1219;
 }
 
+/* Disable expensive per-frame GPU backdrop-filter readbacks on persistent workspace HUDs
+   so canvas interaction & OBS Studio screen recording stay locked at high FPS */
+.workspace .top-floating-bar,
+.workspace .topbar-section,
+.workspace .left-sidebar,
+.workspace .right-sidebar,
+.workspace .bottom-console-wrapper,
+.workspace .bottom-console-pill,
+.workspace .minimap-container,
+.workspace .context-property-bar,
+.workspace .save-toast,
+.workspace .firmware-upload-popup-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
 /* ==========================================
    PERFECT VISIBLE TINKERCAD GRID (16px STEP)
 ========================================== */

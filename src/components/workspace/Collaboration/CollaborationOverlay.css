@@ -19,9 +19,8 @@
     position: absolute;
     top: 104px;
     right: 24px;
-    background: rgba(15, 23, 42, 0.9);
+    background: rgba(15, 23, 42, 0.96);
     border: 1px solid #334155;
-    backdrop-filter: blur(8px);
     border-radius: 30px;
     padding: 6px 14px 6px 8px;
     display: flex;
@@ -129,7 +128,7 @@
 }
 
 .collab-cursor-svg {
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+    display: block;
 }
 
 .collab-cursor-label {

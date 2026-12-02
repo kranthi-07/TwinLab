@@ -809,25 +809,17 @@ function Canvas({
 
             if (collaborationService.roomId) {
                 const now = Date.now();
-                if (now - lastCursorSendRef.current > 20) {
+                if (now - lastCursorSendRef.current > 16) {
                     lastCursorSendRef.current = now;
                     const { worldX, worldY } = screenToWorld(e.clientX, e.clientY);
                     collaborationService.broadcastCursor(worldX, worldY);
                 }
             }
 
-            // 0. Active Component Placement Mode: Cursor-Following
+            // 0. Active Component Placement Mode: handled by window mousemove tracker
             if (placingComponentRef.current) {
                 draggingRef.current = null;
                 doubleTapDragRef.current = null;
-                const { worldX, worldY } = screenToWorld(e.clientX, e.clientY);
-                const snappedX = snapToGrid(worldX);
-                const snappedY = snapToGrid(worldY);
-                if (lastPlacingPos.x !== snappedX || lastPlacingPos.y !== snappedY) {
-                    lastPlacingPos.x = snappedX;
-                    lastPlacingPos.y = snappedY;
-                    setPlacingPos({ x: snappedX, y: snappedY });
-                }
                 return;
             }
 
@@ -1766,10 +1758,7 @@ function Canvas({
                             transformOrigin: placingComponent.isStarter ? "center center" : "0 0",
                             pointerEvents: "none",
                             zIndex: 85,
-                            opacity: 0.95,
-                            filter: placingComponent.isStarter
-                                ? "drop-shadow(0 12px 32px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 16px rgba(245, 158, 11, 0.4))"
-                                : "drop-shadow(0 0 16px rgba(255, 138, 0, 0.8))"
+                            opacity: 0.95
                         }}
                     >
                         {(() => {
@@ -2006,8 +1995,7 @@ function Canvas({
                                             : `rotate(${pp.rotation || 0}deg)`,
                                         transformOrigin: pp.isStarter ? "center center" : "0 0",
                                         pointerEvents: "none",
-                                        opacity: 0.78,
-                                        filter: `drop-shadow(0 0 8px ${peer.color})`
+                                        opacity: 0.78
                                     }}
                                 >
                                     {pp.isStarter ? (

@@ -626,11 +626,9 @@
 
 /* 2b. BRIGHT LIGHT STATE (Nominal voltage & current) */
 .led-container.is-lit.is-bright .led-realistic-svg {
-    filter: drop-shadow(0 0 8px var(--led-color, #ef4444)) 
-            drop-shadow(0 0 22px var(--led-color, #ef4444))
-            drop-shadow(0 0 36px color-mix(in srgb, var(--led-color, #ef4444) 60%, transparent))
+    filter: drop-shadow(0 0 10px var(--led-color, #ef4444)) 
+            drop-shadow(0 0 24px var(--led-color, #ef4444))
             drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
-    animation: ledPulseGlow 2.2s ease-in-out infinite alternate;
 }
 
 /* Fallback for general lit */
@@ -638,7 +636,6 @@
     filter: drop-shadow(0 0 8px var(--led-color, #ef4444)) 
             drop-shadow(0 0 18px var(--led-color, #ef4444))
             drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
-    animation: ledPulseGlow 2.5s ease-in-out infinite alternate;
 }
 
 @keyframes ledPulseGlow {

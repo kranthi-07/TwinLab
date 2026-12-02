@@ -33,6 +33,7 @@ class CollaborationService {
         this.cloudClient = null;
         this.cloudStatus = "idle"; // "idle" | "connecting" | "connected" | "offline"
         this.roomId = null;
+        this.isHost = false;
         this.myId = "user_" + Math.random().toString(36).substring(2, 9);
         this.profile = this.loadProfile();
         this.peers = new Map(); // peerId -> { id, name, role, color, cursor: {x,y}, selectedComponentId, lastSeen }
@@ -74,13 +75,14 @@ class CollaborationService {
 
     createRoom() {
         const uniqueCode = generateRoomCode();
-        this.joinRoom(uniqueCode);
+        this.joinRoom(uniqueCode, true);
         return uniqueCode;
     }
 
-    joinRoom(roomId) {
+    joinRoom(roomId, isHost = false) {
         const cleanId = (roomId || "").trim().toUpperCase();
         if (!cleanId) return;
+        this.isHost = Boolean(isHost);
 
         if (this.channel || this.cloudClient) {
             this.leaveRoom();
@@ -148,6 +150,7 @@ class CollaborationService {
         }
         this.cloudStatus = "idle";
         this.roomId = null;
+        this.isHost = false;
         this.peers.clear();
         this.chatHistory = [];
         this.seenMsgIds.clear();

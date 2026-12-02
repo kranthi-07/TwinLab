@@ -510,27 +510,65 @@ function Workspace({ onBackToHome }) {
     // Listen to real-time collaboration mutations and room status
     const justJoinedCollabRef = useRef(false);
     const prevPeerCountRef = useRef(0);
+    const remoteSimFlagRef = useRef(false);
+    const isSimulatingRef = useRef(isSimulating);
+    const updateCompBroadcastRef = useRef({});
+
+    useEffect(() => {
+        isSimulatingRef.current = isSimulating;
+        if (!collabActive || !collaborationService.roomId) {
+            remoteSimFlagRef.current = false;
+            return;
+        }
+        if (remoteSimFlagRef.current) {
+            remoteSimFlagRef.current = false;
+            return;
+        }
+        collaborationService.broadcastMutation("SIM_STATE", { running: isSimulating });
+    }, [isSimulating, collabActive]);
+
     useEffect(() => {
         const unsubscribe = collaborationService.subscribe(({ event, data }) => {
             if (event === "ROOM_JOINED") {
                 setCollabActive(true);
-                justJoinedCollabRef.current = true;
                 prevPeerCountRef.current = 0;
+                if (!collaborationService.isHost) {
+                    // Joining member: clear old local circuit so host's circuit imports cleanly
+                    justJoinedCollabRef.current = true;
+                    setComponents([]);
+                    componentsRef.current = [];
+                    setWires([]);
+                    wiresRef.current = [];
+                    setSelectedId(null);
+                    setSelectedWireId(null);
+                } else {
+                    justJoinedCollabRef.current = false;
+                }
             } else if (event === "ROOM_LEFT") {
                 setCollabActive(false);
                 justJoinedCollabRef.current = false;
                 prevPeerCountRef.current = 0;
             } else if (event === "PEER_LIST_CHANGED") {
                 const count = Array.isArray(data) ? data.length : 0;
-                if (count > prevPeerCountRef.current && (componentsRef.current?.length > 0 || wiresRef.current?.length > 0)) {
-                    // Share current workspace state with newly joined teammate
-                    collaborationService.broadcastMutation("SYNC_STATE", {
-                        components: componentsRef.current || [],
-                        wires: wiresRef.current || [],
-                        code: userCode,
-                        isSimulating,
-                        force: false
-                    });
+                if (count > prevPeerCountRef.current) {
+                    if (collaborationService.isHost) {
+                        // Host always pushes authoritative workspace state to newly joined members
+                        collaborationService.broadcastMutation("SYNC_STATE", {
+                            components: componentsRef.current || [],
+                            wires: wiresRef.current || [],
+                            code: userCode,
+                            isSimulating: isSimulatingRef.current,
+                            force: true
+                        });
+                    } else if (!justJoinedCollabRef.current && (componentsRef.current?.length > 0 || wiresRef.current?.length > 0)) {
+                        collaborationService.broadcastMutation("SYNC_STATE", {
+                            components: componentsRef.current || [],
+                            wires: wiresRef.current || [],
+                            code: userCode,
+                            isSimulating: isSimulatingRef.current,
+                            force: false
+                        });
+                    }
                 }
                 prevPeerCountRef.current = count;
             } else if (event === "REMOTE_MUTATION") {
@@ -538,13 +576,29 @@ function Workspace({ onBackToHome }) {
                 if (actionType === "SYNC_STATE" && payload) {
                     if (payload.force || justJoinedCollabRef.current || (componentsRef.current?.length || 0) === 0) {
                         justJoinedCollabRef.current = false;
-                        if (Array.isArray(payload.components)) setComponents(payload.components);
-                        if (Array.isArray(payload.wires)) setWires(payload.wires);
+                        if (Array.isArray(payload.components)) {
+                            setComponents(payload.components);
+                            componentsRef.current = payload.components;
+                        }
+                        if (Array.isArray(payload.wires)) {
+                            setWires(payload.wires);
+                            wiresRef.current = payload.wires;
+                        }
                         if (typeof payload.code === "string" && payload.code.trim()) setUserCode(payload.code);
-                        if (typeof payload.isSimulating === "boolean") setIsSimulating(payload.isSimulating);
+                        if (typeof payload.isSimulating === "boolean") {
+                            const nextRunning = payload.isSimulating;
+                            if (nextRunning !== isSimulatingRef.current) {
+                                remoteSimFlagRef.current = true;
+                            }
+                            setIsSimulating(nextRunning);
+                        }
                     }
                 } else if (actionType === "SIM_STATE" && payload) {
-                    setIsSimulating(Boolean(payload.running));
+                    const nextRunning = Boolean(payload.running);
+                    if (nextRunning !== isSimulatingRef.current) {
+                        remoteSimFlagRef.current = true;
+                    }
+                    setIsSimulating(nextRunning);
                 } else if (actionType === "ADD_COMPONENT" && payload) {
                     setComponents(prev => prev.some(c => c.id === payload.id) ? prev : [...prev, payload]);
                 } else if (actionType === "MOVE_COMPONENT" && payload) {
@@ -2041,7 +2095,30 @@ function Workspace({ onBackToHome }) {
         }
         updateComponentDirect(id, updates);
         if (collaborationService.roomId) {
-            collaborationService.broadcastMutation("UPDATE_COMPONENT", { id, updates });
+            const now = Date.now();
+            const map = updateCompBroadcastRef.current;
+            const entry = map[id] || { lastSent: 0, timer: null, pending: {} };
+            entry.pending = { ...entry.pending, ...updates };
+            map[id] = entry;
+
+            const flush = () => {
+                if (entry.timer) {
+                    clearTimeout(entry.timer);
+                    entry.timer = null;
+                }
+                const payload = entry.pending;
+                entry.pending = {};
+                entry.lastSent = Date.now();
+                if (collaborationService.roomId && Object.keys(payload).length > 0) {
+                    collaborationService.broadcastMutation("UPDATE_COMPONENT", { id, updates: payload });
+                }
+            };
+
+            if (now - entry.lastSent >= 32) {
+                flush();
+            } else if (!entry.timer) {
+                entry.timer = setTimeout(flush, 32 - (now - entry.lastSent));
+            }
         }
     };
 
@@ -2573,17 +2650,11 @@ function Workspace({ onBackToHome }) {
                 isSimulating={isSimulating}
                 onStartSimulation={() => {
                     setIsSimulating(true);
-                    if (collaborationService.roomId) {
-                        collaborationService.broadcastMutation("SIM_STATE", { running: true });
-                    }
                     setToastMessage("⚡ Real-Time Circuit Simulation Started");
                     setTimeout(() => setToastMessage(""), 2200);
                 }}
                 onStopSimulation={() => {
                     setIsSimulating(false);
-                    if (collaborationService.roomId) {
-                        collaborationService.broadcastMutation("SIM_STATE", { running: false });
-                    }
                     setToastMessage("⏹ Circuit Simulation Stopped");
                     setTimeout(() => setToastMessage(""), 2200);
                 }}
