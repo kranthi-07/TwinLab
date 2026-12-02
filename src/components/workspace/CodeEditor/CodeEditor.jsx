@@ -98,6 +98,56 @@ void loop() {
   delay(1000);
 }`;
 
+const LANGUAGE_LABELS = {
+    cpp: "Arduino C++",
+    micropython: "MicroPython",
+    circuitpython: "CircuitPython"
+};
+
+function detectCodeLanguage(source) {
+    if (!source || typeof source !== "string") return null;
+    const trimmed = source.trim();
+    if (!trimmed) return null;
+
+    const hasCppSignals =
+        /\bvoid\s+(setup|loop)\s*\(/.test(trimmed) ||
+        /^\s*#include\s*[<"]/m.test(trimmed) ||
+        /\bSerial\.(begin|print|println|available|read|readString)\b/.test(trimmed) ||
+        /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds)\s*\(/.test(trimmed) ||
+        /\b(int|float|double|boolean|bool|char|unsigned|long|const|String)\s+[A-Za-z_]\w*\s*=/.test(trimmed);
+
+    const hasCircuitPySignals =
+        /\bimport\s+board\b/.test(trimmed) ||
+        /\bfrom\s+board\s+import\b/.test(trimmed) ||
+        /\bimport\s+digitalio\b/.test(trimmed) ||
+        /\bdigitalio\./.test(trimmed) ||
+        /\bDigitalInOut\s*\(/.test(trimmed) ||
+        /\bboard\.(LED|GP\d+|D\d+|A\d+|IO\d+)\b/.test(trimmed) ||
+        /\bimport\s+(analogio|pwmio|busio)\b/.test(trimmed) ||
+        /\bDirection\.(OUTPUT|INPUT)\b/.test(trimmed);
+
+    const hasMicroPySignals =
+        /\bfrom\s+machine\s+import\b/.test(trimmed) ||
+        /\bimport\s+machine\b/.test(trimmed) ||
+        /\bimport\s+utime\b/.test(trimmed) ||
+        /\bfrom\s+utime\s+import\b/.test(trimmed) ||
+        /\bPin\.(OUT|IN|PULL_UP|PULL_DOWN)\b/.test(trimmed) ||
+        /\bPin\s*\(/.test(trimmed) ||
+        /\.toggle\s*\(\s*\)/.test(trimmed) ||
+        /\bsleep_ms\s*\(/.test(trimmed) ||
+        /\btime_pulse_us\s*\(/.test(trimmed);
+
+    const hasGenericPySignals =
+        /^\s*(?:import\s+\w+|from\s+\w+\s+import|def\s+\w+\s*\([^)]*\)\s*:|while\s+True\s*:|elif\b)/m.test(trimmed) ||
+        (/\bprint\s*\(/.test(trimmed) && !/\bSerial\.print/.test(trimmed));
+
+    if (hasCppSignals && !hasCircuitPySignals && !hasMicroPySignals) return "cpp";
+    if (hasCircuitPySignals && !hasCppSignals) return "circuitpython";
+    if ((hasMicroPySignals || hasGenericPySignals) && !hasCppSignals) return "micropython";
+    if (hasCppSignals) return "cpp";
+    return null;
+}
+
 function CodeEditor({
     isOpen = false,
     onClose,
@@ -259,23 +309,34 @@ function CodeEditor({
         }
     }, [editorMode, onCodeChange]);
 
-    const handleSwitchLanguage = (newLang) => {
-        setLanguage(newLang);
+    const handleSwitchLanguage = (newLang, { preserveCode = false } = {}) => {
+        const normalizedLang = newLang === "python" ? "micropython" : newLang;
+        setLanguage(normalizedLang);
         try {
-            localStorage.setItem("twinlab_active_language", newLang);
+            localStorage.setItem("twinlab_active_language", normalizedLang);
         } catch (_) {}
 
         const isPicoBoard = targetBoard?.type?.includes("pico") || targetBoard?.type?.includes("raspberry");
+        const detected = detectCodeLanguage(code);
+        const builtinPin = isPicoBoard ? "25" : (targetBoard?.type?.includes("esp") ? "2" : "13");
 
-        if (newLang === "micropython" || newLang === "python") {
-            if (!activeFileName.endsWith(".py")) {
+        if (normalizedLang === "circuitpython") {
+            setActiveFileName("code.py");
+            try { localStorage.setItem("twinlab_active_filename", "code.py"); } catch (_) {}
+            if (!preserveCode && (!code || code.trim().length === 0 || detected === "cpp" || detected === "micropython")) {
+                const boardPin = isPicoBoard ? "board.GP25" : (targetBoard?.type?.includes("esp") ? "board.D2" : "board.LED");
+                const cpyTemplate = `# CircuitPython Hardware Firmware\nimport time\nimport board\nimport digitalio\n\nled = digitalio.DigitalInOut(${boardPin})\nled.direction = digitalio.Direction.OUTPUT\nprint("CircuitPython Ready on ${boardPin}")\n\nwhile True:\n    led.value = True\n    print("LED ON")\n    time.sleep(0.5)\n    led.value = False\n    print("LED OFF")\n    time.sleep(0.5)\n`;
+                handleCodeTextChange(cpyTemplate);
+            }
+        } else if (normalizedLang === "micropython") {
+            if (!activeFileName.endsWith(".py") || activeFileName === "code.py") {
                 setActiveFileName("main.py");
                 try { localStorage.setItem("twinlab_active_filename", "main.py"); } catch (_) {}
             }
-            if (!code || code.trim().length === 0 || code.includes("void setup()") || code.includes("void loop()")) {
+            if (!preserveCode && (!code || code.trim().length === 0 || detected === "cpp" || detected === "circuitpython")) {
                 const pyTemplate = isPicoBoard 
                     ? (DEFAULT_SKETCHES.pico_py_blink || `# Raspberry Pi Pico MicroPython Blink\nfrom machine import Pin\nimport utime\n\nled = Pin(25, Pin.OUT)\nprint("Raspberry Pi Pico MicroPython Ready!")\n\nwhile True:\n    led.toggle()\n    print("GP25 LED Toggled")\n    utime.sleep(0.5)\n`)
-                    : `# MicroPython Firmware\nfrom machine import Pin\nimport utime\n\nled = Pin(2, Pin.OUT)\n\nwhile True:\n    led.toggle()\n    utime.sleep(0.5)\n`;
+                    : `# MicroPython Firmware\nfrom machine import Pin\nimport utime\n\nled = Pin(${builtinPin}, Pin.OUT)\nprint("MicroPython Ready on Pin ${builtinPin}")\n\nwhile True:\n    led.toggle()\n    utime.sleep(0.5)\n`;
                 handleCodeTextChange(pyTemplate);
             }
         } else {
@@ -283,13 +344,38 @@ function CodeEditor({
                 setActiveFileName("sketch.ino");
                 try { localStorage.setItem("twinlab_active_filename", "sketch.ino"); } catch (_) {}
             }
-            if (!code || code.trim().length === 0 || code.includes("from machine import") || code.includes("import machine") || code.includes("import utime")) {
+            if (!preserveCode && (!code || code.trim().length === 0 || detected === "micropython" || detected === "circuitpython")) {
                 const cppTemplate = isPicoBoard 
                     ? (DEFAULT_SKETCHES.pico_c_blink || `void setup() {\n  pinMode(25, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  digitalWrite(25, HIGH);\n  delay(500);\n  digitalWrite(25, LOW);\n  delay(500);\n}`)
                     : DEFAULT_BLANK_TEMPLATE;
                 handleCodeTextChange(cppTemplate);
             }
         }
+    };
+
+    const detectedLang = useMemo(() => detectCodeLanguage(code), [code]);
+
+    const languageMismatch = useMemo(() => {
+        if (editorMode === "blocks" || !detectedLang) return null;
+        const selected = language === "python" ? "micropython" : language;
+        if (selected === detectedLang) return null;
+        const selectedLabel = LANGUAGE_LABELS[selected] || selected;
+        const detectedLabel = LANGUAGE_LABELS[detectedLang] || detectedLang;
+        return {
+            selected,
+            detected: detectedLang,
+            message: `Language mismatch: Editor is set to ${selectedLabel}, but your code looks like ${detectedLabel}.`
+        };
+    }, [editorMode, language, detectedLang]);
+
+    const handleAutoDetectLanguage = () => {
+        const detected = detectCodeLanguage(code);
+        if (!detected) {
+            showToast("⚠️ Could not auto-detect language — add C++ setup()/loop() or Python imports.");
+            return;
+        }
+        handleSwitchLanguage(detected, { preserveCode: true });
+        showToast(`✨ Auto-detected ${LANGUAGE_LABELS[detected] || detected}`);
     };
 
     // Baseline code when last saved or opened, used for the '.' dirty indication
@@ -345,10 +431,22 @@ function CodeEditor({
         }
     }, [targetBoard?.id, targetBoard?.type]);
 
-    // Update code helper that preserves immediately into localStorage
+    // Update code helper that preserves immediately into localStorage & auto-detects language
     const handleCodeTextChange = (newCode) => {
         setCode(newCode);
         savedUserTextCodeRef.current = newCode;
+
+        const detected = detectCodeLanguage(newCode);
+        if (detected && detected !== language) {
+            setLanguage(detected);
+            const nextFile = detected === "circuitpython" ? "code.py" : detected === "micropython" ? "main.py" : "sketch.ino";
+            setActiveFileName(nextFile);
+            try {
+                localStorage.setItem("twinlab_active_language", detected);
+                localStorage.setItem("twinlab_active_filename", nextFile);
+            } catch (_) {}
+        }
+
         try {
             localStorage.setItem("twinlab_active_code", newCode);
             localStorage.setItem("twinlab_user_code", newCode);
@@ -423,6 +521,11 @@ function CodeEditor({
 
     const handleGccCheck = async () => {
         if (isGccChecking) return;
+        if (languageMismatch) {
+            setGccStatus({ ok: false, message: languageMismatch.message });
+            showToast(`⚠️ ${languageMismatch.message}`);
+            return;
+        }
         setIsGccChecking(true);
         setGccStatus(null);
         try {
@@ -465,7 +568,7 @@ function CodeEditor({
     const handleCommitSaveFile = (e) => {
         if (e) e.preventDefault();
         let name = (saveFileNameInput || "").trim();
-        const isPy = language === "micropython" || language === "python";
+        const isPy = language === "micropython" || language === "circuitpython" || language === "python";
         if (!name) name = isPy ? "main.py" : "sketch.ino";
         if (!name.endsWith(".ino") && !name.endsWith(".cpp") && !name.endsWith(".py")) {
             name += isPy ? ".py" : ".ino";
@@ -606,7 +709,7 @@ function CodeEditor({
     const serialOutputRef = useRef(null);
 
     const highlightedCode = useMemo(() => {
-        if (language === "micropython" || language === "python" || activeFileName.endsWith(".py")) {
+        if (language === "micropython" || language === "circuitpython" || language === "python" || activeFileName.endsWith(".py")) {
             return highlightPython(code);
         }
         return highlightArduinoCpp(code);
@@ -635,6 +738,10 @@ function CodeEditor({
 
     // Upload & Run handler
     const handleUpload = () => {
+        if (languageMismatch) {
+            showToast(`⚠️ ${languageMismatch.message}`);
+            return;
+        }
         setIsInbuiltSerialOpen(true);
         if (onUploadAndRun) {
             onUploadAndRun(code);
@@ -1197,6 +1304,21 @@ function CodeEditor({
             ============================================================ */}
             <div className="code-editor-workspace-shell">
                 <div className="code-editor-main-canvas">
+                    {languageMismatch && (
+                        <div className="lang-mismatch-banner" role="alert">
+                            <div className="lang-mismatch-info">
+                                <i className="ri-error-warning-fill"></i>
+                                <span>{languageMismatch.message}</span>
+                            </div>
+                            <button
+                                type="button"
+                                className="lang-mismatch-fix-btn"
+                                onClick={() => handleSwitchLanguage(languageMismatch.detected, { preserveCode: true })}
+                            >
+                                Switch to {LANGUAGE_LABELS[languageMismatch.detected] || languageMismatch.detected}
+                            </button>
+                        </div>
+                    )}
                     {editorMode === "blocks" ? (
                         /* Pure Visual Blocks Mode */
                         <div className={`code-editor-blocks-container ${isInbuiltSerialOpen ? "with-serial-split" : ""}`}>

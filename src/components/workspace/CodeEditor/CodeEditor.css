@@ -83,6 +83,8 @@
    1. TOPBAR: Strictly Selected Board Name & Action Controls
 ============================================================ */
 .code-editor-topbar {
+    position: relative;
+    z-index: 60;
     height: 40px;
     background: #0f1624;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -349,9 +351,12 @@
 .topbar-language-section {
     display: flex;
     align-items: center;
+    gap: 6px;
     flex: 0 1 auto;
     min-width: 0;
-    overflow: hidden;
+    overflow: visible;
+    position: relative;
+    z-index: 65;
 }
 
 .custom-lang-selector-wrap {
@@ -1818,4 +1823,50 @@
 
 .mode-switch-footer {
     padding: 0 18px 16px;
+}
+
+.lang-mismatch-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    background: rgba(127, 29, 29, 0.35);
+    border-bottom: 1px solid rgba(239, 68, 68, 0.45);
+    color: #fecaca;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.lang-mismatch-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.lang-mismatch-info i {
+    color: #f87171;
+    font-size: 15px;
+    flex-shrink: 0;
+}
+
+.lang-mismatch-fix-btn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(248, 113, 113, 0.55);
+    background: rgba(239, 68, 68, 0.22);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.lang-mismatch-fix-btn:hover {
+    background: #ef4444;
+    border-color: #ef4444;
 }

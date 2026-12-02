@@ -1448,7 +1448,8 @@ export class McuExecutionSession {
         const indentStack = [0];
         const declaredVars = new Set([
             "Pin", "I2C", "time", "utime", "sleep", "sleep_ms", "sleep_us", "time_pulse_us", "I2cLcd", 
-            "machine", "random", "len", "bytearray", "ord", "chr", "str", "int", "float", "Exception",
+            "machine", "board", "digitalio", "DigitalInOut", "Direction", "Pull", "analogio", "pwmio",
+            "random", "len", "bytearray", "ord", "chr", "str", "int", "float", "Exception",
             "print", "true", "false", "null"
         ]);
 
@@ -2676,6 +2677,107 @@ export class McuExecutionSession {
             context.__analogWrite(this.pin, duty8);
         };
 
+        // CircuitPython Hardware Modules (board, digitalio, analogio, pwmio)
+        const cpDirection = { OUTPUT: "OUTPUT", INPUT: "INPUT" };
+        const cpPull = { UP: "PULL_UP", DOWN: "PULL_DOWN" };
+        const cpBoard = new Proxy({
+            LED: builtinPin,
+            D13: "13",
+            D2: "2",
+            GP25: "25",
+            A0: "A0",
+            A1: "A1",
+            A2: "A2",
+            A3: "A3"
+        }, {
+            get(target, prop) {
+                if (prop in target) return target[prop];
+                if (typeof prop === "string") {
+                    if (/^GP\d+$/i.test(prop)) return prop.slice(2);
+                    if (/^D\d+$/i.test(prop)) return prop.slice(1);
+                    if (/^IO\d+$/i.test(prop)) return prop.slice(2);
+                    if (/^A\d+$/i.test(prop)) return prop.toUpperCase();
+                }
+                return prop;
+            }
+        });
+
+        function CpDigitalInOut(pin) {
+            if (!(this instanceof CpDigitalInOut)) return new CpDigitalInOut(pin);
+            let p = pin?.pin != null ? pin.pin : pin;
+            this.pin = String(p).replace(/^(?:GP|D|IO)/i, "").trim();
+            this._direction = "INPUT";
+            this._pull = null;
+            this._value = false;
+            context.__pinMode(this.pin, "INPUT");
+        }
+        Object.defineProperty(CpDigitalInOut.prototype, "direction", {
+            get() { return this._direction; },
+            set(dir) {
+                this._direction = dir === "OUTPUT" ? "OUTPUT" : "INPUT";
+                context.__pinMode(this.pin, this._direction === "INPUT" && this._pull === "PULL_UP" ? "INPUT_PULLUP" : this._direction);
+            }
+        });
+        Object.defineProperty(CpDigitalInOut.prototype, "pull", {
+            get() { return this._pull; },
+            set(p) {
+                this._pull = p;
+                if (this._direction === "INPUT") {
+                    context.__pinMode(this.pin, p === "PULL_UP" ? "INPUT_PULLUP" : "INPUT");
+                }
+            }
+        });
+        Object.defineProperty(CpDigitalInOut.prototype, "value", {
+            get() {
+                if (this._direction === "OUTPUT") return this._value;
+                return Boolean(context.__digitalRead(this.pin));
+            },
+            set(v) {
+                this._value = Boolean(v);
+                context.__digitalWrite(this.pin, this._value ? 1 : 0);
+            }
+        });
+        CpDigitalInOut.prototype.deinit = function() {};
+
+        function CpAnalogIn(pin) {
+            if (!(this instanceof CpAnalogIn)) return new CpAnalogIn(pin);
+            let p = pin?.pin != null ? pin.pin : pin;
+            this.pin = String(p).replace(/^(?:GP|D|IO)/i, "").trim();
+        }
+        Object.defineProperty(CpAnalogIn.prototype, "value", {
+            get() {
+                const raw10 = context.__analogRead(this.pin);
+                return Math.min(65535, Math.round((raw10 / 1023) * 65535));
+            }
+        });
+
+        function CpPWMOut(pin) {
+            if (!(this instanceof CpPWMOut)) return new CpPWMOut(pin);
+            let p = pin?.pin != null ? pin.pin : pin;
+            this.pin = String(p).replace(/^(?:GP|D|IO)/i, "").trim();
+            this._duty = 0;
+        }
+        Object.defineProperty(CpPWMOut.prototype, "duty_cycle", {
+            get() { return this._duty; },
+            set(val) {
+                this._duty = Number(val) || 0;
+                const duty8 = Math.max(0, Math.min(255, Math.round(this._duty / 257)));
+                context.__analogWrite(this.pin, duty8);
+            }
+        });
+
+        context.board = cpBoard;
+        context.Direction = cpDirection;
+        context.Pull = cpPull;
+        context.DigitalInOut = CpDigitalInOut;
+        context.digitalio = {
+            DigitalInOut: CpDigitalInOut,
+            Direction: cpDirection,
+            Pull: cpPull
+        };
+        context.analogio = { AnalogIn: CpAnalogIn };
+        context.pwmio = { PWMOut: CpPWMOut };
+
         context.Pin = PyPin;
         context.I2C = PyI2C;
         context.time = pyTime;
@@ -3208,6 +3310,11 @@ export class McuExecutionSession {
                 /^\s*(?:import\s+|from\s+|def\s+|while\s+True\s*:|led\s*=\s*Pin\b|#)/m.test(code) ||
                 code.includes("from machine import") ||
                 code.includes("import machine") ||
+                code.includes("import board") ||
+                code.includes("from board import") ||
+                code.includes("import digitalio") ||
+                code.includes("DigitalInOut") ||
+                code.includes("board.") ||
                 code.includes("import time") ||
                 code.includes("import utime") ||
                 code.includes("from utime import") ||
@@ -3259,6 +3366,13 @@ export class McuExecutionSession {
                             time_pulse_us,
                             I2cLcd,
                             machine,
+                            board,
+                            digitalio,
+                            DigitalInOut,
+                            Direction,
+                            Pull,
+                            analogio,
+                            pwmio,
                             ADC,
                             PWM,
                             random,
