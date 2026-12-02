@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import NewProjectModal from "../../components/NewProjectModal/NewProjectModal";
 import ProjectPreviewModal from "../../components/common/ProjectPreviewModal";
 import ConfirmDeleteModal from "../../components/common/ConfirmDeleteModal";
+import WorkspaceCircuitThumbnail from "../../components/common/WorkspaceCircuitThumbnail";
 import { ComponentArt } from "../../components/common/ComponentArt";
 
 const PROJECTS_STORAGE_KEY = "twinlab_user_projects";
@@ -1155,78 +1156,16 @@ function ProjectCircuitMiniPreview({ project, onOpen, onDelete }) {
                 </div>
             </div>
 
-            {/* Dynamic Mini Circuit Simulation Canvas */}
+            {/* Dynamic 1:1 Workspace Circuit Preview (Matches Popup 100%) */}
             <div className="mini-circuit-canvas">
-                <svg className="mini-circuit-svg" viewBox={viewBox}>
-                    <defs>
-                        <pattern id="miniGrid" width="16" height="16" patternUnits="userSpaceOnUse">
-                            <circle cx="8" cy="8" r="0.6" fill="rgba(255,255,255,0.18)" />
-                        </pattern>
-                    </defs>
-                    <rect x={viewBoxX} y={viewBoxY} width={finalW} height={finalH} fill="url(#miniGrid)" />
-
-                    {/* 1. Hardware Components Layer */}
-                    {comps.map((c, idx) => renderMiniComponent(c, idx))}
-
-                    {/* 2. Jumper Wires & Real Connection Terminals (Rendered ON TOP for 100% clarity) */}
-                    {wires.map((w, idx) => {
-                        const pts = w.points || [];
-                        if (pts.length < 2) return null;
-                        const pathStr = getWireSvgPath(pts, w.routingMode || "curved");
-                        const wireColor = w.color || "#10b981";
-
-                        return (
-                            <g key={w.id || idx} className="mini-wire-group">
-                                {/* Depth Shadow beneath Wire */}
-                                <path
-                                    d={pathStr}
-                                    stroke="#000000"
-                                    strokeWidth="5.5"
-                                    fill="none"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    opacity="0.38"
-                                />
-                                {/* Vibrant Core Jumper Wire */}
-                                <path
-                                    d={pathStr}
-                                    stroke={wireColor}
-                                    strokeWidth="3.4"
-                                    fill="none"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                />
-                                {/* High-Tech Flowing Current Dashes */}
-                                <path
-                                    d={pathStr}
-                                    stroke="#ffffff"
-                                    strokeWidth="1.2"
-                                    fill="none"
-                                    strokeDasharray="4 12"
-                                    strokeLinecap="round"
-                                    opacity="0.75"
-                                    className="mini-signal-wire"
-                                />
-                                {/* Solderless Pin Hole / Terminal Connection Dots */}
-                                {pts.map((pt, pIdx) => {
-                                    const isEnd = pIdx === 0 || pIdx === pts.length - 1;
-                                    return (
-                                        <circle
-                                            key={pIdx}
-                                            cx={pt.x}
-                                            cy={pt.y}
-                                            r={isEnd ? 3.8 : 2.5}
-                                            fill={isEnd ? "#ffffff" : wireColor}
-                                            stroke={wireColor}
-                                            strokeWidth={isEnd ? 1.8 : 1}
-                                            filter="drop-shadow(0 1px 3px rgba(0,0,0,0.6))"
-                                        />
-                                    );
-                                })}
-                            </g>
-                        );
-                    })}
-                </svg>
+                {hasComps || wires.length > 0 ? (
+                    <WorkspaceCircuitThumbnail components={comps} wires={wires} maxScale={0.92} padding={24} />
+                ) : (
+                    <div className="tc-thumb-empty">
+                        <i className={project?.icon || "ri-cpu-line"} style={{ color: project?.accent || "#ff8a00" }} />
+                        <span>Empty Canvas</span>
+                    </div>
+                )}
             </div>
 
             {/* Bottom Meta Bar */}
@@ -1252,7 +1191,7 @@ function ProjectCardCircuitThumb({ project }) {
     const comps = project?.components || [];
     const wires = project?.wires || [];
 
-    if (comps.length === 0) {
+    if (comps.length === 0 && wires.length === 0) {
         return (
             <div className="tc-thumb-empty">
                 <i className={project?.icon || "ri-cpu-line"} style={{ color: project?.accent || "#ff8a00" }} />
@@ -1261,61 +1200,7 @@ function ProjectCardCircuitThumb({ project }) {
         );
     }
 
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    comps.forEach(c => {
-        const w = c.type?.includes("breadboard") ? 300 : (c.type?.includes("arduino") || c.type?.includes("esp32") ? 200 : 80);
-        const h = c.type?.includes("breadboard") ? 200 : (c.type?.includes("arduino") || c.type?.includes("esp32") ? 180 : 80);
-        if (c.x < minX) minX = c.x;
-        if (c.y < minY) minY = c.y;
-        if (c.x + w > maxX) maxX = c.x + w;
-        if (c.y + h > maxY) maxY = c.y + h;
-    });
-    wires.forEach(w => {
-        (w.points || []).forEach(p => {
-            if (p.x < minX) minX = p.x;
-            if (p.y < minY) minY = p.y;
-            if (p.x > maxX) maxX = p.x;
-            if (p.y > maxY) maxY = p.y;
-        });
-    });
-
-    if (!isFinite(minX)) { minX = 0; minY = 0; maxX = 400; maxY = 260; }
-    const pad = 50;
-    const width = Math.max(260, (maxX - minX) + pad * 2);
-    const height = Math.max(180, (maxY - minY) + pad * 2);
-    const centerX = minX + (maxX - minX) / 2;
-    const centerY = minY + (maxY - minY) / 2;
-    const targetAspect = 16 / 10;
-    let finalW = width;
-    let finalH = height;
-    if (finalW / finalH < targetAspect) finalW = finalH * targetAspect;
-    else finalH = finalW / targetAspect;
-
-    const vbX = Math.round(centerX - finalW / 2);
-    const vbY = Math.round(centerY - finalH / 2);
-    const vb = `${vbX} ${vbY} ${Math.round(finalW)} ${Math.round(finalH)}`;
-
-    return (
-        <svg className="tc-thumb-svg" viewBox={vb}>
-            {comps.map((c, idx) => renderMiniComponent(c, idx))}
-            {wires.map((w, idx) => {
-                const pts = w.points || [];
-                if (pts.length < 2) return null;
-                const pathStr = getWireSvgPath(pts, w.routingMode || "curved");
-                return (
-                    <path
-                        key={w.id || idx}
-                        d={pathStr}
-                        stroke={w.color || "#10b981"}
-                        strokeWidth="4"
-                        fill="none"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                    />
-                );
-            })}
-        </svg>
-    );
+    return <WorkspaceCircuitThumbnail components={comps} wires={wires} maxScale={0.85} padding={24} />;
 }
 
 function HeroEmptyShowcase({ onCreate }) {
