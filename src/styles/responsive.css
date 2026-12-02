@@ -1,347 +1,331 @@
-/* ==========================================
-   LARGE LAPTOPS
-========================================== */
+/* ============================================================
+   TWINLAB X - COMPREHENSIVE MOBILE & TABLET RESPONSIVENESS
+   ============================================================ */
 
-@media (max-width: 1400px){
-
-    .hero{
-
-        grid-template-columns:1fr;
-
-    }
-
-    .hero-preview{
-
-        min-height:320px;
-
-    }
-
+/* Touch-friendly canvas & smooth viewport sizing */
+.canvas {
+    touch-action: none;
 }
 
-/* ==========================================
-   TABLETS
-========================================== */
-
-@media (max-width:1200px){
-
-    .quick-start{
-
-        grid-template-columns:1fr;
-
+/* ============================================================
+   TABLET BREAKPOINT (<= 1080px)
+   ============================================================ */
+@media (max-width: 1080px) {
+    /* Homepage Dashboard Hero Grid */
+    .ece-hero-grid {
+        grid-template-columns: 1fr !important;
+        gap: 16px !important;
     }
 
-    .projects-grid{
-
-        grid-template-columns:repeat(2,1fr);
-
+    .ece-hero-card {
+        min-height: 290px !important;
     }
 
+    .projects-grid {
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)) !important;
+    }
+
+    /* Workspace TopFloatingBar: prevent center-section overlap */
+    .top-floating-bar-wrapper {
+        top: 10px !important;
+        left: 12px !important;
+        right: 12px !important;
+    }
+
+    .top-floating-bar {
+        height: auto !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        justify-content: space-between !important;
+    }
+
+    .topbar-section.center-section {
+        position: static !important;
+        left: auto !important;
+        transform: none !important;
+        order: 3;
+        width: fit-content;
+        margin: 0 auto;
+    }
+
+    /* Dedicated Circuit/Schematic toggle sits cleanly below */
+    .dedicated-top-right-view-bar {
+        top: 112px !important;
+        right: 12px !important;
+    }
 }
 
-/* ==========================================
-   SMALL TABLETS
-========================================== */
-
-@media (max-width:992px){
-
-    .app{
-
-        flex-direction:column;
-
+/* ============================================================
+   SMALL TABLET & LARGE PHONE (<= 768px)
+   ============================================================ */
+@media (max-width: 768px) {
+    /* Topbar compact split glass */
+    .topbar,
+    .topbar.topbar-split-glass {
+        top: 10px !important;
+        left: 12px !important;
+        right: 12px !important;
+        height: 52px !important;
     }
 
-    .sidebar{
-
-        position:relative;
-
-        width:100%;
-
-        height:auto;
-
-        margin:15px;
-
+    .topbar-glass-pill {
+        height: 46px !important;
+        padding: 0 10px !important;
+        border-radius: 13px !important;
     }
 
-    .main-content{
-
-        margin-left:0;
-
-        width:100%;
-
+    .brand-subtitle,
+    .workspace-kbd,
+    .topbar-circuit-trace {
+        display: none !important;
     }
 
-    .topbar{
-
-        flex-wrap:wrap;
-
-        gap:20px;
-
+    /* Convert Left Sidebar into sleek Floating Bottom Navigation Dock */
+    .body {
+        padding: 0 12px !important;
+        gap: 0 !important;
     }
 
-    .search-placeholder{
-
-        order:2;
-
-        width:100%;
-
-        max-width:none;
-
+    .nav-rail.tech-nav-dock {
+        position: fixed !important;
+        bottom: 12px !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        margin-top: 0 !important;
+        width: calc(100vw - 24px) !important;
+        max-width: 460px !important;
+        height: 56px !important;
+        flex-direction: row !important;
+        justify-content: space-around !important;
+        align-items: center !important;
+        padding: 0 8px !important;
+        gap: 4px !important;
+        z-index: 1200 !important;
+        border-radius: 16px !important;
     }
 
-    .hero{
-
-        grid-template-columns:1fr;
-
-        padding:32px;
-
+    .nav-rail.tech-nav-dock .sidebar-circuit-trace,
+    .nav-rail.tech-nav-dock .rail-tooltip,
+    .nav-rail.tech-nav-dock .rail-divider {
+        display: none !important;
     }
 
-    .stats{
-
-        grid-template-columns:repeat(3,1fr);
-
+    .nav-rail.tech-nav-dock .rail-group {
+        flex-direction: row !important;
+        gap: 4px !important;
+        width: 100%;
+        justify-content: space-around;
     }
 
-    .footer{
-
-        flex-direction:column;
-
-        align-items:flex-start;
-
+    .nav-rail.tech-nav-dock .rail-item {
+        width: 42px !important;
+        height: 42px !important;
     }
 
+    /* Full-width scrollable page with clearance for floating topbar & bottom dock */
+    .page {
+        padding-top: 72px !important;
+        padding-bottom: 84px !important;
+    }
+
+    .dashboard {
+        padding: 4px 2px 24px !important;
+        gap: 16px !important;
+    }
+
+    /* Components, Learn, Classrooms, Settings pages */
+    .components-page-root,
+    .learn-page-container,
+    .classrooms-page-container,
+    .settings-page-container {
+        padding: 12px 10px 32px !important;
+    }
+
+    .components-global-header {
+        gap: 12px !important;
+    }
+
+    .components-search-box {
+        min-width: 0 !important;
+        width: 100% !important;
+    }
+
+    /* Workspace Left & Right Sidebars */
+    .left-sidebar {
+        left: 8px !important;
+        max-height: calc(100vh - 160px) !important;
+    }
+
+    .right-sidebar,
+    .inspector-drawer {
+        right: 8px !important;
+        max-width: calc(100vw - 16px) !important;
+    }
+
+    /* Code Editor full-width sheet on mobile/small tablet */
+    .code-editor-dock,
+    .code-editor-dock.mode-text,
+    .code-editor-dock.mode-blocks,
+    .code-editor-dock.mode-blocks-text {
+        top: 8px !important;
+        right: 8px !important;
+        bottom: 8px !important;
+        left: 8px !important;
+        width: auto !important;
+        max-width: calc(100vw - 16px) !important;
+        border-radius: 14px !important;
+    }
+
+    .code-editor-resize-handle {
+        display: none !important;
+    }
+
+    /* Modals responsive stacking */
+    .collab-modal-body {
+        grid-template-columns: 1fr !important;
+    }
+
+    .troubleshoot-modal-card {
+        height: 92vh !important;
+        width: calc(100vw - 16px) !important;
+    }
+
+    .troubleshoot-body {
+        flex-direction: column !important;
+    }
+
+    .troubleshoot-sidebar {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-height: 185px !important;
+        border-right: none !important;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .wifi-remote-modal,
+    .bt-modal,
+    .new-project-modal {
+        max-width: calc(100vw - 20px) !important;
+        max-height: 92vh !important;
+    }
 }
 
-/* ==========================================
-   MOBILE
-========================================== */
-
-@media (max-width:768px){
-
-    body{
-
-        overflow-x:hidden;
-
+/* ============================================================
+   MOBILE PHONE (<= 560px)
+   ============================================================ */
+@media (max-width: 560px) {
+    /* Topbar tight mobile layout */
+    .theme-trigger-label,
+    .workspace-btn span {
+        display: none !important;
     }
 
-    .topbar{
-
-        margin:15px;
-
-        padding:20px;
-
+    .workspace-btn {
+        padding: 0 10px !important;
     }
 
-    .hero{
-
-        margin:15px;
-
-        padding:24px;
-
+    .brand-build-tag {
+        display: none !important;
     }
 
-    .recent-projects{
-
-        margin:15px;
-
+    /* Hero card mobile sizing */
+    .ece-hero-card {
+        padding: 20px 18px !important;
+        min-height: 250px !important;
     }
 
-    .quick-start{
-
-        margin:15px;
-
+    .ece-hero-title {
+        font-size: 26px !important;
+        line-height: 1.15 !important;
     }
 
-    .footer{
-
-        margin:15px;
-
+    .ece-hero-circuit-art {
+        width: 240px !important;
+        height: 150px !important;
+        opacity: 0.72 !important;
     }
 
-    .hero h1{
-
-        font-size:40px;
-
-        line-height:1.2;
-
+    .ece-hero-circuit-art-bl {
+        width: 210px !important;
+        height: 95px !important;
+        opacity: 0.72 !important;
     }
 
-    .description{
-
-        font-size:16px;
-
+    .ece-hero-actions {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
     }
 
-    .hero-buttons{
-
-        flex-direction:column;
-
+    .ece-hero-actions button {
+        flex: 1 1 130px;
+        justify-content: center;
     }
 
-    .primary-btn,
-
-    .secondary-btn{
-
-        width:100%;
-
-        justify-content:center;
-
+    .section-header {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 10px !important;
     }
 
-    .stats{
-
-        grid-template-columns:1fr;
-
+    .filter-pills {
+        width: 100%;
+        overflow-x: auto;
+        padding-bottom: 4px;
     }
 
-    .projects-grid{
-
-        grid-template-columns:1fr;
-
+    .projects-grid {
+        grid-template-columns: 1fr !important;
     }
 
-    .quick-grid{
-
-        grid-template-columns:1fr;
-
+    /* Workspace TopFloatingBar horizontal scroll fallback on narrow phones */
+    .top-floating-bar {
+        justify-content: flex-start !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        pointer-events: auto !important;
+        scrollbar-width: none;
+        padding-bottom: 4px;
     }
 
-    .footer-center{
-
-        flex-wrap:wrap;
-
+    .top-floating-bar::-webkit-scrollbar {
+        display: none;
     }
 
-}
-
-/* ==========================================
-   SMALL MOBILES
-========================================== */
-
-@media (max-width:576px){
-
-    .sidebar{
-
-        margin:10px;
-
-        padding:20px;
-
-        border-radius:20px;
-
+    .topbar-section {
+        flex-shrink: 0 !important;
     }
 
-    .topbar{
-
-        margin:10px;
-
-        padding:18px;
-
+    .top-project-name {
+        max-width: 84px !important;
     }
 
-    .hero{
-
-        margin:10px;
-
-        padding:20px;
-
-        border-radius:22px;
-
+    .dedicated-top-right-view-bar {
+        top: 68px !important;
     }
 
-    .recent-projects{
-
-        margin:10px;
-
+    /* Bottom Console Bar on mobile */
+    .bottom-console-pill,
+    .bottom-console-drawer {
+        max-width: calc(100vw - 16px) !important;
     }
 
-    .quick-start{
-
-        margin:10px;
-
+    /* Collab active roster pill */
+    .collab-active-roster-pill {
+        top: 112px !important;
+        right: 10px !important;
+        padding: 4px 10px 4px 6px !important;
     }
 
-    .footer{
-
-        margin:10px;
-
-        padding:20px;
-
-        border-radius:20px;
-
+    /* Exit / Save Modal */
+    .exit-modal {
+        padding: 22px 18px !important;
     }
 
-    .hero h1{
-
-        font-size:32px;
-
+    .exit-modal-actions {
+        flex-direction: column !important;
     }
 
-    .section-title{
-
-        flex-direction:column;
-
-        align-items:flex-start;
-
-        gap:10px;
-
+    .exit-btn {
+        width: 100% !important;
     }
-
-    .project-card{
-
-        border-radius:18px;
-
-    }
-
-    .quick-panel,
-
-    .tips-panel{
-
-        padding:20px;
-
-    }
-
-    .profile-circle{
-
-        width:44px;
-
-        height:44px;
-
-    }
-
-}
-
-/* ==========================================
-   EXTRA SMALL DEVICES
-========================================== */
-
-@media (max-width:400px){
-
-    .hero h1{
-
-        font-size:28px;
-
-    }
-
-    .description{
-
-        font-size:15px;
-
-    }
-
-    .primary-btn,
-
-    .secondary-btn{
-
-        height:52px;
-
-        font-size:14px;
-
-    }
-
-    .stat-card h3{
-
-        font-size:28px;
-
-    }
-
 }

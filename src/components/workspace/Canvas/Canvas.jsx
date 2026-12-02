@@ -8,6 +8,7 @@ import WireLayer from "../components/WireLayer";
 import { ComponentArt } from "../../common/ComponentArt";
 import { ECE_MOTIVATIONAL_QUOTES } from "../../../data/motivationalQuotes";
 import { getComponentTerminalPoints } from "../../../utils/componentGeometry";
+import collaborationService from "../../../services/collaborationService.js";
 
 export { getComponentTerminalPoints };
 
@@ -332,6 +333,63 @@ function Canvas({
     }, [isMoveAllActive]);
     const [placingPos, setPlacingPos] = useState(null);
     const [placingRotation, setPlacingRotation] = useState(0);
+    const [collabPeers, setCollabPeers] = useState(() => collaborationService.getPeers());
+    const lastCollabPreviewRef = useRef(0);
+
+    useEffect(() => {
+        const unsub = collaborationService.subscribe(({ event }) => {
+            if (
+                event === "PEER_LIST_CHANGED" ||
+                event === "CURSOR_UPDATE" ||
+                event === "SELECTION_UPDATE" ||
+                event === "WIRE_PREVIEW_UPDATE" ||
+                event === "PLACING_PREVIEW_UPDATE" ||
+                event === "ROOM_JOINED"
+            ) {
+                setCollabPeers(collaborationService.getPeers());
+            } else if (event === "ROOM_LEFT") {
+                setCollabPeers([]);
+            }
+        });
+        return unsub;
+    }, []);
+
+    useEffect(() => {
+        if (!collaborationService.roomId) return;
+        const now = Date.now();
+        if (placingComponent && placingPos) {
+            if (now - lastCollabPreviewRef.current > 45) {
+                lastCollabPreviewRef.current = now;
+                collaborationService.broadcastPlacingPreview({
+                    active: true,
+                    type: placingComponent.starterType || placingComponent.type,
+                    name: placingComponent.name || placingComponent.designator || placingComponent.type,
+                    x: placingPos.x,
+                    y: placingPos.y,
+                    rotation: placingRotation || 0
+                });
+            }
+        } else {
+            collaborationService.broadcastPlacingPreview({ active: false });
+        }
+    }, [placingComponent, placingPos, placingRotation]);
+
+    useEffect(() => {
+        if (!collaborationService.roomId) return;
+        const now = Date.now();
+        if (activeWire && activeWire.points?.length > 0) {
+            if (now - lastCollabPreviewRef.current > 45) {
+                lastCollabPreviewRef.current = now;
+                collaborationService.broadcastWirePreview({
+                    active: true,
+                    points: activeWire.points,
+                    color: activeWire.color || wireColor || "#10b981"
+                });
+            }
+        } else {
+            collaborationService.broadcastWirePreview({ active: false });
+        }
+    }, [activeWire, wireColor]);
 
     const placingComponentRef = useRef(placingComponent);
     placingComponentRef.current = placingComponent;
@@ -1822,6 +1880,164 @@ function Canvas({
                                 />
                             );
                         })()}
+                    </div>
+                )}
+
+                {/* 6. World-Space Live Collaboration Layer (100% accurate across all screen sizes & zoom) */}
+                {collabPeers.length > 0 && (
+                    <div
+                        className="collab-world-layer"
+                        style={{
+                            position: "absolute",
+                            inset: 0,
+                            pointerEvents: "none",
+                            zIndex: 120
+                        }}
+                    >
+                        {/* Remote Selection Halos */}
+                        {collabPeers.map((peer) => {
+                            if (!peer.selectedComponentId) return null;
+                            const comp = components.find((c) => c.id === peer.selectedComponentId);
+                            if (!comp) return null;
+                            const w = comp.width || (comp.type?.startsWith("breadboard-full") ? 1040 : comp.type?.startsWith("breadboard") ? 560 : comp.type?.includes("arduino") ? 320 : comp.type?.includes("esp") ? 240 : 96);
+                            const h = comp.height || (comp.type?.startsWith("breadboard") ? 288 : comp.type?.includes("arduino") ? 224 : comp.type?.includes("esp") ? 144 : 80);
+                            return (
+                                <div
+                                    key={`world_halo_${peer.id}`}
+                                    className="collab-selection-halo"
+                                    style={{
+                                        left: `${comp.x - 6}px`,
+                                        top: `${comp.y - 6}px`,
+                                        width: `${w + 12}px`,
+                                        height: `${h + 12}px`,
+                                        borderColor: peer.color,
+                                        boxShadow: `0 0 16px ${peer.color}40`
+                                    }}
+                                >
+                                    <div className="collab-selection-tag" style={{ backgroundColor: peer.color }}>
+                                        <i className="ri-user-fill"></i>
+                                        <span>{peer.name}</span>
+                                    </div>
+                                </div>
+                            );
+                        })}
+
+                        {/* Remote Wire-Dragging Previews */}
+                        {collabPeers.map((peer) => {
+                            const wp = peer.wirePreview;
+                            if (!wp?.active || !wp.points?.length) return null;
+                            const ptsStr = wp.points.map((p) => `${p.x},${p.y}`).join(" ");
+                            const lastPt = wp.points[wp.points.length - 1];
+                            return (
+                                <svg
+                                    key={`world_wire_${peer.id}`}
+                                    style={{
+                                        position: "absolute",
+                                        left: 0,
+                                        top: 0,
+                                        width: "1px",
+                                        height: "1px",
+                                        overflow: "visible",
+                                        pointerEvents: "none"
+                                    }}
+                                >
+                                    <polyline
+                                        points={ptsStr}
+                                        fill="none"
+                                        stroke={wp.color || peer.color}
+                                        strokeWidth="4"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeDasharray="8 6"
+                                        opacity="0.85"
+                                    />
+                                    <circle
+                                        cx={lastPt.x}
+                                        cy={lastPt.y}
+                                        r="5"
+                                        fill={peer.color}
+                                        stroke="#ffffff"
+                                        strokeWidth="1.5"
+                                    />
+                                </svg>
+                            );
+                        })}
+
+                        {/* Remote Component-Placing Ghost Previews */}
+                        {collabPeers.map((peer) => {
+                            const pp = peer.placingPreview;
+                            if (!pp?.active) return null;
+                            return (
+                                <div
+                                    key={`world_place_${peer.id}`}
+                                    style={{
+                                        position: "absolute",
+                                        left: `${pp.x}px`,
+                                        top: `${pp.y}px`,
+                                        transform: `rotate(${pp.rotation || 0}deg)`,
+                                        transformOrigin: "0 0",
+                                        pointerEvents: "none",
+                                        opacity: 0.72,
+                                        border: `2px dashed ${peer.color}`,
+                                        borderRadius: "10px",
+                                        padding: "6px",
+                                        background: "rgba(15, 23, 42, 0.35)"
+                                    }}
+                                >
+                                    <ComponentArt type={pp.type} className="starter-ghost-art" />
+                                    <div
+                                        style={{
+                                            position: "absolute",
+                                            top: "-22px",
+                                            left: 0,
+                                            background: peer.color,
+                                            color: "#fff",
+                                            fontSize: "10px",
+                                            fontWeight: 700,
+                                            padding: "2px 7px",
+                                            borderRadius: "5px",
+                                            whiteSpace: "nowrap"
+                                        }}
+                                    >
+                                        {peer.name} placing {pp.name}
+                                    </div>
+                                </div>
+                            );
+                        })}
+
+                        {/* Remote Live Pointing Cursors (Zoom-Invariant Size, Exact World Tip) */}
+                        {collabPeers.map((peer) => {
+                            if (!peer.cursor || (peer.cursor.x === 0 && peer.cursor.y === 0)) return null;
+                            return (
+                                <div
+                                    key={`world_cursor_${peer.id}`}
+                                    className="collab-remote-cursor"
+                                    style={{
+                                        transform: `translate3d(${peer.cursor.x}px, ${peer.cursor.y}px, 0) scale(${1 / (zoom || 1)})`,
+                                        transformOrigin: "0 0"
+                                    }}
+                                >
+                                    <svg
+                                        width="22"
+                                        height="22"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        className="collab-cursor-svg"
+                                    >
+                                        <path
+                                            d="M5.65376 12.3673H5.46026L5.31717 12.4976L0.500002 16.8829L0.500002 1.19841L11.7841 12.3673H5.65376Z"
+                                            fill={peer.color}
+                                            stroke="#ffffff"
+                                            strokeWidth="1.5"
+                                        />
+                                    </svg>
+                                    <div className="collab-cursor-label" style={{ backgroundColor: peer.color }}>
+                                        <span>{peer.name}</span>
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
                 )}
             </div>

@@ -2042,6 +2042,12 @@ function Workspace({ onBackToHome }) {
                 setComponents(finalComps);
                 componentsRef.current = finalComps;
                 setIsUnsaved(true);
+                if (collaborationService.roomId) {
+                    collaborationService.broadcastMutation("SYNC_STATE", {
+                        components: finalComps,
+                        wires: updatedWires
+                    });
+                }
                 return;
             }
         }

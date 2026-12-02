@@ -189,6 +189,16 @@ class CollaborationService {
         this.broadcast("SELECTION_CHANGE", { componentId });
     }
 
+    broadcastWirePreview(wirePreview) {
+        if (!this.roomId) return;
+        this.broadcast("WIRE_PREVIEW", wirePreview || { active: false });
+    }
+
+    broadcastPlacingPreview(placingPreview) {
+        if (!this.roomId) return;
+        this.broadcast("PLACING_PREVIEW", placingPreview || { active: false });
+    }
+
     broadcastMutation(actionType, data) {
         // e.g. "ADD_COMPONENT", "MOVE_COMPONENT", "ADD_WIRE", "UPDATE_CODE"
         if (!this.roomId) return;
@@ -234,6 +244,8 @@ class CollaborationService {
                 color: payload.profile?.color || PEER_COLORS[this.peers.size % PEER_COLORS.length],
                 cursor: { x: 0, y: 0 },
                 selectedComponentId: null,
+                wirePreview: null,
+                placingPreview: null,
                 lastSeen: Date.now()
             };
             this.peers.set(senderId, peerData);
@@ -263,6 +275,16 @@ class CollaborationService {
             case "SELECTION_CHANGE":
                 peer.selectedComponentId = payload.componentId;
                 this.notify("SELECTION_UPDATE", { peerId: senderId, selectedComponentId: payload.componentId, peer });
+                break;
+
+            case "WIRE_PREVIEW":
+                peer.wirePreview = payload?.active ? payload : null;
+                this.notify("WIRE_PREVIEW_UPDATE", { peerId: senderId, wirePreview: peer.wirePreview, peer });
+                break;
+
+            case "PLACING_PREVIEW":
+                peer.placingPreview = payload?.active ? payload : null;
+                this.notify("PLACING_PREVIEW_UPDATE", { peerId: senderId, placingPreview: peer.placingPreview, peer });
                 break;
 
             case "MUTATION":
