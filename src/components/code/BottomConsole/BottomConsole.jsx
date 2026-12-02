@@ -22,11 +22,20 @@ function formatLogMessage(text) {
     });
 }
 
-function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isOpen, onToggleOpen }) {
+function BottomConsole({
+    logs = [],
+    isSimulating = false,
+    supplyVoltage = 9,
+    isOpen,
+    onToggleOpen,
+    onClearLogs,
+    onSendSerialInput
+}) {
     const [isCollapsed, setIsCollapsed] = useState(true);
-    const [userCleared, setUserCleared] = useState(false);
+    const [clearedOffset, setClearedOffset] = useState(0);
     const [filterCategory, setFilterCategory] = useState("all");
     const [searchFilter, setSearchFilter] = useState("");
+    const [serialInputText, setSerialInputText] = useState("");
     const [autoScroll, setAutoScroll] = useState(true);
     const [isCopied, setIsCopied] = useState(false);
     const [copyFeedback, setCopyFeedback] = useState("");
@@ -67,9 +76,15 @@ function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isO
         }
     }, [logs, isCollapsed, autoScroll]);
 
-    // Reset userCleared if isSimulating changes
+    // Reset cleared offset when logs shrink or simulation restarts
     useEffect(() => {
-        setUserCleared(false);
+        if (logs.length < clearedOffset) {
+            setClearedOffset(0);
+        }
+    }, [logs.length, clearedOffset]);
+
+    useEffect(() => {
+        setClearedOffset(0);
     }, [isSimulating]);
 
     const isSerialLog = (l) =>
@@ -82,8 +97,8 @@ function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isO
         l?.text?.includes("[UART]");
 
     const displayLogs = useMemo(() => {
-        if (userCleared) return [];
-        return logs.filter((l) => {
+        const visibleSlice = clearedOffset > 0 ? logs.slice(clearedOffset) : logs;
+        return visibleSlice.filter((l) => {
             if (filterCategory === "serial" && !isSerialLog(l)) return false;
             if (filterCategory === "spice" && isSerialLog(l)) return false;
             if (filterCategory === "alerts" && l.type !== "warn" && l.type !== "error") return false;
@@ -93,7 +108,14 @@ function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isO
             }
             return true;
         });
-    }, [logs, userCleared, filterCategory, searchFilter]);
+    }, [logs, clearedOffset, filterCategory, searchFilter]);
+
+    const handleSendSerial = (e) => {
+        e.preventDefault();
+        if (!serialInputText.trim() || !onSendSerialInput) return;
+        onSendSerialInput(serialInputText.trim());
+        setSerialInputText("");
+    };
 
     return (
         <div className={`bottom-console ${isCollapsed ? "collapsed" : ""}`}>
@@ -201,7 +223,8 @@ function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isO
                             className="console-icon-btn"
                             onClick={(e) => {
                                 e.stopPropagation();
-                                setUserCleared(true);
+                                setClearedOffset(logs.length);
+                                onClearLogs?.();
                             }}
                         >
                             <i className="ri-delete-bin-line"></i>
@@ -213,7 +236,9 @@ function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isO
                         className="console-icon-btn expand-btn"
                         onClick={(e) => {
                             e.stopPropagation();
-                            setIsCollapsed(!isCollapsed);
+                            const next = !isCollapsed;
+                            setIsCollapsed(next);
+                            onToggleOpen?.(!next);
                         }}
                     >
                         <i className={isCollapsed ? "ri-arrow-up-s-line" : "ri-arrow-down-s-line"}></i>
@@ -222,42 +247,61 @@ function BottomConsole({ logs = [], isSimulating = false, supplyVoltage = 9, isO
             </div>
 
             {!isCollapsed && (
-                <div className="console-body" ref={logContainerRef}>
-                    {displayLogs.length === 0 ? (
-                        <div className="console-empty">
-                            <i className="ri-terminal-line"></i>
-                            <p>
-                                {!isSimulating
-                                    ? "Simulation standby. Click Play in the top bar to run real-time hardware simulation."
-                                    : filterCategory === "serial"
-                                        ? "No UART / Serial messages yet. Connect an Arduino, ESP32, or Pico and use Serial.print()."
-                                        : filterCategory === "alerts"
-                                            ? "No warnings or errors in the current simulation."
-                                            : "Circuit active. Ready for Serial Monitor and SPICE EDA messages."}
-                            </p>
-                        </div>
-                    ) : (
-                        <div className="console-log-list">
-                            {displayLogs.map((log, index) => {
-                                const isErr = log.type === "error" || log.text?.includes("Error") || log.text?.includes("Short");
-                                const isWarn = log.type === "warn" || log.text?.includes("Notice") || log.text?.includes("Heating");
-                                const isSerial = log.source === "serial" || log.type === "serial";
+                <>
+                    <div className="console-body" ref={logContainerRef}>
+                        {displayLogs.length === 0 ? (
+                            <div className="console-empty">
+                                <i className="ri-terminal-line"></i>
+                                <p>
+                                    {!isSimulating
+                                        ? "Simulation standby. Click Play in the top bar to run real-time hardware simulation."
+                                        : filterCategory === "serial"
+                                            ? "No UART / Serial messages yet. Connect an Arduino, ESP32, or Pico and use Serial.print()."
+                                            : filterCategory === "alerts"
+                                                ? "No warnings or errors in the current simulation."
+                                                : "Circuit active. Ready for Serial Monitor and SPICE EDA messages."}
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="console-log-list">
+                                {displayLogs.map((log, index) => {
+                                    const isErr = log.type === "error" || log.text?.includes("Error") || log.text?.includes("Short");
+                                    const isWarn = log.type === "warn" || log.text?.includes("Notice") || log.text?.includes("Heating");
+                                    const isSerial = log.source === "serial" || log.type === "serial" || log.type === "input";
 
-                                return (
-                                    <div key={index} className={`console-log-item log-${log.type || "info"} ${isErr ? "is-error" : isWarn ? "is-warn" : isSerial ? "is-serial" : ""}`}>
-                                        <span className="log-time">{log.time || "0.00s"}</span>
-                                        <span className={`log-badge badge-${log.type || "info"}`}>
-                                            {isErr ? "ERR" : isWarn ? "WARN" : isSerial ? "UART" : (log.type?.toUpperCase() || "OK")}
-                                        </span>
-                                        <span className="log-msg">
-                                            {formatLogMessage(log.text)}
-                                        </span>
-                                    </div>
-                                );
-                            })}
-                        </div>
+                                    return (
+                                        <div key={log.id || index} className={`console-log-item log-${log.type || "info"} ${isErr ? "is-error" : isWarn ? "is-warn" : isSerial ? "is-serial" : ""}`}>
+                                            <span className="log-time">{log.time || log.timestamp || "0.00s"}</span>
+                                            <span className={`log-badge badge-${log.type || "info"}`}>
+                                                {isErr ? "ERR" : isWarn ? "WARN" : log.type === "input" ? "TX" : isSerial ? "UART" : (log.type?.toUpperCase() || "OK")}
+                                            </span>
+                                            <span className="log-msg">
+                                                {formatLogMessage(log.text || log.message)}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+
+                    {onSendSerialInput && (
+                        <form className="console-serial-input-bar" onSubmit={handleSendSerial} onClick={(e) => e.stopPropagation()}>
+                            <span className="console-serial-prompt">&gt;</span>
+                            <input
+                                type="text"
+                                className="console-serial-input"
+                                placeholder="Send serial input to MCU (e.g. ON, 1, hello)..."
+                                value={serialInputText}
+                                onChange={(e) => setSerialInputText(e.target.value)}
+                            />
+                            <button type="submit" className="console-serial-send-btn" title="Send Serial Data">
+                                <i className="ri-send-plane-2-fill"></i>
+                                <span>Send</span>
+                            </button>
+                        </form>
                     )}
-                </div>
+                </>
             )}
         </div>
     );

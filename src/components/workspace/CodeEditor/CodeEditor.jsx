@@ -578,10 +578,16 @@ function CodeEditor({
     // 4. SERIAL MONITOR STATE
     // (Closed by default, automatically opens on simulation run)
     // -------------------------------------------------------------
-    const [isInbuiltSerialOpen, setIsInbuiltSerialOpen] = useState(false);
+    const [isInbuiltSerialOpen, setIsInbuiltSerialOpen] = useState(Boolean(isSerialOpen));
     const [serialInputText, setSerialInputText] = useState("");
     const [autoScroll, setAutoScroll] = useState(true);
     const [showTimestamps, setShowTimestamps] = useState(true);
+
+    useEffect(() => {
+        if (typeof isSerialOpen === "boolean") {
+            setIsInbuiltSerialOpen(isSerialOpen);
+        }
+    }, [isSerialOpen]);
 
     useEffect(() => {
         if (isExecuting) {

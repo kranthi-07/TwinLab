@@ -2717,7 +2717,28 @@ function Workspace({ onBackToHome }) {
                     isSimulating={isSimulating} 
                     supplyVoltage={simulationResult.supplyVoltage}
                     isOpen={isSerialOpen}
-                    onToggleOpen={() => setIsSerialOpen(prev => !prev)}
+                    onToggleOpen={(open) => setIsSerialOpen(typeof open === "boolean" ? open : !isSerialOpen)}
+                    onClearLogs={() => setSerialLogs([])}
+                    onSendSerialInput={(text) => {
+                        if (!text || !text.trim()) return;
+                        const now = new Date();
+                        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+                        const logItem = {
+                            id: `serial-in-${Date.now()}`,
+                            time: timeStr,
+                            timestamp: timeStr,
+                            source: "USER_TX",
+                            text: `> ${text.trim()}`,
+                            type: "input"
+                        };
+                        setSerialLogs(prev => [...prev.slice(-150), logItem]);
+                        const board = activeTargetBoard || availableMcuBoards[0];
+                        if (board && mcuSessionsRef.current[board.id]) {
+                            try {
+                                mcuSessionsRef.current[board.id].receiveSerialInput?.(text.trim());
+                            } catch (e) {}
+                        }
+                    }}
                 />
             )}
 
