@@ -527,19 +527,24 @@ function Workspace({ onBackToHome }) {
                     collaborationService.broadcastMutation("SYNC_STATE", {
                         components: componentsRef.current || [],
                         wires: wiresRef.current || [],
-                        code: userCode
+                        code: userCode,
+                        isSimulating,
+                        force: false
                     });
                 }
                 prevPeerCountRef.current = count;
             } else if (event === "REMOTE_MUTATION") {
                 const { actionType, data: payload } = data;
                 if (actionType === "SYNC_STATE" && payload) {
-                    if (justJoinedCollabRef.current || (componentsRef.current?.length || 0) === 0) {
+                    if (payload.force || justJoinedCollabRef.current || (componentsRef.current?.length || 0) === 0) {
                         justJoinedCollabRef.current = false;
                         if (Array.isArray(payload.components)) setComponents(payload.components);
                         if (Array.isArray(payload.wires)) setWires(payload.wires);
                         if (typeof payload.code === "string" && payload.code.trim()) setUserCode(payload.code);
+                        if (typeof payload.isSimulating === "boolean") setIsSimulating(payload.isSimulating);
                     }
+                } else if (actionType === "SIM_STATE" && payload) {
+                    setIsSimulating(Boolean(payload.running));
                 } else if (actionType === "ADD_COMPONENT" && payload) {
                     setComponents(prev => prev.some(c => c.id === payload.id) ? prev : [...prev, payload]);
                 } else if (actionType === "MOVE_COMPONENT" && payload) {
@@ -564,6 +569,10 @@ function Workspace({ onBackToHome }) {
                     }
                 } else if (actionType === "ADD_WIRE" && payload) {
                     setWires(prev => prev.some(w => w.id === payload.id) ? prev : [...prev, payload]);
+                } else if (actionType === "UPDATE_WIRE" && payload) {
+                    setWires(prev => prev.map(w => w.id === payload.id ? { ...w, ...payload.updates } : w));
+                } else if (actionType === "BATCH_WIRES" && Array.isArray(payload?.wires)) {
+                    setWires(payload.wires);
                 } else if (actionType === "DELETE_WIRE" && payload) {
                     setWires(prev => prev.filter(w => w.id !== payload.id));
                 } else if (actionType === "UPDATE_CODE") {
@@ -2045,7 +2054,8 @@ function Workspace({ onBackToHome }) {
                 if (collaborationService.roomId) {
                     collaborationService.broadcastMutation("SYNC_STATE", {
                         components: finalComps,
-                        wires: updatedWires
+                        wires: updatedWires,
+                        force: true
                     });
                 }
                 return;
@@ -2183,7 +2193,8 @@ function Workspace({ onBackToHome }) {
         setTimeout(() => setToastMessage(""), 1600);
     };
 
-    // Batch update wires when breadboard is dragged (extends connected wires)
+    // Batch update wires when breadboard or component is dragged (extends connected wires)
+    const batchWiresCollabTimerRef = useRef(null);
     const handleBatchUpdateWires = useCallback((attachedPoints, deltaX, deltaY) => {
         setWires(prevWires => {
             const pointMap = new Map();
@@ -2192,7 +2203,7 @@ function Workspace({ onBackToHome }) {
                 pointMap.set(key, { initialX: ap.initialX, initialY: ap.initialY });
             });
 
-            return prevWires.map(w => {
+            const nextWires = prevWires.map(w => {
                 const newPoints = w.points.map((pt, idx) => {
                     const key = `${w.id}-${idx}`;
                     if (pointMap.has(key)) {
@@ -2203,15 +2214,35 @@ function Workspace({ onBackToHome }) {
                 });
                 return { ...w, points: newPoints };
             });
+
+            if (collaborationService.roomId) {
+                if (batchWiresCollabTimerRef.current) clearTimeout(batchWiresCollabTimerRef.current);
+                batchWiresCollabTimerRef.current = setTimeout(() => {
+                    collaborationService.broadcastMutation("BATCH_WIRES", { wires: nextWires });
+                }, 45);
+            }
+
+            return nextWires;
         });
         setIsUnsaved(true);
     }, []);
 
     // Double tap move all components and wires
+    const moveAllCollabTimerRef = useRef(null);
     const handleUpdateAllComponentsAndWires = useCallback((newComps, newWires) => {
         setComponents(newComps);
         setWires(newWires);
         setIsUnsaved(true);
+        if (collaborationService.roomId) {
+            if (moveAllCollabTimerRef.current) clearTimeout(moveAllCollabTimerRef.current);
+            moveAllCollabTimerRef.current = setTimeout(() => {
+                collaborationService.broadcastMutation("SYNC_STATE", {
+                    components: newComps,
+                    wires: newWires,
+                    force: true
+                });
+            }, 45);
+        }
     }, []);
 
     // Zoom & Viewport Actions
@@ -2440,7 +2471,12 @@ function Workspace({ onBackToHome }) {
                     onDeleteComponent={handleDeleteComponent}
                     onAddWire={handleAddWire}
                     onDeleteWire={handleDeleteWire}
-                    onUpdateWire={(id, upd) => setWires(prev => prev.map(w => w.id === id ? { ...w, ...upd } : w))}
+                    onUpdateWire={(id, upd) => {
+                        setWires(prev => prev.map(w => w.id === id ? { ...w, ...upd } : w));
+                        if (collaborationService.roomId) {
+                            collaborationService.broadcastMutation("UPDATE_WIRE", { id, updates: upd });
+                        }
+                    }}
                     onBatchUpdateWires={handleBatchUpdateWires}
                     onUpdateAllComponentsAndWires={handleUpdateAllComponentsAndWires}
                     selectedId={selectedId}
@@ -2559,11 +2595,17 @@ function Workspace({ onBackToHome }) {
                 isSimulating={isSimulating}
                 onStartSimulation={() => {
                     setIsSimulating(true);
+                    if (collaborationService.roomId) {
+                        collaborationService.broadcastMutation("SIM_STATE", { running: true });
+                    }
                     setToastMessage("⚡ Real-Time Circuit Simulation Started");
                     setTimeout(() => setToastMessage(""), 2200);
                 }}
                 onStopSimulation={() => {
                     setIsSimulating(false);
+                    if (collaborationService.roomId) {
+                        collaborationService.broadcastMutation("SIM_STATE", { running: false });
+                    }
                     setToastMessage("⏹ Circuit Simulation Stopped");
                     setTimeout(() => setToastMessage(""), 2200);
                 }}
