@@ -1329,13 +1329,7 @@ function HeroEmptyShowcase({ onCreate }) {
             title="Create New Twin"
             aria-label="New Twin"
         >
-            {/* Corner Decorators */}
-            <div className="tech-corner-decor tl"></div>
-            <div className="tech-corner-decor tr"></div>
-            <div className="tech-corner-decor bl"></div>
-            <div className="tech-corner-decor br"></div>
-
-            {/* Professional PCB Silicon Canvas */}
+            {/* Floating PCB Silicon Visual (No Background Box) */}
             <div className="showcase-visual-canvas hero-plus-canvas hero-plus-canvas-only">
                 <svg className="hero-plus-pcb-art" viewBox="0 0 480 260" fill="none" preserveAspectRatio="none" aria-hidden="true">
                     <defs>
