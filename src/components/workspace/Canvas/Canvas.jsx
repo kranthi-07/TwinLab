@@ -362,8 +362,10 @@ function Canvas({
                 lastCollabPreviewRef.current = now;
                 collaborationService.broadcastPlacingPreview({
                     active: true,
+                    isStarter: Boolean(placingComponent.isStarter),
                     type: placingComponent.starterType || placingComponent.type,
                     name: placingComponent.name || placingComponent.designator || placingComponent.type,
+                    color: placingComponent.color,
                     x: placingPos.x,
                     y: placingPos.y,
                     rotation: placingRotation || 0
@@ -1963,44 +1965,55 @@ function Canvas({
                             );
                         })}
 
-                        {/* Remote Component-Placing Ghost Previews */}
+                        {/* Remote Component-Placing Ghost Previews (Exact 1:1 Component Rendering) */}
                         {collabPeers.map((peer) => {
                             const pp = peer.placingPreview;
                             if (!pp?.active) return null;
+                            const isBoard = pp.type?.startsWith("arduino") ||
+                                pp.type?.startsWith("esp") ||
+                                pp.type?.startsWith("rpi") ||
+                                pp.type?.includes("pico") ||
+                                pp.type?.startsWith("stm32") ||
+                                pp.type?.startsWith("teensy") ||
+                                pp.type?.includes("nucleo") ||
+                                pp.type?.startsWith("ti-") ||
+                                pp.type?.startsWith("nxp-") ||
+                                pp.type?.startsWith("pic") ||
+                                pp.type?.startsWith("nordic") ||
+                                pp.type === "attiny85";
+
                             return (
                                 <div
                                     key={`world_place_${peer.id}`}
+                                    className="placing-ghost-wrapper"
                                     style={{
                                         position: "absolute",
                                         left: `${pp.x}px`,
                                         top: `${pp.y}px`,
-                                        transform: `rotate(${pp.rotation || 0}deg)`,
-                                        transformOrigin: "0 0",
+                                        transform: pp.isStarter
+                                            ? "translate(-50%, -50%)"
+                                            : `rotate(${pp.rotation || 0}deg)`,
+                                        transformOrigin: pp.isStarter ? "center center" : "0 0",
                                         pointerEvents: "none",
-                                        opacity: 0.72,
-                                        border: `2px dashed ${peer.color}`,
-                                        borderRadius: "10px",
-                                        padding: "6px",
-                                        background: "rgba(15, 23, 42, 0.35)"
+                                        opacity: 0.78,
+                                        filter: `drop-shadow(0 0 8px ${peer.color})`
                                     }}
                                 >
-                                    <ComponentArt type={pp.type} className="starter-ghost-art" />
-                                    <div
-                                        style={{
-                                            position: "absolute",
-                                            top: "-22px",
-                                            left: 0,
-                                            background: peer.color,
-                                            color: "#fff",
-                                            fontSize: "10px",
-                                            fontWeight: 700,
-                                            padding: "2px 7px",
-                                            borderRadius: "5px",
-                                            whiteSpace: "nowrap"
-                                        }}
-                                    >
-                                        {peer.name} placing {pp.name}
-                                    </div>
+                                    {pp.isStarter ? (
+                                        <div className="starter-ghost-box">
+                                            <div className="starter-ghost-inner">
+                                                <ComponentArt type={pp.type} className="starter-ghost-art" />
+                                            </div>
+                                        </div>
+                                    ) : isBoard ? (
+                                        <McuBoard id={`remote-ghost-${peer.id}`} type={pp.type} name={pp.name} x={0} y={0} rotation={0} isSelected={false} />
+                                    ) : pp.type?.startsWith("breadboard") ? (
+                                        <Breadboard id={`remote-ghost-${peer.id}`} type={pp.type} name={pp.name} x={0} y={0} rotation={0} isSelected={false} />
+                                    ) : pp.type === "multimeter" ? (
+                                        <Multimeter id={`remote-ghost-${peer.id}`} x={0} y={0} rotation={0} isSelected={false} />
+                                    ) : (
+                                        <SmallComponent id={`remote-ghost-${peer.id}`} type={pp.type} name={pp.name} color={pp.color} x={0} y={0} rotation={0} isSelected={false} />
+                                    )}
                                 </div>
                             );
                         })}
