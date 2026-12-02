@@ -483,7 +483,99 @@
 }
 
 .hero-plus-icon-orb-lg .hero-big-plus-icon {
-    font-size: 38px;
+    font-size: 36px;
+}
+
+.hero-plus-orb-halo {
+    position: absolute;
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 138, 0, 0.24) 0%, rgba(56, 189, 248, 0.12) 45%, transparent 72%);
+    transform: scale(0.9);
+    opacity: 0.65;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+    pointer-events: none;
+}
+
+.hero-empty-showcase:hover .hero-plus-orb-halo {
+    transform: scale(1.25);
+    opacity: 1;
+}
+
+.orb-pin-col {
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+}
+
+.orb-pin-col.left {
+    left: -5px;
+}
+
+.orb-pin-col.right {
+    right: -5px;
+}
+
+.orb-pin-col i {
+    display: block;
+    width: 4px;
+    height: 6px;
+    border-radius: 1px;
+    background: #fbbf24;
+    opacity: 0.85;
+}
+
+.pcb-signal-pulse {
+    stroke-dasharray: 22 240;
+    stroke-dashoffset: 262;
+    opacity: 0.35;
+    transition: opacity 0.3s ease;
+}
+
+.hero-empty-showcase:hover .pcb-signal-pulse {
+    opacity: 1;
+    animation: pcbPulseFlow 1.6s linear infinite;
+}
+
+.hero-empty-showcase:hover .pcb-signal-pulse.delay-1 {
+    animation-delay: 0.45s;
+}
+
+.hero-empty-showcase:hover .pcb-signal-pulse.delay-2 {
+    animation-delay: 0.9s;
+}
+
+@keyframes pcbPulseFlow {
+    0% { stroke-dashoffset: 262; }
+    100% { stroke-dashoffset: -40; }
+}
+
+.new-twin-badge {
+    margin-top: 6px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hero-empty-showcase:hover .new-twin-badge {
+    border-color: rgba(255, 138, 0, 0.7);
+    color: #ffffff;
+    background: rgba(255, 138, 0, 0.16);
+    transform: translateY(1px);
+    box-shadow: 0 6px 20px rgba(255, 138, 0, 0.25);
 }
 
 .hero-plus-pcb-art {

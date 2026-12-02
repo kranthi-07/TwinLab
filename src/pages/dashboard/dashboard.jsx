@@ -1323,10 +1323,11 @@ function HeroEmptyShowcase({ onCreate }) {
         <motion.div 
             className="hero-empty-showcase hero-plus-showcase"
             whileHover={{ y: -3 }}
+            whileTap={{ scale: 0.99 }}
             onClick={onCreate}
             style={{ cursor: "pointer" }}
-            title="Create New Circuit"
-            aria-label="Create New Circuit"
+            title="Create New Twin"
+            aria-label="New Twin"
         >
             {/* Corner Decorators */}
             <div className="tech-corner-decor tl"></div>
@@ -1334,38 +1335,62 @@ function HeroEmptyShowcase({ onCreate }) {
             <div className="tech-corner-decor bl"></div>
             <div className="tech-corner-decor br"></div>
 
-            {/* Pure Visual PCB Silicon Canvas (No Text) */}
+            {/* Professional PCB Silicon Canvas */}
             <div className="showcase-visual-canvas hero-plus-canvas hero-plus-canvas-only">
                 <svg className="hero-plus-pcb-art" viewBox="0 0 480 260" fill="none" preserveAspectRatio="none" aria-hidden="true">
-                    {/* Left PCB Traces converging to center socket */}
-                    <path d="M 0 54 L 88 54 L 128 96 L 196 96" stroke="rgba(255,138,0,0.38)" strokeWidth="2" />
-                    <path d="M 0 130 L 186 130" stroke="rgba(56,189,248,0.36)" strokeWidth="2.2" />
-                    <path d="M 0 206 L 96 206 L 136 164 L 196 164" stroke="rgba(16,185,129,0.32)" strokeWidth="2" />
-                    <path d="M 46 0 L 46 34 L 78 54" stroke="rgba(56,189,248,0.22)" strokeWidth="1.6" />
-                    <path d="M 64 260 L 64 226 L 96 206" stroke="rgba(255,138,0,0.22)" strokeWidth="1.6" />
+                    <defs>
+                        <linearGradient id="pcbTraceAmber" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stopColor="rgba(255,138,0,0.08)" />
+                            <stop offset="50%" stopColor="rgba(255,138,0,0.55)" />
+                            <stop offset="100%" stopColor="rgba(255,138,0,0.12)" />
+                        </linearGradient>
+                        <linearGradient id="pcbTraceCyan" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stopColor="rgba(56,189,248,0.08)" />
+                            <stop offset="50%" stopColor="rgba(56,189,248,0.55)" />
+                            <stop offset="100%" stopColor="rgba(56,189,248,0.12)" />
+                        </linearGradient>
+                    </defs>
+
+                    {/* Left PCB Traces converging to center QFP socket */}
+                    <path className="pcb-trace" d="M 0 54 L 88 54 L 128 96 L 194 96" stroke="url(#pcbTraceAmber)" strokeWidth="2" />
+                    <path className="pcb-trace" d="M 0 130 L 184 130" stroke="url(#pcbTraceCyan)" strokeWidth="2.2" />
+                    <path className="pcb-trace" d="M 0 206 L 96 206 L 136 164 L 194 164" stroke="rgba(16,185,129,0.34)" strokeWidth="2" />
+                    <path className="pcb-trace" d="M 46 0 L 46 34 L 78 54" stroke="rgba(56,189,248,0.24)" strokeWidth="1.6" />
+                    <path className="pcb-trace" d="M 64 260 L 64 226 L 96 206" stroke="rgba(255,138,0,0.24)" strokeWidth="1.6" />
+
+                    {/* Animated Signal Pulses (brighten & flow on hover) */}
+                    <path className="pcb-signal-pulse" d="M 0 54 L 88 54 L 128 96 L 194 96" stroke="#FF8A00" strokeWidth="2.2" strokeLinecap="round" />
+                    <path className="pcb-signal-pulse delay-1" d="M 0 130 L 184 130" stroke="#38bdf8" strokeWidth="2.4" strokeLinecap="round" />
 
                     {/* Right PCB Traces radiating out */}
-                    <path d="M 284 96 L 352 96 L 392 54 L 480 54" stroke="rgba(56,189,248,0.36)" strokeWidth="2" />
-                    <path d="M 294 130 L 480 130" stroke="rgba(255,138,0,0.38)" strokeWidth="2.2" />
-                    <path d="M 284 164 L 344 164 L 384 206 L 480 206" stroke="rgba(16,185,129,0.32)" strokeWidth="2" />
-                    <path d="M 416 0 L 416 34 L 392 54" stroke="rgba(255,138,0,0.22)" strokeWidth="1.6" />
-                    <path d="M 402 260 L 402 226 L 384 206" stroke="rgba(56,189,248,0.22)" strokeWidth="1.6" />
+                    <path className="pcb-trace" d="M 286 96 L 352 96 L 392 54 L 480 54" stroke="url(#pcbTraceCyan)" strokeWidth="2" />
+                    <path className="pcb-trace" d="M 296 130 L 480 130" stroke="url(#pcbTraceAmber)" strokeWidth="2.2" />
+                    <path className="pcb-trace" d="M 286 164 L 344 164 L 384 206 L 480 206" stroke="rgba(16,185,129,0.34)" strokeWidth="2" />
+                    <path className="pcb-trace" d="M 416 0 L 416 34 L 392 54" stroke="rgba(255,138,0,0.24)" strokeWidth="1.6" />
+                    <path className="pcb-trace" d="M 402 260 L 402 226 L 384 206" stroke="rgba(56,189,248,0.24)" strokeWidth="1.6" />
+
+                    <path className="pcb-signal-pulse delay-2" d="M 296 130 L 480 130" stroke="#FF8A00" strokeWidth="2.4" strokeLinecap="round" />
+                    <path className="pcb-signal-pulse delay-1" d="M 286 96 L 352 96 L 392 54 L 480 54" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round" />
 
                     {/* Solder Vias & Gold Pads */}
-                    <circle cx="88" cy="54" r="3.5" fill="#FF8A00" opacity="0.7" />
-                    <circle cx="128" cy="96" r="3" fill="#fbbf24" opacity="0.75" />
-                    <circle cx="96" cy="206" r="3.5" fill="#10b981" opacity="0.65" />
-                    <circle cx="352" cy="96" r="3" fill="#38bdf8" opacity="0.75" />
-                    <circle cx="392" cy="54" r="3.5" fill="#38bdf8" opacity="0.7" />
-                    <circle cx="384" cy="206" r="3.5" fill="#10b981" opacity="0.65" />
+                    <circle cx="88" cy="54" r="3.5" fill="#FF8A00" opacity="0.8" />
+                    <circle cx="128" cy="96" r="3" fill="#fbbf24" opacity="0.85" />
+                    <circle cx="96" cy="206" r="3.5" fill="#10b981" opacity="0.75" />
+                    <circle cx="352" cy="96" r="3" fill="#38bdf8" opacity="0.85" />
+                    <circle cx="392" cy="54" r="3.5" fill="#38bdf8" opacity="0.8" />
+                    <circle cx="384" cy="206" r="3.5" fill="#10b981" opacity="0.75" />
                 </svg>
 
                 <div className="hero-plus-container">
+                    <div className="hero-plus-orb-halo" aria-hidden="true"></div>
                     <div className="hero-plus-icon-orb hero-plus-icon-orb-lg">
                         <span className="orb-pin-row top" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                         <span className="orb-pin-row bottom" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                        <span className="orb-pin-col left" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                        <span className="orb-pin-col right" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                         <i className="ri-add-line hero-big-plus-icon"></i>
                     </div>
+                    <span className="new-twin-badge">New Twin</span>
                 </div>
             </div>
         </motion.div>
