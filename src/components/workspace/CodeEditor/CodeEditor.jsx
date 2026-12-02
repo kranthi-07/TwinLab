@@ -109,6 +109,8 @@ function CodeEditor({
     onUploadAndRun,
     onStopExecution,
     isExecuting = false,
+    isSerialOpen,
+    onToggleSerialMonitor,
     serialLogs = [],
     onClearSerialLogs,
     onSendSerialInput,
