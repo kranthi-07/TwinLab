@@ -26,7 +26,7 @@ import { soundManager } from "../../utils/audioManager";
 import { copyTextToClipboard } from "../../utils/clipboard";
 import { migrateLegacyComponentWires } from "../../utils/componentGeometry";
 
-import CodeEditor from "../../components/workspace/CodeEditor/CodeEditor";
+const CodeEditor = lazyWithRetry(() => import("../../components/workspace/CodeEditor/CodeEditor"));
 const SchematicView = lazyWithRetry(() => import("../../components/workspace/SchematicView/SchematicView"));
 const Oscilloscope = lazyWithRetry(() => import("../../components/workspace/Instruments/Oscilloscope"));
 const ComponentSearchModal = lazyWithRetry(() => import("../../components/workspace/SearchModal/ComponentSearchModal"));
@@ -493,6 +493,7 @@ function Workspace({ onBackToHome }) {
     const [activeChallenge, setActiveChallenge] = useState(null);
     const [isLogicProbeOpen, setIsLogicProbeOpen] = useState(false);
     const [isCollabModalOpen, setIsCollabModalOpen] = useState(false);
+    const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
     const [collabActive, setCollabActive] = useState(() => Boolean(collaborationService.roomId));
 
     // Handle incoming collab invitation via URL query parameter ?collab=TL-ROOM
@@ -631,6 +632,16 @@ function Workspace({ onBackToHome }) {
                     setWires(prev => prev.filter(w => w.id !== payload.id));
                 } else if (actionType === "UPDATE_CODE") {
                     if (payload && typeof payload.code === "string") setUserCode(payload.code);
+                } else if (actionType === "REQUEST_SYNC") {
+                    if (collaborationService.isHost) {
+                        collaborationService.broadcastMutation("SYNC_STATE", {
+                            components: componentsRef.current || [],
+                            wires: wiresRef.current || [],
+                            code: userCode,
+                            isSimulating: isSimulatingRef.current,
+                            force: true
+                        });
+                    }
                 }
             }
         });
@@ -1311,8 +1322,9 @@ function Workspace({ onBackToHome }) {
     const [historyCounts, setHistoryCounts] = useState({ past: 0, future: 0 });
 
     // Record snapshot to history stack before changes
-    const recordSnapshot = useCallback(() => {
+    const recordSnapshot = useCallback((label = "Circuit Change") => {
         historyRef.current.past.push({
+            label,
             components: JSON.parse(JSON.stringify(components)),
             wires: JSON.parse(JSON.stringify(wires)),
             selectedId,
@@ -1332,20 +1344,21 @@ function Workspace({ onBackToHome }) {
             setTimeout(() => setToastMessage(""), 1600);
             return;
         }
+        const prev = historyRef.current.past.pop();
         historyRef.current.future.push({
+            label: prev.label || "Circuit Change",
             components: JSON.parse(JSON.stringify(components)),
             wires: JSON.parse(JSON.stringify(wires)),
             selectedId,
             selectedWireId
         });
-        const prev = historyRef.current.past.pop();
         setComponents(prev.components);
         setWires(prev.wires);
         setSelectedId(prev.selectedId);
         setSelectedWireId(prev.selectedWireId);
         setIsUnsaved(true);
         setHistoryCounts({ past: historyRef.current.past.length, future: historyRef.current.future.length });
-        setToastMessage("↩ Undo (Ctrl+Z)");
+        setToastMessage(`↩ Undo: ${prev.label || "Circuit Change"} (Ctrl+Z)`);
         setTimeout(() => setToastMessage(""), 1600);
     }, [components, wires, selectedId, selectedWireId]);
 
@@ -1356,20 +1369,21 @@ function Workspace({ onBackToHome }) {
             setTimeout(() => setToastMessage(""), 1600);
             return;
         }
+        const next = historyRef.current.future.pop();
         historyRef.current.past.push({
+            label: next.label || "Circuit Change",
             components: JSON.parse(JSON.stringify(components)),
             wires: JSON.parse(JSON.stringify(wires)),
             selectedId,
             selectedWireId
         });
-        const next = historyRef.current.future.pop();
         setComponents(next.components);
         setWires(next.wires);
         setSelectedId(next.selectedId);
         setSelectedWireId(next.selectedWireId);
         setIsUnsaved(true);
         setHistoryCounts({ past: historyRef.current.past.length, future: historyRef.current.future.length });
-        setToastMessage("↪ Redo (Ctrl+Y)");
+        setToastMessage(`↪ Redo: ${next.label || "Circuit Change"} (Ctrl+Y)`);
         setTimeout(() => setToastMessage(""), 1600);
     }, [components, wires, selectedId, selectedWireId]);
 
@@ -1745,6 +1759,19 @@ function Workspace({ onBackToHome }) {
             if (isCtrl && (e.key === "m" || e.key === "M")) {
                 e.preventDefault();
                 setIsSerialOpen(prev => !prev);
+                return;
+            }
+
+            // KEYBOARD SHORTCUTS CHEAT SHEET: ?
+            if (e.key === "?" && !isCtrl && !e.altKey) {
+                e.preventDefault();
+                setIsShortcutsOpen(prev => !prev);
+                return;
+            }
+
+            if (e.key === "Escape" && isShortcutsOpen) {
+                e.preventDefault();
+                setIsShortcutsOpen(false);
                 return;
             }
 
@@ -2745,7 +2772,8 @@ function Workspace({ onBackToHome }) {
             {/* Embedded MCU Firmware Code Studio */}
             <AnimatePresence>
                 {isCodeEditorOpen && (
-                    <CodeEditor
+                    <Suspense fallback={null}>
+                        <CodeEditor
                         isOpen={isCodeEditorOpen}
                         onClose={() => setIsCodeEditorOpen(false)}
                         code={userCode}
@@ -2798,6 +2826,7 @@ function Workspace({ onBackToHome }) {
                             }
                         }}
                     />
+                    </Suspense>
                 )}
             </AnimatePresence>
 
@@ -3199,6 +3228,58 @@ function Workspace({ onBackToHome }) {
                     >
                         <i className="ri-close-line" />
                     </button>
+                </div>
+            )}
+
+            {/* Keyboard Shortcuts Cheat-Sheet Modal (Press ?) */}
+            {isShortcutsOpen && (
+                <div
+                    onClick={() => setIsShortcutsOpen(false)}
+                    style={{
+                        position: "fixed",
+                        inset: 0,
+                        background: "rgba(4, 7, 13, 0.72)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        zIndex: 2500,
+                        padding: 20
+                    }}
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        style={{
+                            width: "min(480px, 95vw)",
+                            background: "#0f172a",
+                            border: "1px solid rgba(56, 189, 248, 0.3)",
+                            borderRadius: 14,
+                            padding: 20,
+                            color: "#e2e8f0",
+                            boxShadow: "0 20px 50px rgba(0, 0, 0, 0.65)"
+                        }}
+                    >
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+                            <span style={{ fontWeight: 700, fontSize: 15 }}>⌨️ Workspace Keyboard Shortcuts</span>
+                            <button
+                                type="button"
+                                onClick={() => setIsShortcutsOpen(false)}
+                                style={{ background: "transparent", border: "none", color: "#94a3b8", cursor: "pointer", fontSize: 18 }}
+                            >
+                                <i className="ri-close-line" />
+                            </button>
+                        </div>
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontSize: 13 }}>
+                            <span>Undo / Redo</span><span style={{ fontFamily: "monospace", color: "#38bdf8" }}>Ctrl+Z / Ctrl+Y</span>
+                            <span>Rotate Selected Component</span><span style={{ fontFamily: "monospace", color: "#38bdf8" }}>R</span>
+                            <span>Toggle Code Editor</span><span style={{ fontFamily: "monospace", color: "#38bdf8" }}>Ctrl+D</span>
+                            <span>Toggle Serial Monitor</span><span style={{ fontFamily: "monospace", color: "#38bdf8" }}>Ctrl+M</span>
+                            <span>Upload &amp; Run (in Editor)</span><span style={{ fontFamily: "monospace", color: "#38bdf8" }}>Ctrl+Enter</span>
+                            <span>Save Sketch (in Editor)</span><span style={{ fontFamily: "monospace", color: "#38bdf8" }}>Ctrl+S</span>
+                            <span>Delete Selected</span><span style={{ fontFamily: "monospace", color: "#38bdf8" }}>Delete / Backspace</span>
+                            <span>Wire Colors</span><span style={{ fontFamily: "monospace", color: "#38bdf8" }}>Keys 1 – 9</span>
+                            <span>Exit Focus Mode / Close</span><span style={{ fontFamily: "monospace", color: "#38bdf8" }}>Esc</span>
+                        </div>
+                    </div>
                 </div>
             )}
             </Suspense>

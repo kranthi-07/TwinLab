@@ -6,6 +6,50 @@ const NOTIFICATIONS_STORAGE_KEY = "twinlab_read_notifications";
 
 export const SESSION_UPDATES = [
     {
+        id: "update-live-collab-sync-v2",
+        title: "Live Team Collaboration v2 & Real-Time Code Sync",
+        tag: "COLLAB",
+        date: "Today",
+        unread: true,
+        summary: "World-space 60fps interpolated cursors, automatic host circuit import for joining teammates, unified Play/Stop simulation sync, live code editing sync, and 1-click Resync.",
+        details: "Joining members automatically clear stale local circuits and import the host's authoritative workspace, code, and simulation state. Use the Resync icon in the room pill anytime to re-pull.",
+        type: "release",
+        color: "#38bdf8"
+    },
+    {
+        id: "update-code-editor-autodetect-circuitpython",
+        title: "Code Editor Auto-Detect & Full CircuitPython Support",
+        tag: "CODE STUDIO",
+        date: "Today",
+        unread: true,
+        summary: "Write or paste Arduino C++, MicroPython, or CircuitPython and the editor automatically switches languages, filenames, and syntax highlighting—with mismatch error protection.",
+        details: "Includes full CircuitPython runtime support for board, digitalio, analogio, and pwmio modules alongside Arduino C++ and MicroPython.",
+        type: "code",
+        color: "#10b981"
+    },
+    {
+        id: "update-obs-gpu-performance",
+        title: "Zero-Lag Canvas & OBS Recording Performance Mode",
+        tag: "PERFORMANCE",
+        date: "Today",
+        unread: true,
+        summary: "On-demand cursor animation loops, eliminated per-frame backdrop blur readbacks over the live canvas, and faster workspace chunk splitting.",
+        details: "Keeps UI interactions smooth during OBS Studio screen recording and reduces initial workspace bundle overhead.",
+        type: "release",
+        color: "#f59e0b"
+    },
+    {
+        id: "update-serial-alerts-shortcuts",
+        title: "Serial Monitor TX Bar, Burnout Alerts & Shortcuts (?)",
+        tag: "WORKSPACE UX",
+        date: "Today",
+        unread: true,
+        summary: "Send serial input directly from the bottom Serial Monitor, catch 2V+ LED overload burnout alerts, press '?' for a shortcuts cheat sheet, and see labeled Undo/Redo toasts.",
+        details: "Also features 1:1 exact circuit thumbnails on the dashboard matching the preview popup and an overlap-free Schematic Mode toolbar.",
+        type: "simulation",
+        color: "#a855f7"
+    },
+    {
         id: "update-v3-major-release",
         title: "TwinLab X v3.0 // QUANTUM CORE Major Release",
         tag: "MAJOR v3.0",

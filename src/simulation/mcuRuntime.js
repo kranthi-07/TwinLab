@@ -1449,7 +1449,8 @@ export class McuExecutionSession {
         const declaredVars = new Set([
             "Pin", "I2C", "time", "utime", "sleep", "sleep_ms", "sleep_us", "time_pulse_us", "I2cLcd", 
             "machine", "board", "digitalio", "DigitalInOut", "Direction", "Pull", "analogio", "pwmio",
-            "random", "len", "bytearray", "ord", "chr", "str", "int", "float", "Exception",
+            "SSD1306_I2C", "ssd1306", "adafruit_ssd1306",
+            "random", "len", "bytearray", "ord", "chr", "str", "int", "float", "bool", "round", "abs", "min", "max", "sum", "range", "Exception",
             "print", "true", "false", "null"
         ]);
 
@@ -1588,10 +1589,8 @@ export class McuExecutionSession {
         // Pin & I2C instantiation
         s = s.replace(/(^|[^.\w])Pin\s*\(/g, "$1new Pin(");
         s = s.replace(/(^|[^.\w])I2cLcd\s*\(/g, "$1new I2cLcd(");
-        s = s.replace(/(^|[^.\w])I2C\s*\(([^)]*)\)/g, (m, prefix, args) => {
-            const cleanArgs = args.replace(/\b(sda|scl|freq|id)\s*=\s*/g, "");
-            return `${prefix}new I2C(${cleanArgs})`;
-        });
+        s = s.replace(/(^|[^.\w])I2C\s*\(/g, "$1new I2C(");
+        s = s.replace(/\b(sda|scl|freq|id)\s*=\s*/g, "");
 
         // Sleep calls (utime, time, sleep)
         s = s.replace(/\butime\.sleep\s*\(\s*([^)]+)\s*\)/g, "await utime.sleep($1)");
@@ -1615,14 +1614,20 @@ export class McuExecutionSession {
         // Ultrasonic pulse
         s = s.replace(/\btime_pulse_us\s*\(\s*([^)]+)\s*\)/g, "await time_pulse_us($1)");
 
-        // Print
-        s = s.replace(/\bprint\s*\(\s*([^)]*)\s*\)/g, "await print($1)");
+        // Print (preserve nested parentheses like round(), str(), len())
+        s = s.replace(/(^|[^.\w])print\s*\(/g, "$1await print(");
 
         // Python f-strings
         s = s.replace(/\bf"(.*?)"/g, (m, content) => {
             const parts = content.replace(/\{([^}]+)\}/g, '" + ($1) + "');
             return `"${parts}"`.replace(/"" \+ /g, "").replace(/ \+ ""/g, "");
         });
+
+        // Python inline ternary: A if COND else B -> ((COND) ? (A) : (B))
+        const ternaryMatch = s.match(/^(.+?)\s+if\s+(.+?)\s+else\s+(.+)$/);
+        if (ternaryMatch) {
+            s = `((${ternaryMatch[2]}) ? (${ternaryMatch[1]}) : (${ternaryMatch[3]}))`;
+        }
 
         // Restore strings
         s = s.replace(/__STR_(\d+)__/g, (m, idx) => strings[Number(idx)]);
@@ -2778,6 +2783,35 @@ export class McuExecutionSession {
         context.analogio = { AnalogIn: CpAnalogIn };
         context.pwmio = { PWMOut: CpPWMOut };
 
+        function PySSD1306_I2C(w = 128, h = 64, _i2c = null, _addr = 0x3C) {
+            if (!(this instanceof PySSD1306_I2C)) return new PySSD1306_I2C(w, h, _i2c, _addr);
+            this._w = Number(w) || 128;
+            this._h = Number(h) || 64;
+            this._drv = new context.__Adafruit_SSD1306(this._w, this._h);
+        }
+        PySSD1306_I2C.prototype.fill = function(c = 0) {
+            this._drv.clearDisplay();
+            if (c) this._drv.fillRect(0, 0, this._w, this._h, c);
+        };
+        PySSD1306_I2C.prototype.text = function(str, x = 0, y = 0, c = 1) {
+            this._drv.setTextSize(1);
+            this._drv.setTextColor(c);
+            this._drv.setCursor(x, y);
+            this._drv.print(str);
+        };
+        PySSD1306_I2C.prototype.pixel = function(x, y, c = 1) { this._drv.drawPixel(x, y, c); };
+        PySSD1306_I2C.prototype.line = function(x0, y0, x1, y1, c = 1) { this._drv.drawLine(x0, y0, x1, y1, c); };
+        PySSD1306_I2C.prototype.hline = function(x, y, w, c = 1) { this._drv.drawFastHLine(x, y, w, c); };
+        PySSD1306_I2C.prototype.vline = function(x, y, h, c = 1) { this._drv.drawFastVLine(x, y, h, c); };
+        PySSD1306_I2C.prototype.rect = function(x, y, w, h, c = 1) { this._drv.drawRect(x, y, w, h, c); };
+        PySSD1306_I2C.prototype.fill_rect = function(x, y, w, h, c = 1) { this._drv.fillRect(x, y, w, h, c); };
+        PySSD1306_I2C.prototype.invert = function(inv) { this._drv.invertDisplay(inv); };
+        PySSD1306_I2C.prototype.show = function() { this._drv.display(); };
+
+        context.SSD1306_I2C = PySSD1306_I2C;
+        context.ssd1306 = { SSD1306_I2C: PySSD1306_I2C };
+        context.adafruit_ssd1306 = { SSD1306_I2C: PySSD1306_I2C };
+
         context.Pin = PyPin;
         context.I2C = PyI2C;
         context.time = pyTime;
@@ -2797,6 +2831,27 @@ export class McuExecutionSession {
         context.str = pyStr;
         context.int = pyInt;
         context.float = pyFloat;
+        context.bool = (v) => Boolean(v);
+        context.round = (n, digits = 0) => {
+            const num = Number(n) || 0;
+            const d = parseInt(digits, 10) || 0;
+            if (d <= 0) return Math.round(num);
+            const factor = Math.pow(10, d);
+            return Math.round(num * factor) / factor;
+        };
+        context.abs = (n) => Math.abs(Number(n) || 0);
+        context.min = (...args) => Math.min(...(args.length === 1 && Array.isArray(args[0]) ? args[0] : args));
+        context.max = (...args) => Math.max(...(args.length === 1 && Array.isArray(args[0]) ? args[0] : args));
+        context.sum = (arr) => (Array.isArray(arr) ? arr.reduce((a, b) => a + (Number(b) || 0), 0) : 0);
+        context.range = (start, stop, step = 1) => {
+            const s = stop === undefined ? 0 : Number(start);
+            const e = stop === undefined ? Number(start) : Number(stop);
+            const st = Number(step) || 1;
+            const out = [];
+            if (st > 0) for (let i = s; i < e; i += st) out.push(i);
+            else if (st < 0) for (let i = s; i > e; i += st) out.push(i);
+            return out;
+        };
         context.Exception = PyException;
         context.machine = {
             Pin: PyPin,
@@ -3179,7 +3234,6 @@ export class McuExecutionSession {
         context.radians = (deg) => ((deg) * Math.PI / 180.0);
         context.degrees = (rad) => ((rad) * 180.0 / Math.PI);
         context.pow = Math.pow;
-        context.round = Math.round;
         context.floor = Math.floor;
         context.ceil = Math.ceil;
         context.sin = Math.sin;
@@ -3373,6 +3427,9 @@ export class McuExecutionSession {
                             Pull,
                             analogio,
                             pwmio,
+                            SSD1306_I2C,
+                            ssd1306,
+                            adafruit_ssd1306,
                             ADC,
                             PWM,
                             random,
@@ -3383,6 +3440,13 @@ export class McuExecutionSession {
                             str,
                             int,
                             float,
+                            bool,
+                            round,
+                            abs,
+                            min,
+                            max,
+                            sum,
+                            range,
                             Exception,
                             print
                         } = __context;

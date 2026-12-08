@@ -72,6 +72,31 @@ export default function CollaborationOverlay({
                         {peers.length + 1} Online
                     </span>
                 </div>
+
+                <button
+                    type="button"
+                    className="collab-resync-btn"
+                    title="Resync Workspace with Room"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        collaborationService.broadcastMutation("REQUEST_SYNC", {});
+                    }}
+                    style={{
+                        width: 24,
+                        height: 24,
+                        borderRadius: "50%",
+                        border: "1px solid rgba(56, 189, 248, 0.35)",
+                        background: "rgba(56, 189, 248, 0.12)",
+                        color: "#38bdf8",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        cursor: "pointer",
+                        fontSize: 13
+                    }}
+                >
+                    <i className="ri-refresh-line" />
+                </button>
             </div>
         </div>
     );

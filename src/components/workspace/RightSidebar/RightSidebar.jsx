@@ -1,8 +1,11 @@
 import "./RightSidebar.css";
 import { useState, useRef, useEffect } from "react";
 import { ComponentArt } from "../../common/ComponentArt";
-import { Component3DThumbnail } from "../SearchModal/ComponentSearchModal";
 import { getComponentRequirements } from "../../../data/componentRequirements";
+
+function Component3DThumbnail({ type }) {
+    return <ComponentArt type={type} className="thumb-3d-svg" />;
+}
 
 // ============================================================
 // VISUAL INSTRUMENT & COMPONENT ILLUSTRATION IMAGES
