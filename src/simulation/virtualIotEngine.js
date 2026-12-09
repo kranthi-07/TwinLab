@@ -95,7 +95,21 @@ class VirtualIotEngine {
         return resp;
     }
 
-    async handleWebRequest(path = "/", method = "GET", query = {}) {
+    async handleWebRequest(rawPath = "/", method = "GET", query = {}) {
+        let path = String(rawPath || "/");
+        const parsedQuery = { ...(query || {}) };
+        const qIdx = path.indexOf("?");
+        if (qIdx !== -1) {
+            const qs = path.slice(qIdx + 1);
+            path = path.slice(0, qIdx) || "/";
+            try {
+                const sp = new URLSearchParams(qs);
+                sp.forEach((v, k) => {
+                    parsedQuery[k] = v;
+                });
+            } catch {}
+        }
+
         if (!this.webServer.isRunning) {
             return {
                 status: 503,
@@ -177,7 +191,7 @@ class VirtualIotEngine {
                 },
                 method,
                 path,
-                query
+                query: parsedQuery
             };
 
             await handler(reqContext);

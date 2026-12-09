@@ -60,16 +60,35 @@ export const STARTER_TEMPLATES = [
 
 function buildStarterCircuit(templateId, now = Date.now()) {
     if (templateId === "esp32") {
+        const espBlink = `// ESP32 DevKit V1 Blink (GPIO 2)
+const int LED_PIN = 2;
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  Serial.begin(115200);
+  Serial.println("ESP32 Blink Ready!");
+}
+
+void loop() {
+  digitalWrite(LED_PIN, HIGH);
+  Serial.println("GPIO2: HIGH");
+  delay(500);
+  digitalWrite(LED_PIN, LOW);
+  Serial.println("GPIO2: LOW");
+  delay(500);
+}`;
         return {
             components: [
-                { id: `esp32-${now}`, type: "esp32-devkit", name: "ESP32 DevKit V1", x: 160, y: 160 },
+                { id: `esp32-${now}`, type: "esp32-devkit", name: "ESP32 DevKit V1", x: 160, y: 160, flashedCode: espBlink, codeDraft: espBlink, isFlashed: true },
                 { id: `bb-${now + 1}`, type: "breadboard-half", name: "Breadboard (Half)", x: 480, y: 160 },
                 { id: `res-${now + 2}`, type: "resistor", name: "Resistor (220Ω)", resistance: 220, x: 672, y: 272 },
                 { id: `led-${now + 3}`, type: "led", name: "5mm LED (Blue)", color: "#3b82f6", x: 736, y: 288 }
             ],
             wires: [
-                { id: `wire-${now + 4}`, color: "#3b82f6", points: [{ x: 304, y: 320 }, { x: 672, y: 240 }] },
-                { id: `wire-${now + 5}`, color: "#0f172a", points: [{ x: 304, y: 368 }, { x: 752, y: 240 }] }
+                // D2 (160+192=352, 160+208=368) -> Resistor col (672, 240)
+                { id: `wire-${now + 4}`, color: "#3b82f6", points: [{ x: 352, y: 368 }, { x: 672, y: 240 }] },
+                // GND (160+16=176, 160+224=384) -> LED Cathode col (752, 240)
+                { id: `wire-${now + 5}`, color: "#0f172a", points: [{ x: 176, y: 384 }, { x: 752, y: 240 }] }
             ]
         };
     }
@@ -82,22 +101,40 @@ function buildStarterCircuit(templateId, now = Date.now()) {
                 { id: `led-${now + 3}`, type: "led", name: "5mm LED (Red)", color: "#ef4444", x: 768, y: 288 }
             ],
             wires: [
-                { id: `wire-${now + 4}`, color: "#ef4444", points: [{ x: 352, y: 176 }, { x: 704, y: 240 }] },
-                { id: `wire-${now + 5}`, color: "#0f172a", points: [{ x: 336, y: 176 }, { x: 784, y: 240 }] }
+                // D13 (144+96=240, 160+16=176) -> Resistor col (704, 240)
+                { id: `wire-${now + 4}`, color: "#ef4444", points: [{ x: 240, y: 176 }, { x: 704, y: 240 }] },
+                // GND (144+80=224, 160+16=176) -> LED Cathode col (784, 240)
+                { id: `wire-${now + 5}`, color: "#0f172a", points: [{ x: 224, y: 176 }, { x: 784, y: 240 }] }
             ]
         };
     }
     if (templateId === "pi") {
+        const picoBlink = `# Raspberry Pi Pico MicroPython Blink (GP25 + GP15)
+from machine import Pin
+import utime
+
+onboard_led = Pin(25, Pin.OUT)
+ext_led = Pin(15, Pin.OUT)
+print("Raspberry Pi Pico Ready!")
+
+while True:
+    onboard_led.toggle()
+    ext_led.toggle()
+    print("LED Toggled")
+    utime.sleep(0.5)
+`;
         return {
             components: [
-                { id: `pico-${now}`, type: "raspberry-pi-pico", name: "Raspberry Pi Pico", x: 160, y: 160 },
+                { id: `pico-${now}`, type: "raspberry-pi-pico", name: "Raspberry Pi Pico", x: 160, y: 160, flashedCode: picoBlink, codeDraft: picoBlink, isFlashed: true },
                 { id: `bb-${now + 1}`, type: "breadboard-half", name: "Breadboard (Half)", x: 480, y: 160 },
                 { id: `res-${now + 2}`, type: "resistor", name: "Resistor (220Ω)", resistance: 220, x: 672, y: 272 },
                 { id: `led-${now + 3}`, type: "led", name: "5mm LED (Green)", color: "#10b981", x: 736, y: 288 }
             ],
             wires: [
-                { id: `wire-${now + 4}`, color: "#10b981", points: [{ x: 304, y: 304 }, { x: 672, y: 240 }] },
-                { id: `wire-${now + 5}`, color: "#0f172a", points: [{ x: 304, y: 352 }, { x: 752, y: 240 }] }
+                // GP15 (160+16=176, 160+336=496) -> Resistor col (672, 240)
+                { id: `wire-${now + 4}`, color: "#10b981", points: [{ x: 176, y: 496 }, { x: 672, y: 240 }] },
+                // GND (160+16=176, 160+304=464) -> LED Cathode col (752, 240)
+                { id: `wire-${now + 5}`, color: "#0f172a", points: [{ x: 176, y: 464 }, { x: 752, y: 240 }] }
             ]
         };
     }

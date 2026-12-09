@@ -313,7 +313,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                     const pinVal = mcuStates?.[b.id]?.pins?.[pinNum];
                     const pinMode = mcuStates?.[b.id]?.modes?.[pinNum];
                     const isInput = pinMode === "INPUT" || pinMode === "INPUT_PULLUP";
-                    if (!isInput && pinVal === 1) {
+                    if (!isInput && pinVal > 0) {
                         pinId = `POWER_SOURCE_POS_esp_${b.id}_${pinNum}`;
                     } else if (!isInput && pinVal === 0) {
                         pinId = `POWER_SOURCE_GND_esp_${b.id}`;
@@ -884,7 +884,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         if (mcuStates?.[b.id]?.pins) {
             for (const pinNum in mcuStates[b.id].pins) {
                 const mode = mcuStates[b.id]?.modes?.[pinNum];
-                if (mode !== "INPUT" && mode !== "INPUT_PULLUP" && mcuStates[b.id].pins[pinNum] === 1 && String(pinNum) !== "2" && String(pinNum) !== "D2") {
+                if (mode !== "INPUT" && mode !== "INPUT_PULLUP" && mcuStates[b.id].pins[pinNum] > 0 && String(pinNum) !== "2" && String(pinNum) !== "D2") {
                     const pinPos = dsu.find(`POWER_SOURCE_POS_esp_${b.id}_${pinNum}`);
                     posNodes.push(pinPos);
                     powerSources.push({
@@ -2053,19 +2053,19 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                 y: Math.round(c.y + lx * sin + ly * cos)
             });
 
-            const pOut1 = getPt(68, 8);
-            const pOut2 = getPt(96, 8);
-            const pOut3 = getPt(68, 152);
-            const pOut4 = getPt(96, 152);
-            const p12v = getPt(8, 50);
-            const pGnd = getPt(8, 78);
-            const p5v = getPt(8, 106);
-            const pEna = getPt(14, 150);
-            const pIn1 = getPt(24, 150);
-            const pIn2 = getPt(34, 150);
-            const pIn3 = getPt(44, 150);
-            const pIn4 = getPt(54, 150);
-            const pEnb = getPt(64, 150);
+            const pOut1 = getPt(136, 10);
+            const pOut2 = getPt(166, 10);
+            const pOut3 = getPt(136, 160);
+            const pOut4 = getPt(166, 160);
+            const p12v = getPt(10, 50);
+            const pGnd = getPt(10, 82);
+            const p5v = getPt(10, 114);
+            const pEna = getPt(16, 158);
+            const pIn1 = getPt(30, 158);
+            const pIn2 = getPt(44, 158);
+            const pIn3 = getPt(58, 158);
+            const pIn4 = getPt(72, 158);
+            const pEnb = getPt(86, 158);
 
             const nodeOut1 = getElectricalNode(pOut1.x, pOut1.y);
             const nodeOut2 = getElectricalNode(pOut2.x, pOut2.y);
@@ -2094,35 +2094,14 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                 { pt: pIn2, node: nodeIn2 },
                 { pt: pIn3, node: nodeIn3 },
                 { pt: pIn4, node: nodeIn4 },
-                { pt: pEnb, node: nodeEnb },
-                // Aliases for alternate layouts
-                { pt: getPt(68, 0), node: nodeOut1 },
-                { pt: getPt(96, 0), node: nodeOut2 },
-                { pt: getPt(68, 160), node: nodeOut3 },
-                { pt: getPt(96, 160), node: nodeOut4 },
-                { pt: getPt(0, 50), node: node12v },
-                { pt: getPt(0, 78), node: nodeGnd },
-                { pt: getPt(0, 106), node: node5v },
-                { pt: getPt(0, 48), node: nodeOut1 },
-                { pt: getPt(0, 80), node: nodeOut2 },
-                { pt: getPt(160, 48), node: nodeOut3 },
-                { pt: getPt(160, 80), node: nodeOut4 },
-                { pt: getPt(20, 160), node: node12v },
-                { pt: getPt(44, 160), node: nodeGnd },
-                { pt: getPt(68, 160), node: node5v },
-                { pt: getPt(96, 160), node: nodeEna },
-                { pt: getPt(110, 160), node: nodeIn1 },
-                { pt: getPt(124, 160), node: nodeIn2 },
-                { pt: getPt(138, 160), node: nodeIn3 },
-                { pt: getPt(152, 160), node: nodeIn4 },
-                { pt: getPt(166, 160), node: nodeEnb }
+                { pt: pEnb, node: nodeEnb }
             ];
 
             wires.forEach(w => {
                 if (!w.points || w.points.length < 2) return;
                 [w.points[0], w.points[w.points.length - 1]].forEach(p => {
                     let best = null;
-                    let minD = 20;
+                    let minD = 12;
                     allTerminals.forEach(t => {
                         const d = Math.hypot(p.x - t.pt.x, p.y - t.pt.y);
                         if (d <= minD) {
@@ -2167,7 +2146,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             }
 
             const jumper5v = c.jumper5v !== false;
-            if (jumper5v && vMotor >= 6.5) {
+            if (jumper5v && vMotor >= 5.0) {
                 const src5vId = `l298n_${c.id}_reg5v`;
                 const existingIdx = powerSources.findIndex(ps => ps.id === src5vId);
                 const regPs = {
@@ -4450,10 +4429,9 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                 const cos = Math.cos(rotRad);
                 const sin = Math.sin(rotRad);
                 if (comp.type === "module-l298n") {
-                    conductingNodes.add(dsu.find(getElectricalNode(comp.x + 8 * cos - 78 * sin, comp.y + 8 * sin + 78 * cos)));
-                    conductingNodes.add(dsu.find(getElectricalNode(comp.x + 8 * cos - 50 * sin, comp.y + 8 * sin + 50 * cos)));
-                    conductingNodes.add(dsu.find(getElectricalNode(comp.x + 44 * cos - 160 * sin, comp.y + 44 * sin + 160 * cos)));
-                    conductingNodes.add(dsu.find(getElectricalNode(comp.x + 20 * cos - 160 * sin, comp.y + 20 * sin + 160 * cos)));
+                    conductingNodes.add(dsu.find(getElectricalNode(comp.x + 10 * cos - 82 * sin, comp.y + 10 * sin + 82 * cos)));
+                    conductingNodes.add(dsu.find(getElectricalNode(comp.x + 10 * cos - 50 * sin, comp.y + 10 * sin + 50 * cos)));
+                    conductingNodes.add(dsu.find(getElectricalNode(comp.x + 10 * cos - 114 * sin, comp.y + 10 * sin + 114 * cos)));
                     return;
                 }
                 if (comp.type === "shield-l293d") {
@@ -4669,21 +4647,16 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                 const cos = Math.cos(rotRad);
                 const sin = Math.sin(rotRad);
                 if (comp.type === "module-l298n") {
-                    gndPoints.push({ x: Math.round(comp.x + 8 * cos - 78 * sin), y: Math.round(comp.y + 8 * sin + 78 * cos) });
-                    gndPoints.push({ x: Math.round(comp.x + 44 * cos - 160 * sin), y: Math.round(comp.y + 44 * sin + 160 * cos) });
+                    gndPoints.push({ x: Math.round(comp.x + 10 * cos - 82 * sin), y: Math.round(comp.y + 10 * sin + 82 * cos) });
                     if (state.directionA === "fwd") {
-                        posPoints.push({ x: Math.round(comp.x + 68 * cos - 8 * sin), y: Math.round(comp.y + 68 * sin + 8 * cos) });
-                        posPoints.push({ x: Math.round(comp.x + 0 * cos - 48 * sin), y: Math.round(comp.y + 0 * sin + 48 * cos) });
+                        posPoints.push({ x: Math.round(comp.x + 136 * cos - 10 * sin), y: Math.round(comp.y + 136 * sin + 10 * cos) });
                     } else if (state.directionA === "rev") {
-                        posPoints.push({ x: Math.round(comp.x + 96 * cos - 8 * sin), y: Math.round(comp.y + 96 * sin + 8 * cos) });
-                        posPoints.push({ x: Math.round(comp.x + 0 * cos - 80 * sin), y: Math.round(comp.y + 0 * sin + 80 * cos) });
+                        posPoints.push({ x: Math.round(comp.x + 166 * cos - 10 * sin), y: Math.round(comp.y + 166 * sin + 10 * cos) });
                     }
                     if (state.directionB === "fwd") {
-                        posPoints.push({ x: Math.round(comp.x + 68 * cos - 152 * sin), y: Math.round(comp.y + 68 * sin + 152 * cos) });
-                        posPoints.push({ x: Math.round(comp.x + 160 * cos - 48 * sin), y: Math.round(comp.y + 160 * sin + 48 * cos) });
+                        posPoints.push({ x: Math.round(comp.x + 136 * cos - 160 * sin), y: Math.round(comp.y + 136 * sin + 160 * cos) });
                     } else if (state.directionB === "rev") {
-                        posPoints.push({ x: Math.round(comp.x + 96 * cos - 152 * sin), y: Math.round(comp.y + 96 * sin + 152 * cos) });
-                        posPoints.push({ x: Math.round(comp.x + 160 * cos - 80 * sin), y: Math.round(comp.y + 160 * sin + 80 * cos) });
+                        posPoints.push({ x: Math.round(comp.x + 166 * cos - 160 * sin), y: Math.round(comp.y + 166 * sin + 160 * cos) });
                     }
                     return;
                 }

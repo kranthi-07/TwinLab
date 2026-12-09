@@ -254,6 +254,38 @@
     margin-top: 4px;
 }
 
+[data-theme="light"] .canvas-simple-quote:hover,
+[data-theme="paper"] .canvas-simple-quote:hover,
+[data-theme="solar-light"] .canvas-simple-quote:hover,
+[data-theme="cyber-light"] .canvas-simple-quote:hover,
+[data-theme-category="light"] .canvas-simple-quote:hover {
+    background: rgba(15, 23, 42, 0.03);
+}
+
+[data-theme="light"] .simple-quote-text,
+[data-theme="paper"] .simple-quote-text,
+[data-theme="solar-light"] .simple-quote-text,
+[data-theme="cyber-light"] .simple-quote-text,
+[data-theme-category="light"] .simple-quote-text {
+    color: rgba(15, 23, 42, 0.78);
+}
+
+[data-theme="light"] .canvas-simple-quote:hover .simple-quote-text,
+[data-theme="paper"] .canvas-simple-quote:hover .simple-quote-text,
+[data-theme="solar-light"] .canvas-simple-quote:hover .simple-quote-text,
+[data-theme="cyber-light"] .canvas-simple-quote:hover .simple-quote-text,
+[data-theme-category="light"] .canvas-simple-quote:hover .simple-quote-text {
+    color: rgba(15, 23, 42, 0.96);
+}
+
+[data-theme="light"] .simple-quote-hint,
+[data-theme="paper"] .simple-quote-hint,
+[data-theme="solar-light"] .simple-quote-hint,
+[data-theme="cyber-light"] .simple-quote-hint,
+[data-theme-category="light"] .simple-quote-hint {
+    color: rgba(51, 65, 85, 0.8);
+}
+
 /* Generic Fallback Component Card */
 .canvas-generic-comp {
     position: absolute;

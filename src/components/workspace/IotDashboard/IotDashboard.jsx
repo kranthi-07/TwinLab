@@ -4,6 +4,7 @@ import "./IotDashboard.css";
 import virtualIotEngine from "../../../simulation/virtualIotEngine";
 import { copyTextToClipboard } from "../../../utils/clipboard";
 import WifiRemoteModal from "../WifiRemote/WifiRemoteModal";
+import VirtualHtmlViewport from "../../common/VirtualHtmlViewport";
 
 const MQTT_STARTER_SNIPPET = `#include <WiFi.h>
 #include <PubSubClient.h>
@@ -468,17 +469,11 @@ export default function IotDashboard({ isOpen, onClose }) {
                                         <span>Connecting to ESP32 WebServer...</span>
                                     </div>
                                 ) : webClientResponse?.body ? (
-                                    <div 
+                                    <VirtualHtmlViewport
                                         className="browser-html-content"
-                                        dangerouslySetInnerHTML={{ __html: typeof webClientResponse.body === "string" ? webClientResponse.body : "" }}
-                                        onClick={(e) => {
-                                            const anchor = e.target.closest("a");
-                                            if (anchor) {
-                                                e.preventDefault();
-                                                const href = anchor.getAttribute("href") || "/";
-                                                handleVisitVirtualWeb(href);
-                                            }
-                                        }}
+                                        html={typeof webClientResponse.body === "string" ? webClientResponse.body : ""}
+                                        onNavigate={(href) => handleVisitVirtualWeb(href)}
+                                        onFetch={(url, method) => virtualIotEngine.handleWebRequest(url, method)}
                                     />
                                 ) : (
                                     <div className="browser-empty font-mono">

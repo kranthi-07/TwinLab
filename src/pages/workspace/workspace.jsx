@@ -293,16 +293,6 @@ function Workspace({ onBackToHome }) {
     const [selectedId, setSelectedId] = useState(null);
     const [selectedWireId, setSelectedWireId] = useState(null);
 
-    // Auto-migrate legacy wire connections (e.g. L298N terminals updated to real screw contacts)
-    useEffect(() => {
-        if (components.length > 0 && wires.length > 0) {
-            const migrated = migrateLegacyComponentWires(wires, components);
-            if (migrated !== wires) {
-                setWires(migrated);
-            }
-        }
-    }, [components]);
-
     // Auto-close component bar when left sidebar, components catalog or search opens
     useEffect(() => {
         const handleCloseInspector = () => {
@@ -807,7 +797,34 @@ function Workspace({ onBackToHome }) {
         }
     }, [activeTargetBoard?.id]);
 
+    const stopDroneAndActuators = useCallback(() => {
+        const curComps = componentsRef.current || [];
+        curComps.forEach((c) => {
+            if (c.type === "motor-bldc" && (c.rpm || 0) !== 0) {
+                updateComponentDirect(c.id, { rpm: 0 });
+            } else if (c.type === "esc-30a" && (c.throttleUs || 1000) !== 1000) {
+                updateComponentDirect(c.id, { throttleUs: 1000 });
+            } else if (c.type === "buzzer" && c.isBeeping) {
+                updateComponentDirect(c.id, { isBeeping: false });
+            }
+        });
+    }, [updateComponentDirect]);
+
+    const pushWorkspaceSerialError = useCallback((msg) => {
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
+        setSerialLogs(prev => [...prev.slice(-150), {
+            id: `fw-err-${Date.now()}`,
+            time: timeStr,
+            timestamp: timeStr,
+            type: "error",
+            source: "serial",
+            text: msg
+        }]);
+    }, []);
+
     const collabCodeSyncTimerRef = useRef(null);
+    const liveCodeRecompileTimerRef = useRef(null);
     const handleCodeChange = useCallback((newCode) => {
         setUserCode(newCode);
         setIsUnsaved(true);
@@ -833,7 +850,30 @@ function Workspace({ onBackToHome }) {
             localStorage.setItem("twinlab_user_code", newCode);
             localStorage.setItem("twinlab_code_is_custom", "true");
         } catch (_) {}
-    }, [activeTargetBoard?.id, updateComponentDirect]);
+
+        // If simulation is running, live-update or halt with Serial error if code is removed/invalid
+        if (isSimulatingRef.current && activeTargetBoard?.id) {
+            if (liveCodeRecompileTimerRef.current) clearTimeout(liveCodeRecompileTimerRef.current);
+            liveCodeRecompileTimerRef.current = setTimeout(() => {
+                const session = mcuSessionsRef.current[activeTargetBoard.id];
+                const trimmed = (newCode || "").trim();
+                if (!trimmed || isPureBlankTemplate(newCode)) {
+                    if (session) session.stop();
+                    stopDroneAndActuators();
+                    setIsFirmwareExecuting(false);
+                    pushWorkspaceSerialError("⚠️ [FIRMWARE ERROR] Code removed or empty! Add valid firmware to run the controller.");
+                    return;
+                }
+                if (session) {
+                    const res = session.compileAndRun(newCode);
+                    if (!res?.success) {
+                        stopDroneAndActuators();
+                        pushWorkspaceSerialError(`❌ [COMPILE ERROR] ${res?.error || "Syntax error in firmware"}`);
+                    }
+                }
+            }, 450);
+        }
+    }, [activeTargetBoard?.id, updateComponentDirect, stopDroneAndActuators, pushWorkspaceSerialError]);
 
     // Listen to global toggle code editor event (Ctrl+D from anywhere)
     useEffect(() => {
@@ -969,6 +1009,7 @@ function Workspace({ onBackToHome }) {
             Object.values(mcuSessionsRef.current).forEach(session => session.stop && session.stop());
             mcuSessionsRef.current = {};
             setMcuRuntimeStates({});
+            stopDroneAndActuators();
             setIsFirmwareExecuting(false);
             return;
         }
@@ -1081,10 +1122,16 @@ function Workspace({ onBackToHome }) {
                 const hasExecutableCode = flashed && !isPureBlankTemplate(flashed);
 
                 if (hasExecutableCode) {
-                    session.compileAndRun(flashed);
-                    setIsFirmwareExecuting(true);
+                    const res = session.compileAndRun(flashed);
+                    if (!res?.success) {
+                        stopDroneAndActuators();
+                        pushWorkspaceSerialError(`❌ [COMPILE ERROR] ${res?.error || "Firmware failed to compile"}`);
+                    }
+                    setIsFirmwareExecuting(Boolean(res?.success));
                 } else {
                     session.stop();
+                    stopDroneAndActuators();
+                    pushWorkspaceSerialError("⚠️ [FIRMWARE ERROR] No executable code found on MCU! Add firmware in Code Studio.");
                 }
             }
         });
@@ -1174,8 +1221,21 @@ function Workspace({ onBackToHome }) {
         });
 
         mcuSessionsRef.current[boardId] = session;
+        const trimmedSketch = (sketchCode || "").trim();
+        if (!trimmedSketch || isPureBlankTemplate(sketchCode)) {
+            session.stop();
+            stopDroneAndActuators();
+            setIsFirmwareExecuting(false);
+            pushWorkspaceSerialError("⚠️ [FIRMWARE ERROR] Code is empty! Write or load firmware before uploading.");
+            cb && cb("Code is empty");
+            return;
+        }
         const result = session.compileAndRun(sketchCode);
-        setIsFirmwareExecuting(true);
+        setIsFirmwareExecuting(Boolean(result.success));
+        if (!result.success) {
+            stopDroneAndActuators();
+            pushWorkspaceSerialError(`❌ [COMPILE ERROR] ${result.error || "Syntax error in firmware"}`);
+        }
         cb && cb(result.success ? null : result.error);
 
         const targetBoardObj = components.find(c => c.id === boardId) || activeTargetBoard;
@@ -1631,8 +1691,13 @@ function Workspace({ onBackToHome }) {
     // Global Keybindings: Undo, Redo, Save, Copy, Cut, Paste, Duplicate, Delete, Rotate
     useEffect(() => {
         const handleKeyDown = (e) => {
-            // Ignore if active element is an input, textarea or contentEditable
-            const isInput = e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.isContentEditable;
+            // Ignore if active element is an input, textarea, select, code editor or contentEditable
+            const isInput =
+                e.target.tagName === "INPUT" ||
+                e.target.tagName === "TEXTAREA" ||
+                e.target.tagName === "SELECT" ||
+                e.target.isContentEditable ||
+                Boolean(e.target.closest?.("[contenteditable='true'], .monaco-editor, .cm-editor"));
             if (isInput) return;
 
             const isCtrl = e.ctrlKey || e.metaKey;
@@ -1863,6 +1928,34 @@ function Workspace({ onBackToHome }) {
                 }
                 setTimeout(() => setToastMessage(""), 1400);
             }
+            // 12. CANVAS ZOOM SHORTCUTS: '+', '=', '-', '0' (when no input field is focused)
+            if (!isCtrl && !e.altKey && (e.key === "+" || e.key === "=")) {
+                e.preventDefault();
+                if (!isZoomLocked) {
+                    setViewport(prev => ({
+                        ...prev,
+                        zoom: Math.min(3, +(prev.zoom + 0.15).toFixed(2))
+                    }));
+                }
+                return;
+            }
+            if (!isCtrl && !e.altKey && (e.key === "-" || e.key === "_")) {
+                e.preventDefault();
+                if (!isZoomLocked) {
+                    setViewport(prev => ({
+                        ...prev,
+                        zoom: Math.max(0.25, +(prev.zoom - 0.15).toFixed(2))
+                    }));
+                }
+                return;
+            }
+            if (!isCtrl && !e.altKey && e.key === "0") {
+                e.preventDefault();
+                if (!isZoomLocked) {
+                    setViewport(prev => ({ ...prev, zoom: 1 }));
+                }
+                return;
+            }
         };
 
         window.addEventListener("keydown", handleKeyDown);
@@ -1879,6 +1972,7 @@ function Workspace({ onBackToHome }) {
         selectedWireId, 
         selectedComponent, 
         isFocusMode,
+        isZoomLocked,
         recordSnapshot
     ]);
 
@@ -3049,9 +3143,140 @@ function Workspace({ onBackToHome }) {
                 onSpawnDroneBench={() => {
                     const base = Date.now();
                     const fcX = 416, fcY = 192;
+                    const fcId = `fc_${base}`;
+                    const droneCode = `// ============================================================
+// TwinLab ESP32 X-Quadcopter Flight Controller Firmware
+// ============================================================
+// HOW THIS DRONE WORKS:
+// 1. 4 Brushless Motors (BLDC) are driven by 30A ESCs using
+//    1000us (STOP) to 2000us (FULL THROTTLE) PWM signals.
+// 2. X-Quad Motor Layout & Spin Directions:
+//      M1 (Front-Left,  Pin 13, CW)  |  M2 (Front-Right, Pin 12, CCW)
+//      M3 (Rear-Left,   Pin 14, CCW) |  M4 (Rear-Right,  Pin 27, CW)
+// 3. I2C Bus (SDA=21, SCL=22) connects MPU-6050 IMU & OLED Display.
+// 4. Serial Commands (open Serial Monitor & type):
+//      ARM       -> Arms ESCs & plays buzzer beep
+//      DISARM    -> Stops all 4 motors immediately (1000us)
+//      THR 1500  -> Sets base throttle (1000 - 2000 us)
+//      PITCH 10  -> Tilts forward/back (-20 to +20)
+//      ROLL 10   -> Tilts left/right (-20 to +20)
+// ============================================================
+#include <Wire.h>
+#include <Servo.h>
+#include <Adafruit_SSD1306.h>
+
+Servo esc1, esc2, esc3, esc4;
+Adafruit_SSD1306 display(128, 64);
+
+const int PIN_ESC1 = 13; // Front-Left  (CW)
+const int PIN_ESC2 = 12; // Front-Right (CCW)
+const int PIN_ESC3 = 14; // Rear-Left   (CCW)
+const int PIN_ESC4 = 27; // Rear-Right  (CW)
+const int PIN_BUZZER = 26;
+
+bool isArmed = true;
+int baseThrottle = 1200; // 1000 = 0%, 1500 = 50%, 2000 = 100%
+int pitchCmd = 0;        // + leans forward (boosts rear M3/M4)
+int rollCmd = 0;         // + rolls right (boosts left M1/M3)
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin(21, 22);
+  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+
+  // Attach PWM signal pins to the 4 Electronic Speed Controllers
+  esc1.attach(PIN_ESC1);
+  esc2.attach(PIN_ESC2);
+  esc3.attach(PIN_ESC3);
+  esc4.attach(PIN_ESC4);
+
+  // Play LiPo arming confirmation chirp on Buzzer (Pin 26)
+  pinMode(PIN_BUZZER, OUTPUT);
+  tone(PIN_BUZZER, 1200, 120);
+  delay(160);
+  tone(PIN_BUZZER, 1800, 150);
+
+  Serial.println("ESP32 X-Quad Flight Controller Armed!");
+  Serial.println("Commands: ARM | DISARM | THR <1000-2000> | PITCH <-20..20> | ROLL <-20..20>");
+}
+
+void loop() {
+  // 1. Read optional commands from Serial Monitor
+  if (Serial.available() > 0) {
+    String cmd = Serial.readString();
+    cmd.trim();
+    cmd.toUpperCase();
+    if (cmd == "DISARM") {
+      isArmed = false;
+      Serial.println("FC DISARMED -> Motors Stopped (1000us)");
+    } else if (cmd == "ARM") {
+      isArmed = true;
+      tone(PIN_BUZZER, 1800, 120);
+      Serial.println("FC ARMED!");
+    } else if (cmd.startsWith("THR ")) {
+      baseThrottle = constrain(cmd.substring(4).toInt(), 1000, 2000);
+      Serial.print("Throttle set to ");
+      Serial.print(baseThrottle);
+      Serial.println(" us");
+    } else if (cmd.startsWith("PITCH ")) {
+      pitchCmd = constrain(cmd.substring(6).toInt(), -20, 20);
+    } else if (cmd.startsWith("ROLL ")) {
+      rollCmd = constrain(cmd.substring(5).toInt(), -20, 20);
+    }
+  }
+
+  // 2. X-Quadcopter Flight Mixer (converts throttle + pitch/roll into 4 ESC PWMs)
+  int m1 = 1000, m2 = 1000, m3 = 1000, m4 = 1000;
+  if (isArmed) {
+    int pMix = pitchCmd * 8;
+    int rMix = rollCmd * 8;
+    m1 = constrain(baseThrottle - pMix + rMix, 1000, 2000); // Front-Left
+    m2 = constrain(baseThrottle - pMix - rMix, 1000, 2000); // Front-Right
+    m3 = constrain(baseThrottle + pMix + rMix, 1000, 2000); // Rear-Left
+    m4 = constrain(baseThrottle + pMix - rMix, 1000, 2000); // Rear-Right
+  }
+
+  // 3. Output PWM signals to all 4 ESCs -> spins BLDC motors
+  esc1.writeMicroseconds(m1);
+  esc2.writeMicroseconds(m2);
+  esc3.writeMicroseconds(m3);
+  esc4.writeMicroseconds(m4);
+
+  // 4. Update OLED Telemetry Display (I2C 0x3C)
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(WHITE);
+  display.setCursor(4, 4);
+  display.println(isArmed ? "X-QUAD: ARMED" : "X-QUAD: DISARMED");
+  display.setCursor(4, 22);
+  display.print("THR: ");
+  display.print(baseThrottle);
+  display.println(" us");
+  display.setCursor(4, 38);
+  display.print("M1:");
+  display.print(m1);
+  display.print(" M2:");
+  display.println(m2);
+  display.setCursor(4, 52);
+  display.print("M3:");
+  display.print(m3);
+  display.print(" M4:");
+  display.println(m4);
+  display.display();
+
+  // 5. Stream live motor telemetry to Serial Monitor
+  Serial.print("FC | ");
+  Serial.print(isArmed ? "ARMED" : "DISARMED");
+  Serial.print(" | M1:"); Serial.print(m1);
+  Serial.print(" M2:"); Serial.print(m2);
+  Serial.print(" M3:"); Serial.print(m3);
+  Serial.print(" M4:"); Serial.println(m4);
+
+  delay(350);
+}`;
                     const benchComps = [
                         // Flight Controller (ESP32)
-                        { id: `fc_${base}`, type: "esp32-devkit", name: "ESP32 Flight Controller", x: fcX, y: fcY, rotation: 0 },
+                        { id: fcId, type: "esp32-devkit", name: "ESP32 Flight Controller", x: fcX, y: fcY, rotation: 0, flashedCode: droneCode, codeDraft: droneCode, firmwareCode: droneCode, isFlashed: true },
                         // 4x Brushless Drone Motors (X-Quad Corners)
                         { id: `bldc1_${base}`, type: "motor-bldc", name: "M1 FL (2300KV CW)", x: 64, y: 64, rotation: 0, rpm: 0 },
                         { id: `bldc2_${base}`, type: "motor-bldc", name: "M2 FR (2300KV CCW)", x: 832, y: 64, rotation: 0, rpm: 0 },
@@ -3115,8 +3340,19 @@ function Workspace({ onBackToHome }) {
 
                     setComponents(prev => [...prev, ...benchComps]);
                     setWires(prev => [...prev, ...benchWires]);
-                    setToastMessage("Added Complete Quadcopter (ESP32 + 4× BLDC + 4× ESC + LiPo + IMU + OLED + Buzzer)!");
-                    setTimeout(() => setToastMessage(""), 3000);
+                    setTargetMcuId(fcId);
+                    boardFlashedCodesRef.current[fcId] = droneCode;
+                    setUserCode(droneCode);
+                    setIsUnsaved(true);
+                    try {
+                        localStorage.setItem(`twinlab_mcu_code_${fcId}`, droneCode);
+                        localStorage.setItem("twinlab_user_code", droneCode);
+                        localStorage.setItem("twinlab_active_code", droneCode);
+                        localStorage.setItem("twinlab_active_language", "cpp");
+                        localStorage.setItem("twinlab_active_filename", "sketch.ino");
+                    } catch {}
+                    setToastMessage("Added Complete Quadcopter + Flight Controller Code loaded in Code Studio!");
+                    setTimeout(() => setToastMessage(""), 3200);
                 }}
             />
 

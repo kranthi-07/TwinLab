@@ -3,7 +3,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import Breadboard from "../components/Breadboard";
 import SmallComponent from "../components/SmallComponent";
 import Multimeter from "../components/Multimeter";
-import McuBoard, { ARDUINO_PINS, ARDUINO_MEGA_PINS, ARDUINO_NANO_PINS, ESP32_PINS, RPI_PICO_PINS } from "../components/McuBoard";
+import McuBoard from "../components/McuBoard";
 import WireLayer from "../components/WireLayer";
 import { ComponentArt } from "../../common/ComponentArt";
 import { ECE_MOTIVATIONAL_QUOTES } from "../../../data/motivationalQuotes";
@@ -688,7 +688,7 @@ function Canvas({
             onSelectComponent && onSelectComponent(null);
             onSelectWire && onSelectWire(null);
         }
-    }, [wireColor, onToggleWireMode, onAddWire, onNotifyChange, onDeactivateWireMode, onSelectComponent, onSelectWire]);
+    }, [wireColor, placingRotation, onCommitPlacingComponent, onToggleWireMode, onAddWire, onNotifyChange, onDeactivateWireMode, onSelectComponent, onSelectWire]);
 
     // HARDWARE-ACCELERATED ULTRA-SMOOTH INFINITE WORKSPACE (60-120fps)
     const viewportRef = useRef(viewport);
@@ -801,7 +801,6 @@ function Canvas({
     useEffect(() => {
         let animFrameId = null;
         let latestMoveEvt = null;
-        const lastPlacingPos = { x: null, y: null };
 
         const processMouseMove = () => {
             const e = latestMoveEvt;
@@ -989,6 +988,9 @@ function Canvas({
             if (animFrameId) {
                 cancelAnimationFrame(animFrameId);
                 animFrameId = null;
+                if (latestMoveEvt) {
+                    processMouseMove();
+                }
             }
             if (isCanvasPanningRef.current) {
                 if (isCanvasPanningRef.current.hasMoved && pendingViewportRef.current) {
@@ -1027,7 +1029,7 @@ function Canvas({
             window.removeEventListener("mousemove", handleMouseMove);
             window.removeEventListener("mouseup", handleMouseUp);
         };
-    }, [zoom, screenToWorld, onUpdateComponent, onBatchUpdateWires, onUpdateAllComponentsAndWires, onNotifyChange]);
+    }, [zoom, screenToWorld, scheduleViewportCommit, findNearestConnectionTarget, onUpdateComponent, onUpdateWire, onBatchUpdateWires, onUpdateAllComponentsAndWires, onDeactivateWireMode, onNotifyChange]);
 
     // Keyboard shortcuts: Delete/Backspace, R to rotate, Esc to cancel wire or placing component
     useEffect(() => {
@@ -1082,7 +1084,7 @@ function Canvas({
 
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [selectedId, selectedWireId, components, activeWire, onDeleteComponent, onDeleteWire, onUpdateComponent, onAddWire, onNotifyChange, onDeactivateWireMode, onSelectComponent, onSelectWire, onCancelPlacingComponent]);
+    }, [selectedId, selectedWireId, components, activeWire, isFocusMode, onToggleFocusMode, onDeleteComponent, onDeleteWire, onUpdateComponent, onAddWire, onNotifyChange, onDeactivateWireMode, onSelectComponent, onSelectWire, onCancelPlacingComponent]);
 
     // Live Wire Cursor Following Points
     const handleCanvasMouseMove = (e) => {
@@ -1332,6 +1334,62 @@ function Canvas({
         const comp = currentComps.find(c => c.id === id);
         if (!comp) return;
 
+        const collectAttachedWirePoints = (targetCompIds, allComps, allWires) => {
+            const targetSet = new Set(targetCompIds);
+            const attached = [];
+            // Precompute terminal points for all non-breadboard components
+            const compTerminals = allComps
+                .filter(c => !c.type?.startsWith("breadboard"))
+                .map(c => ({ id: c.id, pts: getComponentTerminalPoints(c) }));
+            const breadboards = allComps.filter(c => c.type?.startsWith("breadboard"));
+
+            allWires.forEach(w => {
+                if (!w.points || w.points.length === 0) return;
+                const endpointIndices = w.points.length === 1 ? [0] : [0, w.points.length - 1];
+                endpointIndices.forEach(ptIdx => {
+                    const pt = w.points[ptIdx];
+                    let bestCompId = null;
+                    let bestDist = 14; // Tight 14px match so adjacent pins (14-16px) never hijack each other
+
+                    for (const entry of compTerminals) {
+                        for (const tp of entry.pts) {
+                            const d = Math.hypot(pt.x - tp.x, pt.y - tp.y);
+                            if (d < bestDist) {
+                                bestDist = d;
+                                bestCompId = entry.id;
+                            }
+                        }
+                    }
+
+                    // If not snapped to a discrete component terminal, check breadboard bounds
+                    if (!bestCompId) {
+                        let bestBbDist = Infinity;
+                        for (const bb of breadboards) {
+                            const wBb = bb.width || (bb.type === "breadboard-full" ? 960 : bb.type === "breadboard-mini" ? 272 : 560);
+                            const hBb = bb.height || (bb.type === "breadboard-mini" ? 192 : 288);
+                            if (pt.x >= bb.x - 8 && pt.x <= bb.x + wBb + 8 && pt.y >= bb.y - 8 && pt.y <= bb.y + hBb + 8) {
+                                const dCenter = Math.hypot(pt.x - (bb.x + wBb / 2), pt.y - (bb.y + hBb / 2));
+                                if (dCenter < bestBbDist) {
+                                    bestBbDist = dCenter;
+                                    bestCompId = bb.id;
+                                }
+                            }
+                        }
+                    }
+
+                    if (bestCompId && targetSet.has(bestCompId)) {
+                        attached.push({
+                            wireId: w.id,
+                            ptIndex: ptIdx,
+                            initialX: pt.x,
+                            initialY: pt.y
+                        });
+                    }
+                });
+            });
+            return attached;
+        };
+
         // If multiple components are selected and user drags one of them, move all selected together
         if (Array.isArray(selectedId) && selectedId.includes(id) && selectedId.length > 1) {
             const otherSelected = currentComps.filter(c => selectedId.includes(c.id) && c.id !== id).map(c => ({
@@ -1339,6 +1397,7 @@ function Canvas({
                 initialX: c.x,
                 initialY: c.y
             }));
+            const attachedWirePoints = collectAttachedWirePoints(selectedId, currentComps, currentWires);
             draggingRef.current = {
                 mode: "multiple",
                 id,
@@ -1347,7 +1406,7 @@ function Canvas({
                 initialCompX: comp.x,
                 initialCompY: comp.y,
                 mountedComponents: otherSelected,
-                attachedWirePoints: []
+                attachedWirePoints
             };
             return;
         }
@@ -1441,23 +1500,8 @@ function Canvas({
                 attachedWirePoints
             };
         } else {
-            // Standard single component drag with dynamic wire stretching for ALL components!
-            const termPts = getComponentTerminalPoints(comp);
-            const attachedWirePoints = [];
-            currentWires.forEach(w => {
-                if (!w.points || w.points.length === 0) return;
-                w.points.forEach((pt, ptIdx) => {
-                    const isNear = termPts.some(tp => Math.hypot(pt.x - tp.x, pt.y - tp.y) <= 30);
-                    if (isNear) {
-                        attachedWirePoints.push({
-                            wireId: w.id,
-                            ptIndex: ptIdx,
-                            initialX: pt.x,
-                            initialY: pt.y
-                        });
-                    }
-                });
-            });
+            // Standard single component drag with exact endpoint wire stretching
+            const attachedWirePoints = collectAttachedWirePoints([id], currentComps, currentWires);
 
             draggingRef.current = {
                 mode: "single",

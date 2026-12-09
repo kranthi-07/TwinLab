@@ -3,9 +3,6 @@ import collaborationService from "../../../services/collaborationService.js";
 import "./CollaborationOverlay.css";
 
 export default function CollaborationOverlay({
-    components = [],
-    scale = 1,
-    pan = { x: 0, y: 0 },
     onOpenCollabModal
 }) {
     const [peers, setPeers] = useState([]);

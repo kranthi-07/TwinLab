@@ -56,8 +56,7 @@ class VirtualBluetoothEngine {
         });
 
         const server = await device.gatt.connect();
-        let writeChar = null;
-        let notifyChar = null;
+        let writeChar, notifyChar;
 
         try {
             const nus = await server.getPrimaryService(NUS_SERVICE_UUID);

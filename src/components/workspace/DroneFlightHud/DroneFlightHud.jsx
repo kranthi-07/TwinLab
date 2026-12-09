@@ -36,6 +36,17 @@ export default function DroneFlightHud({
     const rightPadRef = useRef(null);
     const [draggingPad, setDraggingPad] = useState(null); // "left" | "right" | null
 
+    // Automatically disarm and zero throttle/attitude if simulation is stopped without disarming
+    useEffect(() => {
+        if (!isSimulating) {
+            setArmed(false);
+            setThrottlePct(0);
+            setPitch(0);
+            setRoll(0);
+            setYaw(0);
+        }
+    }, [isSimulating]);
+
     const bldcMotors = useMemo(() => components.filter(c => c.type === "motor-bldc"), [components]);
     const escs = useMemo(() => components.filter(c => c.type === "esc-30a"), [components]);
     const imus = useMemo(() => components.filter(c => c.type === "sensor-mpu6050"), [components]);

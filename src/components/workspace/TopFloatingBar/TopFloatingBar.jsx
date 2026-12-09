@@ -1594,7 +1594,7 @@ function TopFloatingBar({
                             <div className="project-name-display-row">
                                 <span 
                                     className="project-name-text"
-                                    title="Click to rename project"
+                                    title={`${projectName || "Project - 1"} (Click to rename)`}
                                 >
                                     {projectName || "Project - 1"}
                                 </span>

@@ -106,8 +106,16 @@ function verifyI2cBus(boardId, boardType, targetComp, components, wires, customW
 
     const { nodes, find } = buildWireUnionFind(wires, components);
     const findPtNet = (pt) => {
-        const idx = nodes.findIndex((n) => Math.hypot(n.x - pt.x, n.y - pt.y) <= 10);
-        return idx >= 0 ? find(idx) : -1;
+        let bestIdx = -1;
+        let bestDist = 14;
+        for (let i = 0; i < nodes.length; i++) {
+            const d = Math.hypot(nodes[i].x - pt.x, nodes[i].y - pt.y);
+            if (d <= bestDist) {
+                bestDist = d;
+                bestIdx = i;
+            }
+        }
+        return bestIdx >= 0 ? find(bestIdx) : -1;
     };
 
     const targetSdaNet = findPtNet(sdaPt);
@@ -136,6 +144,47 @@ function verifyI2cBus(boardId, boardType, targetComp, components, wires, customW
     return { ok: true };
 }
 
+function isServoWiredToPin(boardId, servoComp, pin, components, wires) {
+    if (!pin || !servoComp || !wires || wires.length === 0) return false;
+    const boardComp = (components || []).find((c) => c.id === boardId);
+    if (!boardComp) return false;
+
+    const srvPts = getComponentTerminalPoints(servoComp);
+    const sigPt = srvPts.find((p) => (p.term || p.pin) === "srvSig");
+    const v5Pt = srvPts.find((p) => (p.term || p.pin) === "srv5V");
+    const gndPt = srvPts.find((p) => (p.term || p.pin) === "srvGnd");
+    if (!sigPt || !v5Pt || !gndPt) return false;
+
+    const { nodes, find } = buildWireUnionFind(wires, components);
+    const findPtNet = (pt) => {
+        let bestIdx = -1;
+        let bestDist = 14;
+        for (let i = 0; i < nodes.length; i++) {
+            const d = Math.hypot(nodes[i].x - pt.x, nodes[i].y - pt.y);
+            if (d <= bestDist) {
+                bestDist = d;
+                bestIdx = i;
+            }
+        }
+        return bestIdx >= 0 ? find(bestIdx) : -1;
+    };
+
+    const sigNet = findPtNet(sigPt);
+    const v5Net = findPtNet(v5Pt);
+    const gndNet = findPtNet(gndPt);
+    if (sigNet < 0 || v5Net < 0 || gndNet < 0 || v5Net === gndNet) return false;
+
+    const rawPin = String(pin).trim().toUpperCase();
+    const cleanPin = rawPin.replace(/^(D|GP|GPIO)/, "");
+    const boardPts = getComponentTerminalPoints(boardComp);
+    return boardPts.some((p) => {
+        const name = (p.term || p.pin || "").replace(/^[a-z0-9]+_/i, "").toUpperCase();
+        const stripped = name.replace(/^(D|GP|GPIO)/, "");
+        if (name !== rawPin && stripped !== cleanPin) return false;
+        return findPtNet(p) === sigNet;
+    });
+}
+
 function verifyBluetoothUartWiring(boardId, btComp, rxPin, txPin, components, wires) {
     const boardComp = (components || []).find((c) => c.id === boardId);
     if (!boardComp || !btComp) return { ok: true };
@@ -146,8 +195,16 @@ function verifyBluetoothUartWiring(boardId, btComp, rxPin, txPin, components, wi
 
     const { nodes, find } = buildWireUnionFind(wires, components);
     const findPtNet = (pt) => {
-        const idx = nodes.findIndex((n) => Math.hypot(n.x - pt.x, n.y - pt.y) <= 10);
-        return idx >= 0 ? find(idx) : -1;
+        let bestIdx = -1;
+        let bestDist = 14;
+        for (let i = 0; i < nodes.length; i++) {
+            const d = Math.hypot(nodes[i].x - pt.x, nodes[i].y - pt.y);
+            if (d <= bestDist) {
+                bestDist = d;
+                bestIdx = i;
+            }
+        }
+        return bestIdx >= 0 ? find(bestIdx) : -1;
     };
 
     const btRxdNet = findPtNet(rxdPt);
@@ -1696,7 +1753,8 @@ export class McuExecutionSession {
                 const duty = Math.max(0, Math.min(255, Number(val) || 0));
                 this.pinStates[p] = duty;
                 const comps = this.callbacks.getComponents ? this.callbacks.getComponents() : [];
-                const servos = comps.filter(c => c.type === "servo-sg90");
+                const wires = this.callbacks.getWires ? this.callbacks.getWires() : [];
+                const servos = comps.filter(c => c.type === "servo-sg90" && isServoWiredToPin(this.boardId, c, p, comps, wires));
                 if (servos.length > 0) {
                     const angle = Math.round((duty / 255) * 180);
                     servos.forEach(srv => {
@@ -1803,7 +1861,8 @@ export class McuExecutionSession {
                     this.currentAngle = a;
                     this.currentUs = Math.round(1000 + (a / 180) * 1000);
                     const comps = context.__getComponents ? context.__getComponents() : [];
-                    const servos = comps.filter(c => c.type === "servo-sg90");
+                    const wires = context.__getWires ? context.__getWires() : [];
+                    const servos = comps.filter(c => c.type === "servo-sg90" && isServoWiredToPin(self.boardId, c, this.pin, comps, wires));
                     servos.forEach(srv => {
                         const prevAngle = srv.angle != null ? srv.angle : 90;
                         const delta = Math.abs(prevAngle - a);
@@ -2953,6 +3012,10 @@ export class McuExecutionSession {
                 toString: () => virtualIotEngine.wifiState.ip,
                 [Symbol.toPrimitive]: () => virtualIotEngine.wifiState.ip
             }),
+            softAPIP: () => ({
+                toString: () => virtualIotEngine.wifiState.ip,
+                [Symbol.toPrimitive]: () => virtualIotEngine.wifiState.ip
+            }),
             macAddress: () => virtualIotEngine.wifiState.mac,
             RSSI: () => virtualIotEngine.wifiState.rssi,
             disconnect: () => virtualIotEngine.disconnectWifi()
@@ -3030,7 +3093,11 @@ export class McuExecutionSession {
                 return this._currentReq?.query && name in this._currentReq.query;
             }
             arg(name) {
-                return this._currentReq?.query?.[name] || "";
+                const raw = String(this._currentReq?.query?.[name] ?? "");
+                const s = new String(raw);
+                s.toInt = () => parseInt(raw, 10) || 0;
+                s.toFloat = () => parseFloat(raw) || 0;
+                return s;
             }
             args() {
                 return Object.keys(this._currentReq?.query || {}).length;

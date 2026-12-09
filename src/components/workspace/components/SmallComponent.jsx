@@ -4333,6 +4333,10 @@ function SmallComponent({
                             <circle cx="97" cy="-102" r="4.2" fill="#ca8a04" stroke="#713f12" strokeWidth="1.2" />
                             <circle cx="97" cy="-102" r="2.2" fill="#0f172a" />
 
+                            {/* Silkscreen Brand Label on Servo Body (rendered under the servo horn/propeller) */}
+                            <text x="16" y="-80" fill="#ffffff" fontSize="9.5" fontWeight="900" textAnchor="middle" letterSpacing="0.06em">MICRO SERVO SG90</text>
+                            <text x="16" y="-68" fill={isPowered ? "#bae6fd" : "#64748b"} fontSize="6.5" fontWeight="800" textAnchor="middle">9g • TWINLAB X</text>
+
                             {/* Splined Drive Gear Output Shaft Hub (Center at (16, -112)) */}
                             <circle cx="16" cy="-112" r="18" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" />
 
@@ -4348,10 +4352,6 @@ function SmallComponent({
                                 <line x1="12.5" y1="-112" x2="19.5" y2="-112" stroke="#e2e8f0" strokeWidth="1.2" />
                                 <line x1="16" y1="-115.5" x2="16" y2="-108.5" stroke="#e2e8f0" strokeWidth="1.2" />
                             </g>
-
-                            {/* Silkscreen Brand Label on Servo Body */}
-                            <text x="16" y="-88" fill="#ffffff" fontSize="9.5" fontWeight="900" textAnchor="middle" letterSpacing="0.06em">MICRO SERVO SG90</text>
-                            <text x="16" y="-74" fill={isPowered ? "#bae6fd" : "#64748b"} fontSize="6.5" fontWeight="800" textAnchor="middle">9g • TWINLAB X</text>
 
                             {/* 3-Color Flexible Ribbon Cable (Brown GND, Red 5V, Orange PWM) gracefully looping down */}
                             <path d="M 4 -60 C -4 -40, -4 -25, 0 -12" stroke="#78350f" strokeWidth="4.2" strokeLinecap="round" fill="none" />

@@ -159,7 +159,7 @@ export class CloudRemoteClient {
             let multiplier = 1;
             let remLen = 0;
             let idx = 1;
-            let encodedByte = 0;
+            let encodedByte;
             let incomplete = false;
 
             do {

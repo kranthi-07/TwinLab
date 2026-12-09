@@ -368,16 +368,6 @@ function CodeEditor({
         };
     }, [editorMode, language, detectedLang]);
 
-    const handleAutoDetectLanguage = () => {
-        const detected = detectCodeLanguage(code);
-        if (!detected) {
-            showToast("⚠️ Could not auto-detect language — add C++ setup()/loop() or Python imports.");
-            return;
-        }
-        handleSwitchLanguage(detected, { preserveCode: true });
-        showToast(`✨ Auto-detected ${LANGUAGE_LABELS[detected] || detected}`);
-    };
-
     // Baseline code when last saved or opened, used for the '.' dirty indication
     const [savedCodeBaseline, setSavedCodeBaseline] = useState(() => {
         try {

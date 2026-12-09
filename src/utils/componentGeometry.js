@@ -495,7 +495,9 @@ export function getComponentTerminalPoints(c) {
  */
 export function migrateLegacyComponentWires(wires = [], components = []) {
     if (!wires || !wires.length || !components || !components.length) return wires;
-    const l298Components = components.filter(c => c.type === "module-l298n" || c.type === "l298n");
+    // Modern L298N uses exact terminal coordinates in getComponentTerminalPoints; skip legacy L298N coordinate remapping
+    // to prevent shifting ENA/IN2/IN4/OUT3/OUT4 wires onto wrong pins on load.
+    const l298Components = [];
     const l293Shields = components.filter(c => c.type === "shield-l293d");
     if (!l298Components.length && !l293Shields.length) return wires;
 

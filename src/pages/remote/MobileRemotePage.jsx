@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CloudRemoteClient } from "../../simulation/cloudRemoteClient";
+import VirtualHtmlViewport from "../../components/common/VirtualHtmlViewport";
 import "./MobileRemotePage.css";
 
 const INTERACTIVE_TYPES = new Set([
@@ -63,6 +64,13 @@ export default function MobileRemotePage({ sessionId }) {
     useEffect(() => {
         if (!sessionId) return;
 
+        const handleWebResponsePayload = (payload) => {
+            if (String(payload?.requestId || "").startsWith("bg_")) return;
+            setWebResponse(payload?.response || null);
+            if (payload?.path) setCustomPath(payload.path);
+            setIsWebLoading(false);
+        };
+
         // Cloud Internet Relay (works on 4G/5G Mobile Data without same Wi-Fi)
         const cloud = new CloudRemoteClient({
             topic: `twinlab/v3/remote/${sessionId}`,
@@ -83,9 +91,7 @@ export default function MobileRemotePage({ sessionId }) {
                     setHostPresent(true);
                     setStatus("connected");
                 } else if (msg.type === "web_response") {
-                    setWebResponse(msg.payload?.response || null);
-                    if (msg.payload?.path) setCustomPath(msg.payload.path);
-                    setIsWebLoading(false);
+                    handleWebResponsePayload(msg.payload);
                 }
             }
         });
@@ -106,9 +112,7 @@ export default function MobileRemotePage({ sessionId }) {
                         setHostPresent(true);
                         setStatus("connected");
                     } else if (msg.type === "web_response") {
-                        setWebResponse(msg.payload?.response || null);
-                        if (msg.payload?.path) setCustomPath(msg.payload.path);
-                        setIsWebLoading(false);
+                        handleWebResponsePayload(msg.payload);
                     }
                 };
                 bc.postMessage({ from: "mobile", type: "mobile_hello" });
@@ -141,9 +145,7 @@ export default function MobileRemotePage({ sessionId }) {
         es.addEventListener("web_response", (e) => {
             try {
                 const payload = JSON.parse(e.data);
-                setWebResponse(payload?.response || null);
-                if (payload?.path) setCustomPath(payload.path);
-                setIsWebLoading(false);
+                handleWebResponsePayload(payload);
             } catch {}
         });
 
@@ -555,22 +557,24 @@ export default function MobileRemotePage({ sessionId }) {
                                 </div>
                             )}
 
-                            {webResponse?.body ? (
-                                typeof webResponse.body === "string" &&
-                                (webResponse.contentType?.includes("html") || webResponse.body.trim().startsWith("<")) ? (
-                                    <div
-                                        className="mr-html-viewport"
-                                        dangerouslySetInnerHTML={{ __html: webResponse.body }}
-                                        onClick={(e) => {
-                                            const anchor = e.target.closest("a");
-                                            if (anchor) {
-                                                e.preventDefault();
-                                                const href = anchor.getAttribute("href") || "/";
-                                                requestWebPage(href);
-                                            }
-                                        }}
-                                    />
-                                ) : (
+                                {webResponse?.body ? (
+                                    typeof webResponse.body === "string" &&
+                                    (webResponse.contentType?.includes("html") || webResponse.body.trim().startsWith("<")) ? (
+                                        <VirtualHtmlViewport
+                                            className="mr-html-viewport"
+                                            html={webResponse.body}
+                                            onNavigate={(href) => requestWebPage(href)}
+                                            onFetch={async (url, method) => {
+                                                sendCommand({
+                                                    action: "iot:web_request",
+                                                    path: url,
+                                                    method,
+                                                    requestId: `bg_${Date.now()}`
+                                                });
+                                                return { status: 200, body: "OK" };
+                                            }}
+                                        />
+                                    ) : (
                                     <div className="mr-http-resp">
                                         <div className="mr-http-meta">
                                             HTTP {webResponse.status} · {webResponse.contentType}

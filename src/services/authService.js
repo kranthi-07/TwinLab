@@ -186,7 +186,7 @@ export const authService = {
         }
 
         if (isFirebaseConfigured && auth) {
-            let fbUser = null;
+            let fbUser;
             let isNewUser = false;
 
             try {

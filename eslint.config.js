@@ -18,7 +18,7 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
     rules: {
-      'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^(_|e|err)$' }],
       'no-empty': ['warn', { allowEmptyCatch: true }],
       'no-useless-assignment': 'warn',
       'react-hooks/rules-of-hooks': 'error',
