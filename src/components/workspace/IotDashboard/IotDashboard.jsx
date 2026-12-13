@@ -473,7 +473,7 @@ export default function IotDashboard({ isOpen, onClose }) {
                                         className="browser-html-content"
                                         html={typeof webClientResponse.body === "string" ? webClientResponse.body : ""}
                                         onNavigate={(href) => handleVisitVirtualWeb(href)}
-                                        onFetch={(url, method) => virtualIotEngine.handleWebRequest(url, method)}
+                                        onFetch={(url, method) => virtualIotEngine.handleWebRequest(url, method, {}, { silent: true })}
                                     />
                                 ) : (
                                     <div className="browser-empty font-mono">

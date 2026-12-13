@@ -4341,7 +4341,7 @@ function SmallComponent({
                             <circle cx="16" cy="-112" r="18" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" />
 
                             {/* Large Rotating White Nylon Servo Horn with multiple linkage pushrod holes */}
-                            <g style={{ transform: `rotate(${hornAngle - 90}deg)`, transformOrigin: "16px -112px", transition: "transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1)" }}>
+                            <g style={{ transform: `rotate(${hornAngle - 90}deg)`, transformOrigin: "16px -112px", transition: "transform 0.03s linear", willChange: "transform" }}>
                                 <rect x="-38" y="-120" width="108" height="16" rx="8" fill={isPowered ? "#ffffff" : "#cbd5e1"} stroke="#94a3b8" strokeWidth="1.5" filter="drop-shadow(0 2px 5px rgba(0,0,0,0.16))" />
                                 <circle cx="-26" cy="-112" r="2.5" fill="#475569" />
                                 <circle cx="-14" cy="-112" r="2.5" fill="#475569" />

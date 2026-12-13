@@ -355,10 +355,25 @@ function Workspace({ onBackToHome }) {
         }
     }, []);
 
-    // Wire Tool State
+    // Wire Tool State (persisted across sessions)
     const [isWireMode, setIsWireMode] = useState(false);
-    const [wireColor, setWireColor] = useState("#10b981");
-    const [routingMode, setRoutingMode] = useState("curved"); // "curved" | "manhattan" | "straight"
+    const [wireColor, setWireColor] = useState(() => {
+        try { return localStorage.getItem("twinlab_wire_color") || "#10b981"; } catch { return "#10b981"; }
+    });
+    const [routingMode, setRoutingMode] = useState(() => {
+        try {
+            const saved = localStorage.getItem("twinlab_wire_routing_mode");
+            return ["curved", "manhattan", "straight"].includes(saved) ? saved : "curved";
+        } catch { return "curved"; }
+    }); // "curved" | "manhattan" | "straight"
+
+    useEffect(() => {
+        try { localStorage.setItem("twinlab_wire_color", wireColor); } catch {}
+    }, [wireColor]);
+
+    useEffect(() => {
+        try { localStorage.setItem("twinlab_wire_routing_mode", routingMode); } catch {}
+    }, [routingMode]);
 
     // Infinite Workspace Viewport, Zoom, Lock & Focus Mode
     // Symmetrical Auto-Center: wherever circuit is created in space, centers it right on screen
@@ -468,6 +483,21 @@ function Workspace({ onBackToHome }) {
     const [isBtTerminalOpen, setIsBtTerminalOpen] = useState(false);
     const [pendingDeleteTarget, setPendingDeleteTarget] = useState(null);
     const [viewMode, setViewMode] = useState("simulation"); // "simulation" | "schematic"
+    const [hasOpenedSchematic, setHasOpenedSchematic] = useState(false);
+
+    useEffect(() => {
+        if (viewMode === "schematic") {
+            setHasOpenedSchematic(true);
+        }
+    }, [viewMode]);
+
+    // Preload SchematicView chunk in background so first switch is instant
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            import("../../components/workspace/SchematicView/SchematicView").catch(() => {});
+        }, 800);
+        return () => clearTimeout(timer);
+    }, []);
     const [isOscilloscopeOpen, setIsOscilloscopeOpen] = useState(false);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [isBomOpen, setIsBomOpen] = useState(false);
@@ -1015,10 +1045,14 @@ function Workspace({ onBackToHome }) {
         }
 
         // When simulation is active, ensure all MCU boards have an active session running
+        // Throttle pin state -> React/solveCircuit updates to ~60ms (~16Hz) so 250Hz MCU loops
+        // and ultrasonic TRIG toggles don't saturate the main thread during OBS recording.
         let pendingPinUpdates = {};
-        let pinFlushRaf = null;
+        let pinFlushTimer = null;
+        let lastPinFlushTime = 0;
         const flushPinUpdates = () => {
-            pinFlushRaf = null;
+            pinFlushTimer = null;
+            lastPinFlushTime = Date.now();
             const batch = pendingPinUpdates;
             pendingPinUpdates = {};
             const keys = Object.keys(batch);
@@ -1033,8 +1067,10 @@ function Workspace({ onBackToHome }) {
         };
         const queuePinUpdate = (bId, patch) => {
             pendingPinUpdates[bId] = { ...(pendingPinUpdates[bId] || {}), ...patch };
-            if (!pinFlushRaf) {
-                pinFlushRaf = requestAnimationFrame(flushPinUpdates);
+            if (!pinFlushTimer) {
+                const elapsed = Date.now() - lastPinFlushTime;
+                const delay = elapsed >= 60 ? 0 : 60 - elapsed;
+                pinFlushTimer = setTimeout(flushPinUpdates, delay);
             }
         };
 
@@ -2621,21 +2657,25 @@ function Workspace({ onBackToHome }) {
                 />
             )}
 
-            {/* View Mode Toggle: Interactive Canvas vs IEEE Schematic Diagram */}
+            {/* View Mode Toggle: Keep both mounted once opened for instant 0ms switching */}
             <Suspense fallback={null}>
-            {viewMode === "schematic" ? (
-                <SchematicView
-                    components={components}
-                    wires={wires}
-                    simulationResult={simulationResult}
-                    selectedId={selectedId}
-                    onSelectComponent={handleSelectComponent}
-                    projectName={projectMeta.name || "Project - 1"}
-                    zoom={viewport.zoom}
-                    onUpdateZoom={(newZoom) => setViewport(prev => ({ ...prev, zoom: newZoom }))}
-                    onClose={() => setViewMode("simulation")}
-                />
-            ) : (
+                {(hasOpenedSchematic || viewMode === "schematic") && (
+                    <div style={{ display: viewMode === "schematic" ? "contents" : "none" }}>
+                        <SchematicView
+                            components={components}
+                            wires={wires}
+                            simulationResult={simulationResult}
+                            isVisible={viewMode === "schematic"}
+                            projectName={projectMeta.name || "Project - 1"}
+                            zoom={viewport.zoom}
+                            onUpdateZoom={(newZoom) => setViewport(prev => ({ ...prev, zoom: newZoom }))}
+                            onClose={() => setViewMode("simulation")}
+                        />
+                    </div>
+                )}
+            </Suspense>
+
+            <div style={{ display: viewMode === "simulation" ? "contents" : "none" }}>
                 <Canvas
                     components={components}
                     wires={wires}
@@ -2673,7 +2713,7 @@ function Workspace({ onBackToHome }) {
                     isFocusMode={isFocusMode}
                     onToggleFocusMode={() => setIsFocusMode(!isFocusMode)}
                 />
-            )}
+            </div>
 
             {/* Live Real-Time Multi-Cursor Collaboration Overlay */}
             {viewMode === "simulation" && (
@@ -2735,6 +2775,7 @@ function Workspace({ onBackToHome }) {
                 isHidden={Boolean(isTroubleshootOpen || isBomOpen || isIotDashboardOpen || isDroneLabOpen || isCodeEditorOpen || isCollabModalOpen || isShareOpen || isSaveToAccountOpen)}
                 projectName={projectMeta.name}
                 projectAccent={projectMeta.accent || "#FF8A00"}
+                isUnsaved={isUnsaved}
                 onRenameProject={handleRenameProject}
                 onBackToHome={handleBackClick} 
                 onOpenSearch={() => setIsSearchOpen(true)}
@@ -2742,16 +2783,16 @@ function Workspace({ onBackToHome }) {
                 onRedo={handleRedo}
                 canUndo={historyCounts.past > 0}
                 canRedo={historyCounts.future > 0}
-                selectedComponent={selectedComponent}
+                selectedComponent={viewMode === "schematic" ? null : selectedComponent}
                 onUpdateComponent={handleUpdateComponent}
-                selectedWire={wires.find(w => w.id === selectedWireId)}
+                selectedWire={viewMode === "schematic" ? null : wires.find(w => w.id === selectedWireId)}
                 onUpdateWire={(id, upd) => setWires(prev => prev.map(w => w.id === id ? { ...w, ...upd } : w))}
                 onDeleteWire={handleDeleteWire}
                 onRotate={handleRotateSelected}
                 onDelete={() => selectedId && handleDeleteComponent(selectedId)}
                 onCopy={handleDuplicate}
                 onDeleteAll={() => handleDeleteComponent("all")}
-                selectedId={selectedId}
+                selectedId={viewMode === "schematic" ? null : selectedId}
                 onAddComponent={handleAddComponent}
                 isWireMode={isWireMode}
                 onToggleWireMode={handleToggleWireMode}
@@ -2821,7 +2862,7 @@ function Workspace({ onBackToHome }) {
                 onOpenOscilloscope={() => setIsOscilloscopeOpen(true)}
                 onOpenSerial={() => setIsSerialOpen(prev => !prev)}
                 onOpenMultimeter={handleOpenMultimeter}
-                selectedComponent={selectedComponent}
+                selectedComponent={viewMode === "schematic" ? null : selectedComponent}
                 components={components}
                 onSelectComponent={handleSelectComponent}
                 onUpdateComponent={handleUpdateComponent}
@@ -3518,7 +3559,6 @@ void loop() {
                     </div>
                 </div>
             )}
-            </Suspense>
         </section>
     );
 }

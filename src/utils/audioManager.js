@@ -209,6 +209,12 @@ class SoundManager {
      */
     playServoMovement(id, angleDelta = 45) {
         try {
+            const nowMs = performance.now();
+            if (!this._lastServoAudio) this._lastServoAudio = new Map();
+            const lastMs = this._lastServoAudio.get(id) || 0;
+            if (nowMs - lastMs < 90) return;
+            this._lastServoAudio.set(id, nowMs);
+
             const ctx = this.getAudioContext();
             if (!ctx) return;
 

@@ -113,7 +113,6 @@
 /* Real-Time Vibrant Yellow Glowing Electron Flow Dots (Strictly Negative to Positive) */
 .wire-electron-flow {
     animation: wireElectronFlowForward 0.75s linear infinite;
-    filter: drop-shadow(0 0 4px #facc15) drop-shadow(0 0 8px #eab308);
     pointer-events: none;
 }
 

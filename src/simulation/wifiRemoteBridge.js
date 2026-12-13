@@ -271,6 +271,7 @@ class WifiRemoteBridge {
 
     scheduleStatePush() {
         if (!this.isStarted) return;
+        if (this.peerCount.mobiles === 0 && this.cloudPeers.size === 0) return;
         if (this.lastPushTimer) return;
         this.lastPushTimer = setTimeout(() => {
             this.lastPushTimer = null;

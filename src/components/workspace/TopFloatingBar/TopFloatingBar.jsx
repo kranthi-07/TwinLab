@@ -1373,6 +1373,7 @@ function TopFloatingBar({
     isHidden = false,
     projectName = "Project - 1",
     projectAccent = "#FF8A00",
+    isUnsaved = false,
     onRenameProject,
     onBackToHome, 
     selectedComponent,
@@ -1594,16 +1595,24 @@ function TopFloatingBar({
                             <div className="project-name-display-row">
                                 <span 
                                     className="project-name-text"
-                                    title={`${projectName || "Project - 1"} (Click to rename)`}
+                                    title={`${projectName || "Project - 1"}${isUnsaved ? " (Unsaved changes)" : ""} (Click to rename)`}
                                 >
                                     {projectName || "Project - 1"}
                                 </span>
-                                <span 
-                                    className={`topbar-cloud-indicator ${isGuest ? "is-local" : "is-synced"}`} 
-                                    title={isGuest ? "Local Project • Working in guest session (saved locally)" : (userEmail ? `Synced to Cloud Vault (${userEmail})` : "Synced with TwinLab Cloud Vault")}
-                                >
-                                    <i className={isGuest ? "ri-hard-drive-2-line" : "ri-cloud-check-line"} />
-                                </span>
+                                {isUnsaved ? (
+                                    <span
+                                        className="topbar-unsaved-dot"
+                                        title="Unsaved changes • Press Ctrl+S to save"
+                                        aria-label="Unsaved changes"
+                                    />
+                                ) : (
+                                    <span 
+                                        className={`topbar-cloud-indicator ${isGuest ? "is-local" : "is-synced"}`} 
+                                        title={isGuest ? "Local Project • Working in guest session (saved locally)" : (userEmail ? `Synced to Cloud Vault (${userEmail})` : "Synced with TwinLab Cloud Vault")}
+                                    >
+                                        <i className={isGuest ? "ri-hard-drive-2-line" : "ri-cloud-check-line"} />
+                                    </span>
+                                )}
                             </div>
                         )}
                     </div>

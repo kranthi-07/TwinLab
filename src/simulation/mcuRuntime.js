@@ -1763,7 +1763,7 @@ export class McuExecutionSession {
                         if (this.callbacks.onUpdateComponent) {
                             this.callbacks.onUpdateComponent(srv.id, { angle });
                         }
-                        if (delta > 2) {
+                        if (delta >= 1) {
                             try { soundManager.playServoMovement(srv.id, delta); } catch (_) {}
                         }
                     });
@@ -1869,7 +1869,7 @@ export class McuExecutionSession {
                         if (context.__onUpdateComponent) {
                             context.__onUpdateComponent(srv.id, { angle: a });
                         }
-                        if (delta > 2) {
+                        if (delta >= 1) {
                             try { soundManager.playServoMovement(srv.id, delta); } catch (_) {}
                         }
                     });

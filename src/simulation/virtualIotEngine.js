@@ -95,7 +95,7 @@ class VirtualIotEngine {
         return resp;
     }
 
-    async handleWebRequest(rawPath = "/", method = "GET", query = {}) {
+    async handleWebRequest(rawPath = "/", method = "GET", query = {}, options = {}) {
         let path = String(rawPath || "/");
         const parsedQuery = { ...(query || {}) };
         const qIdx = path.indexOf("?");
@@ -216,7 +216,9 @@ class VirtualIotEngine {
 
             this.webServer.currentHeaders = {};
             this.webServer.lastResponse = responseData;
-            this.notify();
+            if (!options?.silent) {
+                this.notify();
+            }
             return responseData;
         } catch (err) {
             return { status: 500, contentType: "text/plain", body: `500 Server Error: ${err.message}` };

@@ -444,6 +444,23 @@
     color: #059669;
 }
 
+.topbar-unsaved-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #f59e0b;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.85);
+    display: inline-block;
+    flex-shrink: 0;
+    margin-left: 2px;
+    animation: topbar-unsaved-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes topbar-unsaved-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.55; transform: scale(0.85); }
+}
+
 .project-name-pill {
     display: inline-flex;
     align-items: center;
@@ -549,6 +566,23 @@
 
 [data-theme="light"] .topbar-cloud-indicator.is-synced {
     color: #059669;
+}
+
+.topbar-unsaved-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #f59e0b;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.85);
+    display: inline-block;
+    flex-shrink: 0;
+    margin-left: 2px;
+    animation: topbar-unsaved-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes topbar-unsaved-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.55; transform: scale(0.85); }
 }
 
 .project-name-pill {

@@ -11,6 +11,7 @@ function SchematicView({
     components = [],
     wires = [],
     simulationResult = {},
+    isVisible = true,
     selectedId: externalSelectedId,
     onSelectComponent,
     projectName = "Project - 1",
@@ -65,11 +66,14 @@ function SchematicView({
         return components.filter(c => !c.type?.startsWith("breadboard"));
     }, [components]);
 
-    // Save positions to session cache
+    // Save positions to session cache (debounced so dragging stays 60fps)
     useEffect(() => {
-        try {
-            sessionStorage.setItem(`twinlab_sch_pos_${projectName}`, JSON.stringify(schematicPositions));
-        } catch (_) {}
+        const timer = setTimeout(() => {
+            try {
+                sessionStorage.setItem(`twinlab_sch_pos_${projectName}`, JSON.stringify(schematicPositions));
+            } catch (_) {}
+        }, 300);
+        return () => clearTimeout(timer);
     }, [schematicPositions, projectName]);
 
     // Ensure all visible components have a schematic position
@@ -108,6 +112,7 @@ function SchematicView({
     // Keyboard Shortcuts: 'R' to rotate, Esc to exit, Fit view
     useEffect(() => {
         const handleKeyDown = (e) => {
+            if (!isVisible) return;
             if (["INPUT", "TEXTAREA"].includes(e.target?.tagName)) return;
             if (e.key === "r" || e.key === "R") {
                 e.preventDefault();
@@ -117,12 +122,14 @@ function SchematicView({
                     setIsBomOpen(false);
                 } else if (isExportMenuOpen) {
                     setIsExportMenuOpen(false);
+                } else if (localSelectedId) {
+                    setLocalSelectedId(null);
                 }
             }
         };
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [handleRotateSymbol, isBomOpen, isExportMenuOpen]);
+    }, [isVisible, handleRotateSymbol, isBomOpen, isExportMenuOpen, localSelectedId]);
 
     // -------------------------------------------------------------
     // 3. INTERACTIVE DRAGGING OF SCHEMATIC SYMBOLS
@@ -144,9 +151,11 @@ function SchematicView({
         });
     };
 
-    // Global canvas pan handler
+    // Global canvas pan handler + empty-space deselect
     const handleCanvasMouseDown = (e) => {
         if (e.target.closest(".schematic-toolbar, .bom-drawer-wrapper, .schematic-title-block")) return;
+        setLocalSelectedId(null);
+        if (onSelectComponent) onSelectComponent(null);
         setIsPanning(true);
         setPanStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
     };
@@ -628,20 +637,49 @@ function SchematicView({
                                     onMouseDown={(e) => handleSymbolMouseDown(e, c)}
                                     style={{ cursor: "move" }}
                                 >
-                                    {/* Bounding Halo when Selected */}
-                                    {isSelected && (
-                                        <rect 
-                                            x="-14" 
-                                            y="-26" 
-                                            width="92" 
-                                            height="52" 
-                                            rx="6" 
-                                            fill="rgba(255, 138, 0, 0.12)" 
-                                            stroke="#FF8A00" 
-                                            strokeWidth="1.5"
-                                            strokeDasharray="4 3"
-                                        />
-                                    )}
+                                    {/* Bounding Halo & Component Name Badge when Selected */}
+                                    {isSelected && (() => {
+                                        const displayName = c.name || c.designator || c.type || "Component";
+                                        const pillW = Math.max(84, Math.min(240, displayName.length * 7.2 + 22));
+                                        return (
+                                            <>
+                                                <rect 
+                                                    x="-14" 
+                                                    y="-26" 
+                                                    width="92" 
+                                                    height="52" 
+                                                    rx="6" 
+                                                    fill="rgba(255, 138, 0, 0.12)" 
+                                                    stroke="#FF8A00" 
+                                                    strokeWidth="1.5"
+                                                    strokeDasharray="4 3"
+                                                />
+                                                <g transform={`translate(32, -38) rotate(${-rot})`} style={{ pointerEvents: "none" }}>
+                                                    <rect
+                                                        x={-pillW / 2}
+                                                        y="-20"
+                                                        width={pillW}
+                                                        height="22"
+                                                        rx="6"
+                                                        fill="#0f172a"
+                                                        stroke="#FF8A00"
+                                                        strokeWidth="1.2"
+                                                    />
+                                                    <text
+                                                        x="0"
+                                                        y="-5.5"
+                                                        textAnchor="middle"
+                                                        fill="#f8fafc"
+                                                        fontSize="10.5"
+                                                        fontWeight="700"
+                                                        fontFamily="Inter, system-ui, sans-serif"
+                                                    >
+                                                        {displayName}
+                                                    </text>
+                                                </g>
+                                            </>
+                                        );
+                                    })()}
 
                                     {/* ---------------- A. RESISTOR ---------------- */}
                                     {c.type === "resistor" && (() => {
