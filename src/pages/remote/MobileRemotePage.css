@@ -604,6 +604,52 @@
     }
 }
 
+.mobile-remote-shell.is-fullscreen .mr-content {
+    padding: 6px;
+    max-width: 100%;
+}
+
+.mobile-remote-shell.is-fullscreen .mr-section-title,
+.mobile-remote-shell.is-fullscreen .mr-browser-bar,
+.mobile-remote-shell.is-fullscreen .mr-route-pills {
+    display: none;
+}
+
+.mobile-remote-shell.is-fullscreen .mr-card {
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+.mr-fs-floating-controls {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    z-index: 9999;
+    display: flex;
+    gap: 6px;
+}
+
+.mr-fs-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(15, 23, 42, 0.88);
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+}
+
+.mr-fs-pill-btn.exit {
+    border-color: rgba(239, 68, 68, 0.55);
+    color: #fca5a5;
+}
+
 .mr-web-empty {
     padding: 26px 14px;
     text-align: center;

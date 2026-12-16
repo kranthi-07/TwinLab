@@ -7162,6 +7162,449 @@ function SmallComponent({
                 );
             })()}
 
+            {/* RECTIFIER & SIGNAL DIODES (1N4007 / 1N4148) (96x32) */}
+            {(type === "diode-1n4007" || type === "diode-1n4148") && (() => {
+                const isSignal = type === "diode-1n4148";
+                const pins = [
+                    { id: "anode", name: "Anode (+)", x: 8, y: 16 },
+                    { id: "cathode", name: "Cathode (− Band)", x: 88, y: 16 }
+                ];
+                return (
+                    <div style={{ width: 96, height: 32, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 96 32" width="96" height="32" style={{ display: "block" }}>
+                            <line x1="8" y1="16" x2="26" y2="16" stroke="#cbd5e1" strokeWidth="2.8" strokeLinecap="round" />
+                            <line x1="70" y1="16" x2="88" y2="16" stroke="#cbd5e1" strokeWidth="2.8" strokeLinecap="round" />
+                            <rect x="26" y="7" width="44" height="18" rx="3" fill={isSignal ? "#ea580c" : "#18181b"} stroke={isSignal ? "#fb923c" : "#475569"} strokeWidth="1.2" />
+                            <rect x="61" y="7" width="5.5" height="18" fill={isSignal ? "#09090b" : "#e2e8f0"} />
+                            <text x="43" y="18.5" fill="#f8fafc" fontSize="6.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">
+                                {isSignal ? "1N4148" : "1N4007"}
+                            </text>
+                            <circle cx="8" cy="16" r="2.6" fill="#94a3b8" />
+                            <circle cx="88" cy="16" r="2.6" fill="#94a3b8" />
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* 8-PIN DIP ICs (NE555 TIMER & LM358 DUAL OP-AMP) (84x100) */}
+            {(type === "ic-555" || type === "ic-lm358") && (() => {
+                const is555 = type === "ic-555";
+                const leftPins = is555
+                    ? [
+                        { id: "gnd", name: "1: GND", label: "GND", x: 8, y: 22 },
+                        { id: "trig", name: "2: TRIG", label: "TRG", x: 8, y: 40 },
+                        { id: "out", name: "3: OUT", label: "OUT", x: 8, y: 58 },
+                        { id: "reset", name: "4: RESET", label: "RST", x: 8, y: 76 }
+                    ]
+                    : [
+                        { id: "out1", name: "1: OUT1", label: "O1", x: 8, y: 22 },
+                        { id: "in1_neg", name: "2: IN1−", label: "1−", x: 8, y: 40 },
+                        { id: "in1_pos", name: "3: IN1+", label: "1+", x: 8, y: 58 },
+                        { id: "gnd", name: "4: GND", label: "GND", x: 8, y: 76 }
+                    ];
+                const rightPins = is555
+                    ? [
+                        { id: "vcc", name: "8: VCC", label: "VCC", x: 76, y: 22 },
+                        { id: "disch", name: "7: DISCH", label: "DIS", x: 76, y: 40 },
+                        { id: "thres", name: "6: THRES", label: "THR", x: 76, y: 58 },
+                        { id: "ctrl", name: "5: CTRL", label: "CTL", x: 76, y: 76 }
+                    ]
+                    : [
+                        { id: "vcc", name: "8: VCC", label: "VCC", x: 76, y: 22 },
+                        { id: "out2", name: "7: OUT2", label: "O2", x: 76, y: 40 },
+                        { id: "in2_neg", name: "6: IN2−", label: "2−", x: 76, y: 58 },
+                        { id: "in2_pos", name: "5: IN2+", label: "2+", x: 76, y: 76 }
+                    ];
+                const pins = [...leftPins, ...rightPins];
+                return (
+                    <div style={{ width: 84, height: 100, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 84 100" width="84" height="100" style={{ display: "block" }}>
+                            <rect x="16" y="8" width="52" height="84" rx="4" fill="#18181b" stroke="#475569" strokeWidth="1.5" />
+                            <path d="M 36 8 C 36 14, 48 14, 48 8" fill="none" stroke="#64748b" strokeWidth="1.4" />
+                            <circle cx="24" cy="17" r="2.3" fill="#64748b" />
+                            <text x="42" y="48" fill="#e2e8f0" fontSize="8.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">
+                                {is555 ? "NE555" : "LM358"}
+                            </text>
+                            <text x="42" y="59" fill="#94a3b8" fontSize="5" fontFamily="monospace" textAnchor="middle">
+                                {is555 ? "TIMER" : "OP-AMP"}
+                            </text>
+                            {leftPins.map(p => (
+                                <g key={p.id}>
+                                    <rect x="6" y={p.y - 3} width="10" height="6" rx="1" fill="#cbd5e1" />
+                                    <text x="19" y={p.y + 2} fill="#94a3b8" fontSize="4.6" fontFamily="monospace">{p.label}</text>
+                                </g>
+                            ))}
+                            {rightPins.map(p => (
+                                <g key={p.id}>
+                                    <rect x="68" y={p.y - 3} width="10" height="6" rx="1" fill="#cbd5e1" />
+                                    <text x="65" y={p.y + 2} fill="#94a3b8" fontSize="4.6" fontFamily="monospace" textAnchor="end">{p.label}</text>
+                                </g>
+                            ))}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* VARIABLE BENCH DC POWER SUPPLY (148x112) */}
+            {type === "dc-supply" && (() => {
+                const volts = Number(component?.voltage ?? 12);
+                const ampsLimit = Number(component?.currentLimit ?? 2.0);
+                const pins = [
+                    { id: "pos", name: `POS (+${volts.toFixed(1)}V)`, x: 116, y: 98 },
+                    { id: "neg", name: "NEG (GND)", x: 132, y: 98 }
+                ];
+                return (
+                    <div style={{ width: 148, height: 112, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 148 112" width="148" height="112" style={{ display: "block" }}>
+                            <rect x="0" y="0" width="148" height="112" rx="8" fill="#1e293b" stroke="#475569" strokeWidth="1.8" />
+                            <rect x="10" y="12" width="84" height="44" rx="4" fill="#020617" stroke="#0f766e" strokeWidth="1.2" />
+                            <text x="52" y="31" fill="#22d3ee" fontSize="13" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{volts.toFixed(1)}V</text>
+                            <text x="52" y="47" fill="#34d399" fontSize="9.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{ampsLimit.toFixed(1)}A MAX</text>
+                            <text x="14" y="72" fill="#94a3b8" fontSize="6" fontFamily="monospace" fontWeight="bold">BENCH DC PSU</text>
+                            <circle cx="116" cy="98" r="5" fill="#ef4444" stroke="#fca5a5" strokeWidth="1" />
+                            <circle cx="132" cy="98" r="5" fill="#09090b" stroke="#94a3b8" strokeWidth="1" />
+                            <text x="116" y="88" fill="#fca5a5" fontSize="6" fontWeight="bold" textAnchor="middle">+</text>
+                            <text x="132" y="88" fill="#94a3b8" fontSize="6" fontWeight="bold" textAnchor="middle">−</text>
+                        </svg>
+                        <div style={{ position: "absolute", left: 10, bottom: 10, display: "flex", gap: 4 }}>
+                            <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); onUpdate && onUpdate(id, { voltage: Math.max(0, +(volts - 1).toFixed(1)) }); }}
+                                style={{ width: 22, height: 20, borderRadius: 4, border: "1px solid #475569", background: "#0f172a", color: "#e2e8f0", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+                                title="Decrease Voltage (-1V)"
+                            >−</button>
+                            <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); onUpdate && onUpdate(id, { voltage: Math.min(30, +(volts + 1).toFixed(1)) }); }}
+                                style={{ width: 22, height: 20, borderRadius: 4, border: "1px solid #475569", background: "#0f172a", color: "#22d3ee", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+                                title="Increase Voltage (+1V)"
+                            >+</button>
+                        </div>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* DHT22 TEMP & HUMIDITY SENSOR (72x96) */}
+            {type === "sensor-dht22" && (() => {
+                const temp = Number(component?.temperature ?? 24);
+                const hum = Number(component?.humidity ?? 55);
+                const pins = [
+                    { id: "vcc", name: "VCC (3.3V-5V)", x: 16, y: 86 },
+                    { id: "data", name: "DATA (1-Wire)", x: 36, y: 86 },
+                    { id: "gnd", name: "GND", x: 56, y: 86 }
+                ];
+                return (
+                    <div style={{ width: 72, height: 96, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 72 96" width="72" height="96" style={{ display: "block" }}>
+                            <rect x="6" y="4" width="60" height="68" rx="5" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1.5" />
+                            <rect x="14" y="14" width="44" height="36" rx="3" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.9" />
+                            <text x="36" y="29" fill="#0f172a" fontSize="8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">DHT22</text>
+                            <text x="36" y="42" fill="#0284c7" fontSize="7" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{temp}°C {hum}%</text>
+                            <rect x="10" y="72" width="52" height="18" rx="2" fill="#09090b" />
+                            {pins.map(p => (
+                                <g key={p.id}>
+                                    <circle cx={p.x} cy={p.y} r="2.6" fill="#cbd5e1" />
+                                    <text x={p.x} y="66" fill="#334155" fontSize="5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{p.id.toUpperCase()}</text>
+                                </g>
+                            ))}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* MQ-2 GAS & SMOKE SENSOR (80x104) */}
+            {type === "sensor-mq2" && (() => {
+                const ppm = Number(component?.gasPpm ?? 180);
+                const isAlarm = isSimulating && ppm > 400;
+                const pins = [
+                    { id: "vcc", name: "VCC (5V)", x: 16, y: 94 },
+                    { id: "gnd", name: "GND", x: 32, y: 94 },
+                    { id: "dout", name: "DOUT (Digital)", x: 48, y: 94 },
+                    { id: "aout", name: "AOUT (Analog)", x: 64, y: 94 }
+                ];
+                return (
+                    <div style={{ width: 80, height: 104, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 80 104" width="80" height="104" style={{ display: "block" }}>
+                            <rect x="4" y="4" width="72" height="82" rx="6" fill="#1d4ed8" stroke="#1e40af" strokeWidth="1.5" />
+                            <circle cx="40" cy="34" r="20" fill="#94a3b8" stroke="#cbd5e1" strokeWidth="2" />
+                            <circle cx="40" cy="34" r="13" fill="#475569" />
+                            <text x="40" y="37" fill="#f8fafc" fontSize="7.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">MQ-2</text>
+                            <circle cx="16" cy="64" r="3" fill={isAlarm ? "#ef4444" : "#22c55e"} />
+                            <text x="44" y="67" fill="#dbeafe" fontSize="6.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{ppm} PPM</text>
+                            <rect x="8" y="84" width="64" height="16" rx="2" fill="#09090b" />
+                            {pins.map(p => (
+                                <g key={p.id}>
+                                    <circle cx={p.x} cy={p.y} r="2.5" fill="#fbbf24" />
+                                    <text x={p.x} y="80" fill="#ffffff" fontSize="4.4" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{p.id.toUpperCase()}</text>
+                                </g>
+                            ))}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* KY-040 ROTARY ENCODER (84x96) */}
+            {type === "rotary-encoder" && (() => {
+                const steps = Number(component?.encoderSteps ?? 0);
+                const angle = (steps * 18) % 360;
+                const pins = [
+                    { id: "clk", name: "CLK (Channel A)", x: 12, y: 86 },
+                    { id: "dt", name: "DT (Channel B)", x: 27, y: 86 },
+                    { id: "sw", name: "SW (Push Button)", x: 42, y: 86 },
+                    { id: "vcc", name: "VCC (+5V/+3V3)", x: 57, y: 86 },
+                    { id: "gnd", name: "GND", x: 72, y: 86 }
+                ];
+                return (
+                    <div style={{ width: 84, height: 96, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 84 96" width="84" height="96" style={{ display: "block" }}>
+                            <rect x="4" y="4" width="76" height="72" rx="6" fill="#0f172a" stroke="#334155" strokeWidth="1.5" />
+                            <circle cx="42" cy="36" r="20" fill="#475569" stroke="#cbd5e1" strokeWidth="2" />
+                            <circle cx="42" cy="36" r="12" fill="#1e293b" />
+                            <g transform={`rotate(${angle}, 42, 36)`}>
+                                <line x1="42" y1="36" x2="42" y2="20" stroke="#38bdf8" strokeWidth="2.6" strokeLinecap="round" />
+                            </g>
+                            <rect x="6" y="76" width="72" height="16" rx="2" fill="#09090b" />
+                            {pins.map(p => (
+                                <g key={p.id}>
+                                    <circle cx={p.x} cy={p.y} r="2.4" fill="#cbd5e1" />
+                                    <text x={p.x} y="71" fill="#e2e8f0" fontSize="4.4" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{p.id.toUpperCase()}</text>
+                                </g>
+                            ))}
+                        </svg>
+                        <div style={{ position: "absolute", top: 6, left: 6, right: 6, display: "flex", justifyContent: "space-between" }}>
+                            <button type="button" onClick={(e) => { e.stopPropagation(); onUpdate && onUpdate(id, { encoderSteps: steps - 1, encoderDir: -1 }); }} style={{ padding: "1px 5px", fontSize: 10, borderRadius: 4, border: "1px solid #475569", background: "#1e293b", color: "#f8fafc", cursor: "pointer" }} title="Rotate CCW">↺</button>
+                            <button type="button" onClick={(e) => { e.stopPropagation(); onUpdate && onUpdate(id, { encoderSteps: steps + 1, encoderDir: 1 }); }} style={{ padding: "1px 5px", fontSize: 10, borderRadius: 4, border: "1px solid #475569", background: "#1e293b", color: "#f8fafc", cursor: "pointer" }} title="Rotate CW">↻</button>
+                        </div>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* RC522 RFID READER (120x136) */}
+            {type === "rfid-rc522" && (() => {
+                const lastUid = component?.rfidUid || "A1:B2:C3:D4";
+                const pins = [
+                    { id: "sda", name: "SDA / SS", x: 12, y: 126 },
+                    { id: "sck", name: "SCK", x: 25.5, y: 126 },
+                    { id: "mosi", name: "MOSI", x: 39, y: 126 },
+                    { id: "miso", name: "MISO", x: 52.5, y: 126 },
+                    { id: "irq", name: "IRQ", x: 66, y: 126 },
+                    { id: "gnd", name: "GND", x: 79.5, y: 126 },
+                    { id: "rst", name: "RST", x: 93, y: 126 },
+                    { id: "vcc", name: "3.3V", x: 106.5, y: 126 }
+                ];
+                return (
+                    <div style={{ width: 120, height: 136, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 120 136" width="120" height="136" style={{ display: "block" }}>
+                            <rect x="4" y="4" width="112" height="114" rx="6" fill="#0284c7" stroke="#0369a1" strokeWidth="1.6" />
+                            <rect x="16" y="14" width="88" height="62" rx="4" fill="none" stroke="#bae6fd" strokeWidth="1.6" strokeDasharray="4 2" />
+                            <text x="60" y="40" fill="#ffffff" fontSize="10" fontFamily="monospace" fontWeight="bold" textAnchor="middle">MFRC522</text>
+                            <text x="60" y="54" fill="#e0f2fe" fontSize="6.5" fontFamily="monospace" textAnchor="middle">13.56MHz RFID</text>
+                            <text x="60" y="68" fill="#fef08a" fontSize="6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">UID: {lastUid}</text>
+                            <rect x="6" y="116" width="108" height="16" rx="2" fill="#09090b" />
+                            {pins.map(p => (
+                                <g key={p.id}>
+                                    <circle cx={p.x} cy={p.y} r="2.2" fill="#fbbf24" />
+                                    <text x={p.x} y="110" fill="#ffffff" fontSize="3.8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{p.id.toUpperCase()}</text>
+                                </g>
+                            ))}
+                        </svg>
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onUpdate && onUpdate(id, { rfidTapAt: Date.now(), rfidUid: lastUid });
+                            }}
+                            style={{ position: "absolute", bottom: 26, left: "50%", transform: "translateX(-50%)", padding: "2px 8px", borderRadius: 5, border: "1px solid #bae6fd", background: "#0f172a", color: "#38bdf8", fontSize: 9.5, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}
+                        >
+                            Tap Card
+                        </button>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* NEO-6M GPS MODULE (112x92) */}
+            {type === "gps-neo6m" && (() => {
+                const lat = Number(component?.gpsLat ?? 17.3850);
+                const lon = Number(component?.gpsLon ?? 78.4867);
+                const pins = [
+                    { id: "vcc", name: "VCC (3.3V-5V)", x: 24, y: 82 },
+                    { id: "rx", name: "RX (UART In)", x: 44, y: 82 },
+                    { id: "tx", name: "TX (UART Out)", x: 64, y: 82 },
+                    { id: "gnd", name: "GND", x: 84, y: 82 }
+                ];
+                return (
+                    <div style={{ width: 112, height: 92, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 112 92" width="112" height="92" style={{ display: "block" }}>
+                            <rect x="4" y="4" width="104" height="72" rx="6" fill="#1e3a8a" stroke="#1d4ed8" strokeWidth="1.5" />
+                            <rect x="12" y="12" width="38" height="38" rx="4" fill="#d97706" stroke="#fbbf24" strokeWidth="1.2" />
+                            <circle cx="31" cy="31" r="4" fill="#cbd5e1" />
+                            <text x="80" y="25" fill="#ffffff" fontSize="8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">NEO-6M</text>
+                            <text x="80" y="38" fill="#93c5fd" fontSize="5.5" fontFamily="monospace" textAnchor="middle">{lat.toFixed(2)},{lon.toFixed(2)}</text>
+                            <circle cx="80" cy="50" r="3.2" fill={isSimulating ? "#10b981" : "#334155"} />
+                            <rect x="14" y="74" width="80" height="14" rx="2" fill="#09090b" />
+                            {pins.map(p => (
+                                <g key={p.id}>
+                                    <circle cx={p.x} cy={p.y} r="2.5" fill="#fbbf24" />
+                                    <text x={p.x} y="68" fill="#ffffff" fontSize="4.6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{p.id.toUpperCase()}</text>
+                                </g>
+                            ))}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
         </div>
     );
 }

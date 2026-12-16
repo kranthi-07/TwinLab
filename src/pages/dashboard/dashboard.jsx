@@ -1196,7 +1196,7 @@ function ProjectCircuitMiniPreview({ project, onOpen, onDelete }) {
             {/* Dynamic 1:1 Workspace Circuit Preview (Matches Popup 100%) */}
             <div className="mini-circuit-canvas">
                 {hasComps || wires.length > 0 ? (
-                    <WorkspaceCircuitThumbnail components={comps} wires={wires} maxScale={0.92} padding={24} />
+                    <WorkspaceCircuitThumbnail components={comps} wires={wires} routingMode={project?.routingMode} maxScale={0.92} padding={24} />
                 ) : (
                     <div className="tc-thumb-empty">
                         <i className={project?.icon || "ri-cpu-line"} style={{ color: project?.accent || "#ff8a00" }} />
@@ -1237,7 +1237,7 @@ function ProjectCardCircuitThumb({ project }) {
         );
     }
 
-    return <WorkspaceCircuitThumbnail components={comps} wires={wires} maxScale={0.85} padding={24} />;
+    return <WorkspaceCircuitThumbnail components={comps} wires={wires} routingMode={project?.routingMode} maxScale={0.85} padding={24} />;
 }
 
 function HeroEmptyShowcase({ onCreate }) {

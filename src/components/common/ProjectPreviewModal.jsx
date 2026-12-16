@@ -217,7 +217,7 @@ export default function ProjectPreviewModal({ project, onTwinThis, onCancel }) {
                                         <div style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
                                             <WireLayer
                                                 wires={wires}
-                                                routingMode="curved"
+                                                routingMode={project?.routingMode || "curved"}
                                                 onSelectWire={noop}
                                                 onDeleteWire={noop}
                                                 onStartWireAtPoint={noop}

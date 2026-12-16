@@ -201,6 +201,8 @@ export default defineConfig({
             return 'vendor-misc';
           }
           if (id.includes('src/simulation/')) return 'sim-engine';
+          if (id.includes('src/components/workspace/components/')) return 'chunk-workspace-parts';
+          if (id.includes('src/components/workspace/TopFloatingBar/')) return 'chunk-workspace-ui';
           if (id.includes('src/pages/workspace/')) return 'chunk-workspace';
           if (id.includes('src/pages/learn/')) return 'chunk-learn';
         }

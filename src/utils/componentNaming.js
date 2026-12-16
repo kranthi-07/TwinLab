@@ -66,6 +66,15 @@ export const DESIGNATOR_PREFIXES = {
     "ic-74hc132": "U",
     "ic-l293d": "U",
     "ic-555": "U",
+    "ic-lm358": "U",
+    "diode-1n4007": "D",
+    "diode-1n4148": "D",
+    "dc-supply": "PSU",
+    "sensor-dht22": "DHT",
+    "sensor-mq2": "MQ",
+    "rotary-encoder": "ENC",
+    "rfid-rc522": "RFID",
+    "gps-neo6m": "GPS",
     "module-l298n": "MD",
     "shield-l293d": "SH"
 };

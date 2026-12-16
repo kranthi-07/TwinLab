@@ -67,10 +67,10 @@ function Topbar({ onOpenWorkspace }) {
                 <circle cx="720" cy="34" r="2.4" fill="#38bdf8" opacity="0.45" />
             </svg>
 
-            {/* Left Floating Glass Pill: Logo + Name + v3.0 */}
+            {/* Left Floating Glass Pill: Logo + Name + v4.0 */}
             <div className="brand topbar-glass-pill">
                 <TwinLabLogo size={34} />
-                <span className="brand-build-tag font-mono">v3.0</span>
+                <span className="brand-build-tag font-mono">v4.0</span>
             </div>
 
             {/* Right Floating Glass Pill: Controls */}

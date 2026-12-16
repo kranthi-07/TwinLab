@@ -104,7 +104,7 @@ export default function IntroLoadingAnimation({ onComplete }) {
             <div className="intro-simple-hud">
                 <div className="hud-corner-mark top-left font-mono">
                     <span className="hud-plus">+</span>
-                    <span>TWINLAB-X // QUANTUM CORE v3.0</span>
+                    <span>TWINLAB-X // DIGITAL TWIN EDA v4.0</span>
                 </div>
                 <div className="hud-corner-mark top-right font-mono">
                     <span>40.00 MHz // BUS READY</span>

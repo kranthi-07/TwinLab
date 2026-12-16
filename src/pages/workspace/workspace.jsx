@@ -28,6 +28,8 @@ import { migrateLegacyComponentWires } from "../../utils/componentGeometry";
 
 const CodeEditor = lazyWithRetry(() => import("../../components/workspace/CodeEditor/CodeEditor"));
 const SchematicView = lazyWithRetry(() => import("../../components/workspace/SchematicView/SchematicView"));
+const PcbView = lazyWithRetry(() => import("../../components/workspace/PcbView/PcbView"));
+const ThreeArenaView = lazyWithRetry(() => import("../../components/workspace/ThreeArena/ThreeArenaView"));
 const Oscilloscope = lazyWithRetry(() => import("../../components/workspace/Instruments/Oscilloscope"));
 const ComponentSearchModal = lazyWithRetry(() => import("../../components/workspace/SearchModal/ComponentSearchModal"));
 const BomModal = lazyWithRetry(() => import("../../components/workspace/BomModal/BomModal"));
@@ -247,14 +249,14 @@ function Workspace({ onBackToHome }) {
             if (draft) {
                 const parsedDraft = JSON.parse(draft);
                 if (parsedDraft.components && Array.isArray(parsedDraft.components)) {
-                    return parsedDraft.components.filter(c => c.id !== "breadboard-default");
+                    return parsedDraft.components.filter(c => c && c.id !== "breadboard-default");
                 }
             }
             const saved = localStorage.getItem(STORAGE_KEY);
             if (saved) {
                 const parsed = JSON.parse(saved);
                 if (parsed.components && Array.isArray(parsed.components)) {
-                    return parsed.components.filter(c => c.id !== "breadboard-default");
+                    return parsed.components.filter(c => c && c.id !== "breadboard-default");
                 }
             }
         } catch (e) {
@@ -362,6 +364,16 @@ function Workspace({ onBackToHome }) {
     });
     const [routingMode, setRoutingMode] = useState(() => {
         try {
+            const draft = sessionStorage.getItem(DRAFT_KEY);
+            if (draft) {
+                const parsed = JSON.parse(draft);
+                if (["curved", "manhattan", "straight"].includes(parsed?.routingMode)) return parsed.routingMode;
+            }
+            const savedProj = localStorage.getItem(STORAGE_KEY);
+            if (savedProj) {
+                const parsed = JSON.parse(savedProj);
+                if (["curved", "manhattan", "straight"].includes(parsed?.routingMode)) return parsed.routingMode;
+            }
             const saved = localStorage.getItem("twinlab_wire_routing_mode");
             return ["curved", "manhattan", "straight"].includes(saved) ? saved : "curved";
         } catch { return "curved"; }
@@ -914,7 +926,12 @@ function Workspace({ onBackToHome }) {
 
     // Real-Time SPICE/EDA Circuit Simulation
     const simulationResult = useMemo(() => {
-        return solveCircuit({ components, wires, isSimulating, mcuStates: mcuRuntimeStates });
+        return solveCircuit({
+            components: Array.isArray(components) ? components : [],
+            wires: Array.isArray(wires) ? wires : [],
+            isSimulating,
+            mcuStates: mcuRuntimeStates
+        });
     }, [components, wires, isSimulating, mcuRuntimeStates]);
 
     // Real-Time Overload Burnout & Polarity Diagnostics Notification
@@ -1013,7 +1030,7 @@ function Workspace({ onBackToHome }) {
         wifiRemoteBridge.publishWorkspaceSnapshot({
             isSimulating,
             boardName: board?.name || board?.type || "Circuit Studio",
-            components: components.map((c) => ({
+            components: (components || []).map((c) => ({
                 id: c.id,
                 type: c.type,
                 name: c.name,
@@ -1317,6 +1334,7 @@ function Workspace({ onBackToHome }) {
                     ...projectMeta,
                     components,
                     wires,
+                    routingMode,
                     firmwareCode: userCode,
                     lastEdited: "Just now",
                     updatedAt: new Date().toISOString()
@@ -1328,7 +1346,7 @@ function Workspace({ onBackToHome }) {
             }
         }, 400);
         return () => clearTimeout(timer);
-    }, [components, wires, userCode, projectMeta]);
+    }, [components, wires, routingMode, userCode, projectMeta]);
 
     // Save Project handler
     
@@ -1363,6 +1381,7 @@ function Workspace({ onBackToHome }) {
             components,
             wires,
             viewport,
+            routingMode,
             firmwareCode: userCode,
             status: "Saved",
             lastEdited: "Just now",
@@ -1391,7 +1410,7 @@ function Workspace({ onBackToHome }) {
             : `Project "${projectData.name}" saved locally • Click "Save to Account" to sync to Cloud ☁️`;
         setToastMessage(saveNotice);
         setTimeout(() => setToastMessage(null), 2500);
-    }, [components, wires, projectMeta, userCode, viewport]);
+    }, [components, wires, projectMeta, userCode, viewport, routingMode]);
 
     const handleSaveToAccountSuccess = useCallback((user) => {
         setIsSaveToAccountOpen(false);
@@ -1400,6 +1419,7 @@ function Workspace({ onBackToHome }) {
             components,
             wires,
             viewport,
+            routingMode,
             firmwareCode: userCode,
             status: "Cloud Synced",
             lastEdited: "Just now",
@@ -2383,11 +2403,12 @@ function Workspace({ onBackToHome }) {
 
     // Wire handlers
     const handleAddWire = (wire) => {
+        const wireWithMode = wire?.routingMode ? wire : { ...wire, routingMode };
         recordSnapshot();
-        setWires(prev => [...prev, wire]);
+        setWires(prev => [...prev, wireWithMode]);
         setIsUnsaved(true);
         if (collaborationService.roomId) {
-            collaborationService.broadcastMutation("ADD_WIRE", wire);
+            collaborationService.broadcastMutation("ADD_WIRE", wireWithMode);
         }
     };
 
@@ -2415,7 +2436,8 @@ function Workspace({ onBackToHome }) {
                 pointMap.set(key, { initialX: ap.initialX, initialY: ap.initialY });
             });
 
-            const nextWires = prevWires.map(w => {
+            const nextWires = (prevWires || []).map(w => {
+                if (!w || !Array.isArray(w.points)) return w;
                 const newPoints = w.points.map((pt, idx) => {
                     const key = `${w.id}-${idx}`;
                     if (pointMap.has(key)) {
@@ -2657,7 +2679,7 @@ function Workspace({ onBackToHome }) {
                 />
             )}
 
-            {/* View Mode Toggle: Keep both mounted once opened for instant 0ms switching */}
+            {/* View Mode Toggle: Keep Canvas & opened views mounted for instant switching */}
             <Suspense fallback={null}>
                 {(hasOpenedSchematic || viewMode === "schematic") && (
                     <div style={{ display: viewMode === "schematic" ? "contents" : "none" }}>
@@ -2672,6 +2694,28 @@ function Workspace({ onBackToHome }) {
                             onClose={() => setViewMode("simulation")}
                         />
                     </div>
+                )}
+                {viewMode === "pcb" && (
+                    <PcbView
+                        components={components}
+                        wires={wires}
+                        projectName={projectMeta.name || "Project - 1"}
+                        onClose={() => setViewMode("simulation")}
+                    />
+                )}
+                {viewMode === "arena" && (
+                    <ThreeArenaView
+                        components={components}
+                        simulationResult={simulationResult}
+                        isSimulating={isSimulating}
+                        onSensorFeedback={(distCm) => {
+                            const sonar = (componentsRef.current || []).find(c => c.type === "sensor-ultrasonic");
+                            if (sonar && Math.abs((sonar.distanceCm ?? 100) - distCm) >= 2) {
+                                updateComponentDirect(sonar.id, { distanceCm: distCm });
+                            }
+                        }}
+                        onClose={() => setViewMode("simulation")}
+                    />
                 )}
             </Suspense>
 

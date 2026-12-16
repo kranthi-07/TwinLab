@@ -25,7 +25,7 @@
     position: absolute;
     top: 72px;
     left: 20px;
-    right: 215px;
+    right: 360px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -38,7 +38,7 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1240px) {
     .schematic-toolbar {
         top: 116px;
         right: 20px;

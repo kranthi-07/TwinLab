@@ -968,6 +968,116 @@ export const COMPONENTS_CATALOG = [
         desc: "Classic Bluetooth 2.0+EDR SPP wireless UART transceiver (STATE, RXD, TXD, GND, VCC, EN) with live Web Bluetooth & terminal",
         tag: "Comms"
     },
+    {
+        id: "diode-1n4007",
+        name: "1N4007 Rectifier Diode",
+        type: "diode-1n4007",
+        category: "devices",
+        icon: "ri-arrow-right-circle-line",
+        width: 96,
+        height: 32,
+        desc: "1A 1000V general-purpose silicon rectifier & flyback protection diode (Anode -> Cathode)",
+        tag: "Passive"
+    },
+    {
+        id: "diode-1n4148",
+        name: "1N4148 Signal Diode",
+        type: "diode-1n4148",
+        category: "devices",
+        icon: "ri-arrow-right-circle-line",
+        width: 96,
+        height: 32,
+        desc: "High-speed 4ns switching signal diode (200mA, 100V) for logic clamping and signal clipping",
+        tag: "Passive"
+    },
+    {
+        id: "ic-555",
+        name: "NE555 Precision Timer IC",
+        type: "ic-555",
+        category: "devices",
+        icon: "ri-timer-flash-line",
+        width: 84,
+        height: 100,
+        desc: "8-pin DIP astable/monostable oscillator & PWM timer IC (GND, TRIG, OUT, RESET, CTRL, THRES, DISCH, VCC)",
+        tag: "IC"
+    },
+    {
+        id: "ic-lm358",
+        name: "LM358 Dual Op-Amp IC",
+        type: "ic-lm358",
+        category: "devices",
+        icon: "ri-pulse-line",
+        width: 84,
+        height: 100,
+        desc: "8-pin DIP dual operational amplifier & comparator IC (OUT1, IN1-, IN1+, GND, IN2+, IN2-, OUT2, VCC)",
+        tag: "IC"
+    },
+    {
+        id: "dc-supply",
+        name: "Variable Bench DC Power Supply",
+        type: "dc-supply",
+        category: "devices",
+        icon: "ri-battery-charge-line",
+        width: 148,
+        height: 112,
+        desc: "Adjustable 0–30V regulated lab DC bench supply with live current limiting (0.1A–5.0A)",
+        tag: "Power"
+    },
+    {
+        id: "sensor-dht22",
+        name: "DHT22 Temp & Humidity Sensor",
+        type: "sensor-dht22",
+        category: "devices",
+        icon: "ri-temp-hot-line",
+        width: 72,
+        height: 96,
+        desc: "Digital temperature (-40 to 80°C) & relative humidity (0–100%) sensor (VCC, DATA, GND)",
+        tag: "Sensor"
+    },
+    {
+        id: "sensor-mq2",
+        name: "MQ-2 Gas & Smoke Sensor",
+        type: "sensor-mq2",
+        category: "devices",
+        icon: "ri-fire-line",
+        width: 80,
+        height: 104,
+        desc: "LPG, smoke & combustible gas sensor module with analog AOUT and threshold DOUT (VCC, GND, DOUT, AOUT)",
+        tag: "Sensor"
+    },
+    {
+        id: "rotary-encoder",
+        name: "KY-040 Rotary Encoder",
+        type: "rotary-encoder",
+        category: "devices",
+        icon: "ri-refresh-line",
+        width: 84,
+        height: 96,
+        desc: "360° incremental quadrature encoder with push switch (CLK, DT, SW, VCC, GND)",
+        tag: "Input"
+    },
+    {
+        id: "rfid-rc522",
+        name: "RC522 RFID Reader (13.56MHz)",
+        type: "rfid-rc522",
+        category: "devices",
+        icon: "ri-bank-card-line",
+        width: 120,
+        height: 136,
+        desc: "SPI MIFARE 13.56MHz RFID card/keyfob reader (SDA, SCK, MOSI, MISO, IRQ, GND, RST, 3.3V)",
+        tag: "Comms"
+    },
+    {
+        id: "gps-neo6m",
+        name: "NEO-6M GPS Module",
+        type: "gps-neo6m",
+        category: "devices",
+        icon: "ri-map-pin-line",
+        width: 112,
+        height: 92,
+        desc: "UART NMEA-0183 satellite GPS receiver with ceramic patch antenna (VCC, RX, TX, GND)",
+        tag: "Sensor"
+    },
 
     // ==========================================
     // STARTERS (TINKERCAD GRADE PRE-BUILT CIRCUITS)

@@ -25,6 +25,40 @@ export default function MobileRemotePage({ sessionId }) {
     const [customPath, setCustomPath] = useState("/");
     const [serialInput, setSerialInput] = useState("");
     const [activeTab, setActiveTab] = useState("controls"); // controls | iot | serial
+    const [isFullscreen, setIsFullscreen] = useState(false);
+
+    useEffect(() => {
+        const onFsChange = () => {
+            setIsFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
+        };
+        document.addEventListener("fullscreenchange", onFsChange);
+        document.addEventListener("webkitfullscreenchange", onFsChange);
+        return () => {
+            document.removeEventListener("fullscreenchange", onFsChange);
+            document.removeEventListener("webkitfullscreenchange", onFsChange);
+        };
+    }, []);
+
+    const toggleFullscreen = useCallback(() => {
+        const docEl = document.documentElement;
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        if (!isFs) {
+            setIsFullscreen(true);
+            if (docEl.requestFullscreen) docEl.requestFullscreen().catch(() => {});
+            else if (docEl.webkitRequestFullscreen) docEl.webkitRequestFullscreen();
+        } else {
+            setIsFullscreen(false);
+            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+    }, []);
+
+    const exitRemote = useCallback(() => {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else if (document.webkitFullscreenElement) document.webkitExitFullscreen?.();
+        setIsFullscreen(false);
+        window.location.hash = "workspace";
+    }, []);
     const bcRef = useRef(null);
     const cloudRef = useRef(null);
     const clientIdRef = useRef(`mob_${Math.random().toString(36).slice(2, 9)}`);
@@ -212,8 +246,32 @@ export default function MobileRemotePage({ sessionId }) {
     };
 
     return (
-        <div className="mobile-remote-shell">
-            <header className="mobile-remote-header">
+        <div className={`mobile-remote-shell ${isFullscreen ? "is-fullscreen" : ""}`}>
+            {isFullscreen && (
+                <div className="mr-fs-floating-controls">
+                    <button
+                        type="button"
+                        className="mr-fs-pill-btn"
+                        onClick={toggleFullscreen}
+                        title="Exit Fullscreen"
+                    >
+                        <i className="ri-fullscreen-exit-line"></i>
+                        <span>Exit Full</span>
+                    </button>
+                    <button
+                        type="button"
+                        className="mr-fs-pill-btn exit"
+                        onClick={exitRemote}
+                        title="Exit Mobile Controller"
+                    >
+                        <i className="ri-logout-box-r-line"></i>
+                        <span>Exit</span>
+                    </button>
+                </div>
+            )}
+
+            {!isFullscreen && (
+                <header className="mobile-remote-header">
                 <div className="mr-brand">
                     <div className="mr-logo">
                         <i className="ri-cpu-line"></i>
@@ -246,9 +304,16 @@ export default function MobileRemotePage({ sessionId }) {
                     <button
                         type="button"
                         className="mr-exit-btn"
-                        onClick={() => {
-                            window.location.hash = "workspace";
-                        }}
+                        onClick={toggleFullscreen}
+                        title="Fullscreen (Hide Chrome Top/Bottom Bars)"
+                    >
+                        <i className="ri-fullscreen-line"></i>
+                        <span>Full</span>
+                    </button>
+                    <button
+                        type="button"
+                        className="mr-exit-btn"
+                        onClick={exitRemote}
                         title="Exit Remote & Return to Studio"
                     >
                         <i className="ri-logout-box-r-line"></i>
@@ -256,7 +321,9 @@ export default function MobileRemotePage({ sessionId }) {
                     </button>
                 </div>
             </header>
+            )}
 
+            {!isFullscreen && (
             <nav className="mr-tabs">
                 <button
                     type="button"
@@ -283,6 +350,7 @@ export default function MobileRemotePage({ sessionId }) {
                     Pins & Serial
                 </button>
             </nav>
+            )}
 
             <main className="mr-content">
                 {activeTab === "controls" && (

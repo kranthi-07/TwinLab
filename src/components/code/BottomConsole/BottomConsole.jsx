@@ -1,6 +1,7 @@
 import "./BottomConsole.css";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { copyTextToClipboard } from "../../../utils/clipboard";
+import { protocolBus } from "../../../simulation/protocolBus";
 
 function formatLogMessage(text) {
     if (!text || typeof text !== "string") return text;
@@ -39,7 +40,12 @@ function BottomConsole({
     const [autoScroll, setAutoScroll] = useState(true);
     const [isCopied, setIsCopied] = useState(false);
     const [copyFeedback, setCopyFeedback] = useState("");
+    const [busFrames, setBusFrames] = useState([]);
     const logContainerRef = useRef(null);
+
+    useEffect(() => {
+        return protocolBus.subscribe((frames) => setBusFrames(frames));
+    }, []);
 
     const handleCopyLogs = async () => {
         if (!displayLogs || displayLogs.length === 0) return;
@@ -178,6 +184,13 @@ function BottomConsole({
                             >
                                 Alerts
                             </button>
+                            <button
+                                type="button"
+                                className={`console-tab-btn ${filterCategory === "bus" ? "active" : ""}`}
+                                onClick={() => setFilterCategory("bus")}
+                            >
+                                Protocol ({busFrames.length})
+                            </button>
                             <input
                                 type="text"
                                 className="console-filter-input"
@@ -249,7 +262,24 @@ function BottomConsole({
             {!isCollapsed && (
                 <>
                     <div className="console-body" ref={logContainerRef}>
-                        {displayLogs.length === 0 ? (
+                        {filterCategory === "bus" ? (
+                            busFrames.length === 0 ? (
+                                <div className="console-empty">
+                                    <i className="ri-radar-line"></i>
+                                    <p>No decoded I2C / SPI / UART / CAN bus frames yet. Start simulation with an OLED, LCD, LoRa, or multi-MCU setup.</p>
+                                </div>
+                            ) : (
+                                <div className="console-log-list">
+                                    {busFrames.map((f) => (
+                                        <div key={f.id} className="console-log-item log-info is-serial">
+                                            <span className="log-time">{f.time}</span>
+                                            <span className="log-badge badge-serial">{f.protocol}</span>
+                                            <span className="log-msg">[{f.sourceBoardId} → {f.target}] {f.summary}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )
+                        ) : displayLogs.length === 0 ? (
                             <div className="console-empty">
                                 <i className="ri-terminal-line"></i>
                                 <p>

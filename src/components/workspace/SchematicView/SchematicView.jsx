@@ -4,7 +4,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { 
     calculateSchematicLayout, 
     mapWiresToSchematicNets,
-    getSchematicTerminalWorldPos 
+    getSchematicTerminalWorldPos,
+    getDynamicSchematicSpec
 } from "./schematicLayout";
 
 function SchematicView({
@@ -1012,6 +1013,251 @@ function SchematicView({
                                                 {!isPir && <line x1="48" y1="-6" x2="48" y2="0" stroke="#f8fafc" strokeWidth="2" />}
                                                 <text x={isPir ? 16 : 24} y="-48" textAnchor="middle" className="sch-ref-des">{des}</text>
                                                 <text x={isPir ? 16 : 24} y="14" textAnchor="middle" className="sch-val-label">{isPir ? "HC-SR501" : "HC-SR04"}</text>
+                                            </g>
+                                        );
+                                    })()}
+
+                                    {/* ---------------- N. DIODES (1N4007 / 1N4148) ---------------- */}
+                                    {(c.type === "diode-1n4007" || c.type === "diode-1n4148") && (
+                                        <g className="sym-diode">
+                                            <line x1="0" y1="16" x2="26" y2="16" stroke={isSelected ? "#FF8A00" : "#f8fafc"} strokeWidth="2.2" />
+                                            <polygon points="26,6 48,16 26,26" fill="rgba(56, 189, 248, 0.15)" stroke={isSelected ? "#FF8A00" : "#38bdf8"} strokeWidth="2.2" />
+                                            <line x1="48" y1="6" x2="48" y2="26" stroke={isSelected ? "#FF8A00" : "#f8fafc"} strokeWidth="2.6" strokeLinecap="round" />
+                                            <line x1="48" y1="16" x2="80" y2="16" stroke={isSelected ? "#FF8A00" : "#f8fafc"} strokeWidth="2.2" />
+                                            <circle cx="0" cy="16" r="3" fill="#38bdf8" />
+                                            <circle cx="80" cy="16" r="3" fill="#38bdf8" />
+                                            <text x="40" y="0" textAnchor="middle" className="sch-ref-des">{des}</text>
+                                            <text x="40" y="38" textAnchor="middle" className="sch-val-label">{c.type === "diode-1n4148" ? "1N4148" : "1N4007"}</text>
+                                        </g>
+                                    )}
+
+                                    {/* ---------------- O. DISCRETE IEEE SYMBOLS (SPST, LDR, MOSFET, INDUCTOR, LAMP, SOLAR, RGB, RELAY, VIB, SENSORS) ---------------- */}
+                                    {c.type === "switch-spst" && (
+                                        <g className="sym-spst">
+                                            <circle cx="0" cy="16" r="3.5" fill="#38bdf8" />
+                                            <circle cx="32" cy="16" r="3.5" fill="#38bdf8" />
+                                            <line x1="0" y1="16" x2="8" y2="16" stroke="#f8fafc" strokeWidth="2.2" />
+                                            <line x1="24" y1="16" x2="32" y2="16" stroke="#f8fafc" strokeWidth="2.2" />
+                                            <line x1="8" y1="16" x2="22" y2={c.switchState === "closed" ? "16" : "6"} stroke={isSelected ? "#FF8A00" : "#f8fafc"} strokeWidth="2.4" strokeLinecap="round" />
+                                            <text x="16" y="0" textAnchor="middle" className="sch-ref-des">{des}</text>
+                                        </g>
+                                    )}
+
+                                    {(c.type === "photoresistor" || c.type === "ldr" || c.type === "sensor-light") && (
+                                        <g className="sym-ldr">
+                                            <circle cx="16" cy="16" r="13" fill="rgba(15, 23, 42, 0.85)" stroke={isSelected ? "#FF8A00" : "#38bdf8"} strokeWidth="1.6" />
+                                            <path d="M 0 16 L 6 16 L 9 11 L 13 21 L 17 11 L 21 21 L 24 16 L 32 16" fill="none" stroke="#f8fafc" strokeWidth="2" />
+                                            <line x1="4" y1="2" x2="10" y2="7" stroke="#fbbf24" strokeWidth="1.4" markerEnd="url(#sch-arrow-marker)" />
+                                            <line x1="10" y1="-1" x2="16" y2="4" stroke="#fbbf24" strokeWidth="1.4" markerEnd="url(#sch-arrow-marker)" />
+                                            <circle cx="0" cy="16" r="3" fill="#38bdf8" />
+                                            <circle cx="32" cy="16" r="3" fill="#38bdf8" />
+                                            <text x="16" y="-6" textAnchor="middle" className="sch-ref-des">{des}</text>
+                                            <text x="16" y="38" textAnchor="middle" className="sch-val-label">LDR</text>
+                                        </g>
+                                    )}
+
+                                    {(c.type === "mosfet-n" || c.type === "mosfet-p" || c.type === "mosfet") && (
+                                        <g className="sym-mosfet">
+                                            <circle cx="22" cy="16" r="15" fill="rgba(15, 23, 42, 0.9)" stroke={isSelected ? "#FF8A00" : "#38bdf8"} strokeWidth="1.8" />
+                                            <line x1="0" y1="16" x2="14" y2="16" stroke="#f8fafc" strokeWidth="2" />
+                                            <line x1="14" y1="7" x2="14" y2="25" stroke="#f8fafc" strokeWidth="2.2" />
+                                            <line x1="18" y1="6" x2="18" y2="11" stroke="#f8fafc" strokeWidth="2.2" />
+                                            <line x1="18" y1="13.5" x2="18" y2="18.5" stroke="#f8fafc" strokeWidth="2.2" />
+                                            <line x1="18" y1="21" x2="18" y2="26" stroke="#f8fafc" strokeWidth="2.2" />
+                                            <line x1="18" y1="8" x2="32" y2="8" stroke="#f8fafc" strokeWidth="2" />
+                                            <line x1="32" y1="0" x2="32" y2="8" stroke="#f8fafc" strokeWidth="2" />
+                                            <line x1="18" y1="16" x2="32" y2="16" stroke="#f8fafc" strokeWidth="1.8" />
+                                            <line x1="18" y1="24" x2="32" y2="24" stroke="#f8fafc" strokeWidth="2" />
+                                            <line x1="32" y1="16" x2="32" y2="32" stroke="#f8fafc" strokeWidth="2" />
+                                            <circle cx="0" cy="16" r="3" fill="#38bdf8" />
+                                            <circle cx="32" cy="0" r="3" fill="#38bdf8" />
+                                            <circle cx="32" cy="32" r="3" fill="#38bdf8" />
+                                            <text x="16" y="-8" textAnchor="middle" className="sch-ref-des">{des}</text>
+                                            <text x="16" y="44" textAnchor="middle" className="sch-val-label">{c.type === "mosfet-p" ? "PMOS" : "NMOS"}</text>
+                                        </g>
+                                    )}
+
+                                    {c.type === "inductor" && (
+                                        <g className="sym-inductor">
+                                            <path d="M 0 12 L 10 12 A 5.5 6 0 0 1 21 12 A 5.5 6 0 0 1 32 12 A 5.5 6 0 0 1 43 12 A 5.5 6 0 0 1 54 12 L 64 12" fill="none" stroke={isSelected ? "#FF8A00" : "#f8fafc"} strokeWidth="2.2" />
+                                            <circle cx="0" cy="12" r="3" fill="#38bdf8" />
+                                            <circle cx="64" cy="12" r="3" fill="#38bdf8" />
+                                            <text x="32" y="-2" textAnchor="middle" className="sch-ref-des">{des}</text>
+                                            <text x="32" y="28" textAnchor="middle" className="sch-val-label">{c.inductance || "10mH"}</text>
+                                        </g>
+                                    )}
+
+                                    {c.type === "light-bulb" && (
+                                        <g className="sym-lamp">
+                                            <line x1="0" y1="16" x2="10" y2="16" stroke="#f8fafc" strokeWidth="2.2" />
+                                            <line x1="38" y1="16" x2="48" y2="16" stroke="#f8fafc" strokeWidth="2.2" />
+                                            <circle cx="24" cy="16" r="14" fill="rgba(250, 204, 21, 0.1)" stroke={isSelected ? "#FF8A00" : "#facc15"} strokeWidth="2.2" />
+                                            <line x1="15" y1="7" x2="33" y2="25" stroke="#facc15" strokeWidth="2" />
+                                            <line x1="33" y1="7" x2="15" y2="25" stroke="#facc15" strokeWidth="2" />
+                                            <circle cx="0" cy="16" r="3" fill="#38bdf8" />
+                                            <circle cx="48" cy="16" r="3" fill="#38bdf8" />
+                                            <text x="24" y="-4" textAnchor="middle" className="sch-ref-des">{des}</text>
+                                            <text x="24" y="42" textAnchor="middle" className="sch-val-label">LAMP</text>
+                                        </g>
+                                    )}
+
+                                    {c.type === "solar-panel" && (
+                                        <g className="sym-solar">
+                                            <rect x="6" y="-4" width="52" height="26" rx="3" fill="rgba(30, 58, 138, 0.45)" stroke={isSelected ? "#FF8A00" : "#38bdf8"} strokeWidth="2" />
+                                            <line x1="6" y1="9" x2="58" y2="9" stroke="#38bdf8" strokeWidth="1" />
+                                            <line x1="23" y1="-4" x2="23" y2="22" stroke="#38bdf8" strokeWidth="1" />
+                                            <line x1="41" y1="-4" x2="41" y2="22" stroke="#38bdf8" strokeWidth="1" />
+                                            <line x1="16" y1="22" x2="16" y2="32" stroke="#ef4444" strokeWidth="2" />
+                                            <line x1="48" y1="22" x2="48" y2="32" stroke="#94a3b8" strokeWidth="2" />
+                                            <circle cx="16" cy="32" r="3" fill="#ef4444" />
+                                            <circle cx="48" cy="32" r="3" fill="#38bdf8" />
+                                            <text x="32" y="-10" textAnchor="middle" className="sch-ref-des">{des}</text>
+                                            <text x="32" y="46" textAnchor="middle" className="sch-val-label">SOLAR PV</text>
+                                        </g>
+                                    )}
+
+                                    {c.type === "led-rgb" && (
+                                        <g className="sym-led-rgb">
+                                            <rect x="-4" y="0" width="56" height="36" rx="4" fill="rgba(15, 23, 42, 0.9)" stroke={isSelected ? "#FF8A00" : "#38bdf8"} strokeWidth="2" />
+                                            <text x="24" y="21" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#f8fafc" fontFamily="monospace">RGB LED</text>
+                                            {[{ x: 0, l: "R", c: "#ef4444" }, { x: 16, l: "−", c: "#94a3b8" }, { x: 32, l: "G", c: "#22c55e" }, { x: 48, l: "B", c: "#3b82f6" }].map(p => (
+                                                <g key={p.l}>
+                                                    <line x1={p.x} y1="36" x2={p.x} y2="48" stroke="#f8fafc" strokeWidth="1.8" />
+                                                    <circle cx={p.x} cy="48" r="2.8" fill={p.c} />
+                                                    <text x={p.x} y="32" textAnchor="middle" fontSize="7" fill={p.c} fontWeight="bold">{p.l}</text>
+                                                </g>
+                                            ))}
+                                            <text x="24" y="-6" textAnchor="middle" className="sch-ref-des">{des}</text>
+                                        </g>
+                                    )}
+
+                                    {c.type === "relay-spdt" && (
+                                        <g className="sym-relay">
+                                            <rect x="-4" y="-4" width="72" height="40" rx="4" fill="rgba(15, 23, 42, 0.9)" stroke={isSelected ? "#FF8A00" : "#38bdf8"} strokeWidth="1.8" strokeDasharray="4 2" />
+                                            <rect x="6" y="6" width="14" height="20" rx="2" fill="none" stroke="#f8fafc" strokeWidth="1.8" />
+                                            <line x1="0" y1="0" x2="13" y2="6" stroke="#f8fafc" strokeWidth="1.8" />
+                                            <line x1="0" y1="32" x2="13" y2="26" stroke="#f8fafc" strokeWidth="1.8" />
+                                            <line x1="48" y1="16" x2="64" y2="32" stroke="#38bdf8" strokeWidth="2.2" />
+                                            <circle cx="0" cy="0" r="3" fill="#38bdf8" />
+                                            <circle cx="0" cy="32" r="3" fill="#38bdf8" />
+                                            <circle cx="48" cy="16" r="3" fill="#38bdf8" />
+                                            <circle cx="64" cy="0" r="3" fill="#38bdf8" />
+                                            <circle cx="64" cy="32" r="3" fill="#38bdf8" />
+                                            <text x="32" y="-10" textAnchor="middle" className="sch-ref-des">{des}</text>
+                                            <text x="32" y="48" textAnchor="middle" className="sch-val-label">SPDT RELAY</text>
+                                        </g>
+                                    )}
+
+                                    {c.type === "motor-vibration" && (
+                                        <g className="sym-motor-vib">
+                                            <line x1="0" y1="0" x2="8" y2="0" stroke="#f8fafc" strokeWidth="2.2" />
+                                            <line x1="40" y1="0" x2="48" y2="0" stroke="#f8fafc" strokeWidth="2.2" />
+                                            <circle cx="24" cy="0" r="15" fill="rgba(15, 23, 42, 0.9)" stroke={isSelected ? "#FF8A00" : "#38bdf8"} strokeWidth="2.2" />
+                                            <text x="24" y="4" textAnchor="middle" fontSize="10" fontWeight="900" fill="#38bdf8">M~</text>
+                                            <circle cx="0" cy="0" r="3" fill="#38bdf8" />
+                                            <circle cx="48" cy="0" r="3" fill="#38bdf8" />
+                                            <text x="24" y="-20" textAnchor="middle" className="sch-ref-des">{des}</text>
+                                            <text x="24" y="26" textAnchor="middle" className="sch-val-label">VIB MOTOR</text>
+                                        </g>
+                                    )}
+
+                                    {(c.type === "sensor-temp" || c.type === "sensor-temperature" || c.type === "sensor-tmp36" || c.type === "sensor-soil" || c.type === "sensor-soil-moisture") && (
+                                        <g className="sym-sensor-3pin">
+                                            <rect x="-8" y="-36" width="48" height="30" rx="4" fill="rgba(15, 23, 42, 0.9)" stroke={isSelected ? "#FF8A00" : "#38bdf8"} strokeWidth="2" />
+                                            <text x="16" y="-18" textAnchor="middle" fontSize="8" fill="#38bdf8" fontWeight="bold">
+                                                {c.type.includes("soil") ? "SOIL" : "TMP36"}
+                                            </text>
+                                            <line x1="0" y1="-6" x2="0" y2="0" stroke="#f8fafc" strokeWidth="2" />
+                                            <line x1="16" y1="-6" x2="16" y2="0" stroke="#f8fafc" strokeWidth="2" />
+                                            <line x1="32" y1="-6" x2="32" y2="0" stroke="#f8fafc" strokeWidth="2" />
+                                            <circle cx="0" cy="0" r="3.2" fill="#38bdf8" />
+                                            <circle cx="16" cy="0" r="3.2" fill="#38bdf8" />
+                                            <circle cx="32" cy="0" r="3.2" fill="#38bdf8" />
+                                            <text x="16" y="-42" textAnchor="middle" className="sch-ref-des">{des}</text>
+                                        </g>
+                                    )}
+
+                                    {(c.type === "sensor-force" || c.type === "sensor-flex") && (
+                                        <g className="sym-sensor-2pin">
+                                            <rect x="-4" y="4" width="40" height="24" rx="3" fill="rgba(15, 23, 42, 0.9)" stroke={isSelected ? "#FF8A00" : "#38bdf8"} strokeWidth="2" />
+                                            <text x="16" y="19" textAnchor="middle" fontSize="8" fill="#38bdf8" fontWeight="bold">
+                                                {c.type === "sensor-force" ? "FSR" : "FLEX"}
+                                            </text>
+                                            <circle cx="0" cy="16" r="3" fill="#38bdf8" />
+                                            <circle cx="32" cy="16" r="3" fill="#38bdf8" />
+                                            <text x="16" y="-4" textAnchor="middle" className="sch-ref-des">{des}</text>
+                                        </g>
+                                    )}
+
+                                    {/* ---------------- P. DRONE DISCRETE SYMBOLS (BLDC, 3S LIPO) ---------------- */}
+                                    {c.type === "motor-bldc" && (
+                                        <g className="sym-bldc">
+                                            <circle cx="24" cy="18" r="16" fill="rgba(15, 23, 42, 0.9)" stroke={isSelected ? "#FF8A00" : "#38bdf8"} strokeWidth="2.2" />
+                                            <text x="24" y="22" textAnchor="middle" fontSize="10" fontWeight="900" fill="#38bdf8" fontFamily="monospace">3Φ M</text>
+                                            <line x1="0" y1="8" x2="10" y2="12" stroke="#f8fafc" strokeWidth="1.8" />
+                                            <line x1="0" y1="18" x2="8" y2="18" stroke="#f8fafc" strokeWidth="1.8" />
+                                            <line x1="0" y1="28" x2="10" y2="24" stroke="#f8fafc" strokeWidth="1.8" />
+                                            <circle cx="0" cy="8" r="2.8" fill="#38bdf8" />
+                                            <circle cx="0" cy="18" r="2.8" fill="#38bdf8" />
+                                            <circle cx="0" cy="28" r="2.8" fill="#38bdf8" />
+                                            <text x="24" y="-4" textAnchor="middle" className="sch-ref-des">{des}</text>
+                                            <text x="24" y="46" textAnchor="middle" className="sch-val-label">2300KV BLDC</text>
+                                        </g>
+                                    )}
+
+                                    {c.type === "battery-lipo" && (
+                                        <g className="sym-lipo">
+                                            <line x1="0" y1="16" x2="16" y2="16" stroke="#ef4444" strokeWidth="2.2" />
+                                            <line x1="48" y1="16" x2="64" y2="16" stroke="#94a3b8" strokeWidth="2.2" />
+                                            <line x1="16" y1="4" x2="16" y2="28" stroke="#ef4444" strokeWidth="3" />
+                                            <line x1="24" y1="9" x2="24" y2="23" stroke="#f8fafc" strokeWidth="4" />
+                                            <line x1="34" y1="4" x2="34" y2="28" stroke="#f8fafc" strokeWidth="3" />
+                                            <line x1="42" y1="9" x2="42" y2="23" stroke="#94a3b8" strokeWidth="4" />
+                                            <circle cx="0" cy="16" r="3" fill="#ef4444" />
+                                            <circle cx="64" cy="16" r="3" fill="#38bdf8" />
+                                            <text x="8" y="8" fontSize="9" fill="#ef4444" fontWeight="bold">+</text>
+                                            <text x="54" y="8" fontSize="9" fill="#94a3b8" fontWeight="bold">−</text>
+                                            <text x="32" y="-4" textAnchor="middle" className="sch-ref-des">{des}</text>
+                                            <text x="32" y="40" textAnchor="middle" className="sch-val-label">3S 11.1V LiPo</text>
+                                        </g>
+                                    )}
+
+                                    {/* ---------------- Q. UNIVERSAL IEEE IC / MCU / MODULE BLOCKS ---------------- */}
+                                    {(() => {
+                                        const spec = getDynamicSchematicSpec(c.type);
+                                        if (!spec) return null;
+                                        const { width: w, height: h, title, leftPins, rightPins } = spec;
+                                        const displayTitle = c.type === "dc-supply"
+                                            ? `${Number(c.voltage ?? 12).toFixed(1)}V DC PSU`
+                                            : title;
+                                        return (
+                                            <g className="sym-ic-dynamic">
+                                                <rect
+                                                    x="0"
+                                                    y="0"
+                                                    width={w}
+                                                    height={h}
+                                                    rx="5"
+                                                    fill="rgba(15, 23, 42, 0.94)"
+                                                    stroke={isSelected ? "#FF8A00" : "#38bdf8"}
+                                                    strokeWidth="2"
+                                                />
+                                                <text x={w / 2} y="16" textAnchor="middle" className="sch-mcu-title font-mono">{displayTitle}</text>
+                                                {leftPins.map((p, idx) => (
+                                                    <g key={`l-${p.key}-${idx}`}>
+                                                        <line x1={p.x} y1={p.y} x2="0" y2={p.y} stroke="#38bdf8" strokeWidth="1.8" />
+                                                        <circle cx={p.x} cy={p.y} r="2.6" fill="#38bdf8" />
+                                                        <text x="6" y={p.y + 3} fontSize="7.8" fill="#cbd5e1" fontFamily="monospace">{p.label}</text>
+                                                    </g>
+                                                ))}
+                                                {rightPins.map((p, idx) => (
+                                                    <g key={`r-${p.key}-${idx}`}>
+                                                        <line x1={w} y1={p.y} x2={p.x} y2={p.y} stroke="#38bdf8" strokeWidth="1.8" />
+                                                        <circle cx={p.x} cy={p.y} r="2.6" fill="#38bdf8" />
+                                                        <text x={w - 6} y={p.y + 3} textAnchor="end" fontSize="7.8" fill="#cbd5e1" fontFamily="monospace">{p.label}</text>
+                                                    </g>
+                                                ))}
+                                                <text x={w / 2} y={h + 14} textAnchor="middle" className="sch-ref-des">{des}</text>
                                             </g>
                                         );
                                     })()}

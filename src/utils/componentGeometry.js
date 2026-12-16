@@ -472,6 +472,63 @@ export function getComponentTerminalPoints(c) {
             pts.push(toWorld(18 + idx * 18, 68, pin));
         });
     }
+    // 26G. Rectifier & Signal Diodes (1N4007, 1N4148): Anode (8,16), Cathode (88,16)
+    else if (c.type === "diode-1n4007" || c.type === "diode-1n4148") {
+        pts.push(
+            toWorld(8, 16, "anode"),
+            toWorld(88, 16, "cathode")
+        );
+    }
+    // 26H. 8-Pin DIP ICs (NE555 Timer, LM358 Dual Op-Amp)
+    else if (c.type === "ic-555" || c.type === "ic-lm358") {
+        const leftLabels = c.type === "ic-555"
+            ? ["gnd", "trig", "out", "reset"]
+            : ["out1", "in1_neg", "in1_pos", "gnd"];
+        const rightLabels = c.type === "ic-555"
+            ? ["vcc", "disch", "thres", "ctrl"]
+            : ["vcc", "out2", "in2_neg", "in2_pos"];
+        leftLabels.forEach((lbl, idx) => pts.push(toWorld(8, 22 + idx * 18, lbl)));
+        rightLabels.forEach((lbl, idx) => pts.push(toWorld(76, 22 + idx * 18, lbl)));
+    }
+    // 26I. Variable Bench DC Power Supply
+    else if (c.type === "dc-supply") {
+        pts.push(
+            toWorld(116, 98, "pos"),
+            toWorld(132, 98, "neg")
+        );
+    }
+    // 26J. DHT22 Temp & Humidity Sensor (VCC, DATA, GND)
+    else if (c.type === "sensor-dht22") {
+        pts.push(
+            toWorld(16, 86, "vcc"),
+            toWorld(36, 86, "data"),
+            toWorld(56, 86, "gnd")
+        );
+    }
+    // 26K. MQ-2 Gas & Smoke Sensor (VCC, GND, DOUT, AOUT)
+    else if (c.type === "sensor-mq2") {
+        ["vcc", "gnd", "dout", "aout"].forEach((pin, idx) => {
+            pts.push(toWorld(16 + idx * 16, 94, pin));
+        });
+    }
+    // 26L. KY-040 Rotary Encoder (CLK, DT, SW, VCC, GND)
+    else if (c.type === "rotary-encoder") {
+        ["clk", "dt", "sw", "vcc", "gnd"].forEach((pin, idx) => {
+            pts.push(toWorld(12 + idx * 15, 86, pin));
+        });
+    }
+    // 26M. RC522 RFID Reader (SDA, SCK, MOSI, MISO, IRQ, GND, RST, 3V3)
+    else if (c.type === "rfid-rc522") {
+        ["sda", "sck", "mosi", "miso", "irq", "gnd", "rst", "vcc"].forEach((pin, idx) => {
+            pts.push(toWorld(12 + idx * 13.5, 126, pin));
+        });
+    }
+    // 26N. NEO-6M GPS Module (VCC, RX, TX, GND)
+    else if (c.type === "gps-neo6m") {
+        ["vcc", "rx", "tx", "gnd"].forEach((pin, idx) => {
+            pts.push(toWorld(24 + idx * 20, 82, pin));
+        });
+    }
     // 27. Multimeter Probes
     else if (c.type === "multimeter") {
         const pRed = c.probeRed || { x: c.x + 160, y: c.y + 48 };
@@ -494,16 +551,16 @@ export function getComponentTerminalPoints(c) {
  * snapping them seamlessly to accurate physical metallic terminal contacts.
  */
 export function migrateLegacyComponentWires(wires = [], components = []) {
-    if (!wires || !wires.length || !components || !components.length) return wires;
+    if (!Array.isArray(wires) || !wires.length || !Array.isArray(components) || !components.length) return Array.isArray(wires) ? wires : [];
     // Modern L298N uses exact terminal coordinates in getComponentTerminalPoints; skip legacy L298N coordinate remapping
     // to prevent shifting ENA/IN2/IN4/OUT3/OUT4 wires onto wrong pins on load.
     const l298Components = [];
-    const l293Shields = components.filter(c => c.type === "shield-l293d");
+    const l293Shields = components.filter(c => c && c.type === "shield-l293d");
     if (!l298Components.length && !l293Shields.length) return wires;
 
     let hasChanged = false;
     const migrated = wires.map(w => {
-        if (!w.points || !w.points.length) return w;
+        if (!w || !Array.isArray(w.points) || !w.points.length) return w;
         let pointsChanged = false;
         const newPoints = w.points.map(pt => {
             // Check L298N modules

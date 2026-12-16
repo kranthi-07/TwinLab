@@ -36,6 +36,16 @@ const COMPONENT_META = {
     "sensor-soil": { label: "Soil Moisture Sensor", icon: "ri-drop-line" },
     "sensor-soil-moisture": { label: "Soil Moisture Sensor", icon: "ri-drop-line" },
     "diode": { label: "1N4007 Diode", icon: "ri-arrow-right-s-line" },
+    "diode-1n4007": { label: "1N4007 Rectifier Diode", icon: "ri-arrow-right-circle-line" },
+    "diode-1n4148": { label: "1N4148 Signal Diode", icon: "ri-arrow-right-circle-line" },
+    "ic-555": { label: "NE555 Timer IC", icon: "ri-timer-flash-line" },
+    "ic-lm358": { label: "LM358 Dual Op-Amp", icon: "ri-pulse-line" },
+    "dc-supply": { label: "Bench DC Supply", icon: "ri-battery-charge-line" },
+    "sensor-dht22": { label: "DHT22 Temp/Hum", icon: "ri-temp-hot-line" },
+    "sensor-mq2": { label: "MQ-2 Gas Sensor", icon: "ri-fire-line" },
+    "rotary-encoder": { label: "KY-040 Encoder", icon: "ri-refresh-line" },
+    "rfid-rc522": { label: "RC522 RFID Reader", icon: "ri-bank-card-line" },
+    "gps-neo6m": { label: "NEO-6M GPS", icon: "ri-map-pin-line" },
     "relay": { label: "5V Relay Module", icon: "ri-toggle-fill" },
     "servo-sg90": { label: "Micro Servo SG90", icon: "ri-settings-4-line" },
     "transistor": { label: "NPN Transistor (2N2222)", icon: "ri-git-commit-line" },
@@ -2438,6 +2448,30 @@ function TopFloatingBar({
                     <i className="ri-git-branch-line"></i>
                     <span>Schematic</span>
                 </button>
+                <button 
+                    type="button"
+                    className={`view-segment-btn ${effectiveViewMode === "pcb" ? "active" : ""}`}
+                    onClick={() => {
+                        if (onChangeViewMode) onChangeViewMode("pcb");
+                        else setInternalViewMode("pcb");
+                    }}
+                    title="2-Layer PCB Layout & Gerber Export"
+                >
+                    <i className="ri-artboard-2-line"></i>
+                    <span>PCB</span>
+                </button>
+                <button 
+                    type="button"
+                    className={`view-segment-btn ${effectiveViewMode === "arena" ? "active" : ""}`}
+                    onClick={() => {
+                        if (onChangeViewMode) onChangeViewMode("arena");
+                        else setInternalViewMode("arena");
+                    }}
+                    title="3D Digital Twin Physics Arena"
+                >
+                    <i className="ri-3d-cube-sphere-line"></i>
+                    <span>3D Arena</span>
+                </button>
             </div>
 
             {/* ============================================================
@@ -2956,11 +2990,141 @@ function TopFloatingBar({
                                     )}
 
                                     {/* Logic Gates (DIP-14) */}
-                                    {selectedComponent.type?.startsWith("ic-") && (
+                                    {selectedComponent.type?.startsWith("ic-") && selectedComponent.type !== "ic-555" && selectedComponent.type !== "ic-lm358" && (
                                         <IcLogicGateControl
                                             component={selectedComponent}
                                             onUpdate={onUpdateComponent}
                                         />
+                                    )}
+
+                                    {/* NE555 Timer IC */}
+                                    {selectedComponent.type === "ic-555" && (
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>Freq (Hz):</span>
+                                            <input
+                                                type="range"
+                                                min="1"
+                                                max="50"
+                                                value={selectedComponent.frequencyHz ?? 2}
+                                                onChange={(e) => onUpdateComponent({ frequencyHz: Number(e.target.value) })}
+                                                style={{ width: 85 }}
+                                            />
+                                            <span style={{ fontSize: 11, color: "#38bdf8", fontFamily: "monospace" }}>{selectedComponent.frequencyHz ?? 2} Hz</span>
+                                        </div>
+                                    )}
+
+                                    {/* Variable Bench DC Power Supply */}
+                                    {selectedComponent.type === "dc-supply" && (
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>V:</span>
+                                            <input
+                                                type="range"
+                                                min="0"
+                                                max="30"
+                                                step="0.5"
+                                                value={selectedComponent.voltage ?? 12}
+                                                onChange={(e) => onUpdateComponent({ voltage: Number(e.target.value) })}
+                                                style={{ width: 80 }}
+                                            />
+                                            <span style={{ fontSize: 11, color: "#22d3ee", fontFamily: "monospace" }}>{Number(selectedComponent.voltage ?? 12).toFixed(1)}V</span>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>I-Lim:</span>
+                                            <input
+                                                type="range"
+                                                min="0.1"
+                                                max="5"
+                                                step="0.1"
+                                                value={selectedComponent.currentLimit ?? 2}
+                                                onChange={(e) => onUpdateComponent({ currentLimit: Number(e.target.value) })}
+                                                style={{ width: 65 }}
+                                            />
+                                            <span style={{ fontSize: 11, color: "#34d399", fontFamily: "monospace" }}>{Number(selectedComponent.currentLimit ?? 2).toFixed(1)}A</span>
+                                        </div>
+                                    )}
+
+                                    {/* DHT22 Temp & Humidity */}
+                                    {selectedComponent.type === "sensor-dht22" && (
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>Temp:</span>
+                                            <input
+                                                type="range"
+                                                min="-20"
+                                                max="80"
+                                                value={selectedComponent.temperature ?? 24}
+                                                onChange={(e) => onUpdateComponent({ temperature: Number(e.target.value) })}
+                                                style={{ width: 70 }}
+                                            />
+                                            <span style={{ fontSize: 11, color: "#f59e0b", fontFamily: "monospace" }}>{selectedComponent.temperature ?? 24}°C</span>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>Hum:</span>
+                                            <input
+                                                type="range"
+                                                min="0"
+                                                max="100"
+                                                value={selectedComponent.humidity ?? 55}
+                                                onChange={(e) => onUpdateComponent({ humidity: Number(e.target.value) })}
+                                                style={{ width: 70 }}
+                                            />
+                                            <span style={{ fontSize: 11, color: "#38bdf8", fontFamily: "monospace" }}>{selectedComponent.humidity ?? 55}%</span>
+                                        </div>
+                                    )}
+
+                                    {/* MQ-2 Gas & Smoke Sensor */}
+                                    {selectedComponent.type === "sensor-mq2" && (
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>Gas PPM:</span>
+                                            <input
+                                                type="range"
+                                                min="50"
+                                                max="1000"
+                                                step="10"
+                                                value={selectedComponent.gasPpm ?? 180}
+                                                onChange={(e) => onUpdateComponent({ gasPpm: Number(e.target.value) })}
+                                                style={{ width: 95 }}
+                                            />
+                                            <span style={{ fontSize: 11, color: (selectedComponent.gasPpm ?? 180) > 400 ? "#ef4444" : "#22c55e", fontFamily: "monospace" }}>{selectedComponent.gasPpm ?? 180} PPM</span>
+                                        </div>
+                                    )}
+
+                                    {/* RC522 RFID UID */}
+                                    {selectedComponent.type === "rfid-rc522" && (
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>Card UID:</span>
+                                            <input
+                                                type="text"
+                                                value={selectedComponent.rfidUid || "A1:B2:C3:D4"}
+                                                onChange={(e) => onUpdateComponent({ rfidUid: e.target.value })}
+                                                style={{ width: 92, padding: "2px 6px", fontSize: 11, fontFamily: "monospace", background: "#0f172a", color: "#38bdf8", border: "1px solid #334155", borderRadius: 5 }}
+                                            />
+                                            <button
+                                                type="button"
+                                                className="motor-mode-btn active"
+                                                onClick={() => onUpdateComponent({ rfidTapAt: Date.now() })}
+                                                style={{ padding: "2px 8px", fontSize: 11 }}
+                                            >
+                                                Tap Card
+                                            </button>
+                                        </div>
+                                    )}
+
+                                    {/* NEO-6M GPS Coordinates */}
+                                    {selectedComponent.type === "gps-neo6m" && (
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>Lat:</span>
+                                            <input
+                                                type="number"
+                                                step="0.001"
+                                                value={selectedComponent.gpsLat ?? 17.385}
+                                                onChange={(e) => onUpdateComponent({ gpsLat: Number(e.target.value) })}
+                                                style={{ width: 66, padding: "2px 5px", fontSize: 11, fontFamily: "monospace", background: "#0f172a", color: "#38bdf8", border: "1px solid #334155", borderRadius: 5 }}
+                                            />
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>Lon:</span>
+                                            <input
+                                                type="number"
+                                                step="0.001"
+                                                value={selectedComponent.gpsLon ?? 78.4867}
+                                                onChange={(e) => onUpdateComponent({ gpsLon: Number(e.target.value) })}
+                                                style={{ width: 66, padding: "2px 5px", fontSize: 11, fontFamily: "monospace", background: "#0f172a", color: "#38bdf8", border: "1px solid #334155", borderRadius: 5 }}
+                                            />
+                                        </div>
                                     )}
 
                                     {/* LED */}

@@ -3,6 +3,7 @@
 import { soundManager } from "../utils/audioManager.js";
 import { virtualIotEngine } from "./virtualIotEngine.js";
 import { virtualBluetoothEngine } from "./virtualBluetoothEngine.js";
+import { protocolBus } from "./protocolBus.js";
 import { 
     ARDUINO_PINS, 
     ARDUINO_MEGA_PINS, 
@@ -2372,6 +2373,60 @@ export class McuExecutionSession {
                 connected() { return virtualBluetoothEngine.isConnected; }
                 hasClient() { return virtualBluetoothEngine.isConnected; }
             },
+            __DHT: class {
+                begin() {}
+                readTemperature() {
+                    const comps = this.callbacks?.getComponents ? this.callbacks.getComponents() : (context.__getComponents ? context.__getComponents() : []);
+                    const dht = (comps || []).find(c => c.type === "sensor-dht22");
+                    return dht && dht.temperature != null ? Number(dht.temperature) : 24.0;
+                }
+                readHumidity() {
+                    const comps = context.__getComponents ? context.__getComponents() : [];
+                    const dht = (comps || []).find(c => c.type === "sensor-dht22");
+                    return dht && dht.humidity != null ? Number(dht.humidity) : 55.0;
+                }
+                computeHeatIndex(t, h) { return Number(t) + 0.05 * Number(h); }
+            },
+            __MFRC522: class {
+                constructor() {
+                    this._lastTap = 0;
+                    this.uid = { size: 4, uidByte: [0xA1, 0xB2, 0xC3, 0xD4] };
+                }
+                PCD_Init() {}
+                PICC_IsNewCardPresent() {
+                    const comps = context.__getComponents ? context.__getComponents() : [];
+                    const rfid = (comps || []).find(c => c.type === "rfid-rc522");
+                    if (!rfid || !rfid.rfidTapAt) return false;
+                    if (rfid.rfidTapAt > this._lastTap) {
+                        this._lastTap = rfid.rfidTapAt;
+                        const bytes = String(rfid.rfidUid || "A1:B2:C3:D4").split(/[:\s-]+/).map(h => parseInt(h, 16) || 0);
+                        if (bytes.length >= 4) this.uid = { size: bytes.length, uidByte: bytes };
+                        return true;
+                    }
+                    return false;
+                }
+                PICC_ReadCardSerial() { return true; }
+                PICC_HaltA() {}
+                PCD_StopCrypto1() {}
+            },
+            __TinyGPSPlus: class {
+                constructor() {
+                    const getGps = () => {
+                        const comps = context.__getComponents ? context.__getComponents() : [];
+                        return (comps || []).find(c => c.type === "gps-neo6m");
+                    };
+                    this.location = {
+                        isValid: () => Boolean(getGps()),
+                        lat: () => { const g = getGps(); return g && g.gpsLat != null ? Number(g.gpsLat) : 17.3850; },
+                        lng: () => { const g = getGps(); return g && g.gpsLon != null ? Number(g.gpsLon) : 78.4867; }
+                    };
+                    this.satellites = {
+                        isValid: () => Boolean(getGps()),
+                        value: () => 8
+                    };
+                }
+                encode() { return true; }
+            },
             __getComponents: () => (this.callbacks.getComponents ? this.callbacks.getComponents() : []),
             __getWires: () => (this.callbacks.getWires ? this.callbacks.getWires() : []),
             __onUpdateComponent: (id, updates) => {
@@ -2413,7 +2468,13 @@ export class McuExecutionSession {
                 const tempSen = comps.find(c => c.type === "sensor-temp" || c.type === "sensor-temperature" || c.type === "sensor-tmp36");
                 const photo = comps.find(c => c.type === "photoresistor");
                 const soil = comps.find(c => c.type === "sensor-soil" || c.type === "sensor-soil-moisture");
+                const mq2 = comps.find(c => c.type === "sensor-mq2");
                 const pot = comps.find(c => c.type === "potentiometer");
+
+                if (mq2 && (pStr === "A3" || pStr === "3" || pStr === "34" || (!tempSen && !pot && !photo && !soil))) {
+                    const ppm = mq2.gasPpm != null ? Number(mq2.gasPpm) : 180;
+                    return Math.min(1023, Math.max(0, Math.round((ppm / 1000) * 1023)));
+                }
 
                 if (tempSen && (pStr === "A0" || pStr === "0" || (!pot && !photo && !soil))) {
                     const temp = tempSen.temperature != null ? Number(tempSen.temperature) : 25;
@@ -3397,11 +3458,19 @@ export class McuExecutionSession {
             begin: (sda, scl) => {
                 if (sda != null && scl != null) context.__i2cPins = { sda, scl };
             },
-            beginTransmission: function(addr) { this._txAddr = addr; },
-            write: () => 1,
+            beginTransmission: function(addr) { this._txAddr = addr; this._txBytes = []; },
+            write: function(b) { (this._txBytes ??= []).push(b); return 1; },
             endTransmission: function() {
                 if (this._txAddr == null) return 0;
-                return this._checkAddr(this._txAddr) ? 0 : 2;
+                const ok = this._checkAddr(this._txAddr);
+                const hexAddr = "0x" + Number(this._txAddr).toString(16).toUpperCase().padStart(2, "0");
+                protocolBus.publishFrame({
+                    protocol: "I2C",
+                    sourceBoardId: sessionBoardId,
+                    target: hexAddr,
+                    summary: `${ok ? "ACK" : "NACK"} Write ${(this._txBytes || []).length}B to ${hexAddr}`
+                });
+                return ok ? 0 : 2;
             },
             requestFrom: function(addr, qty = 0) {
                 return this._checkAddr(addr) ? Number(qty) || 0 : 0;
@@ -3415,6 +3484,7 @@ export class McuExecutionSession {
 
     compileAndRun(sketchCode) {
         this.stop();
+        protocolBus.registerBoard(this.boardId);
         this.isRunning = true;
         this.runningRef.current = true;
         this.simStartTime = Date.now();
@@ -3784,6 +3854,17 @@ export class McuExecutionSession {
                 globalVarLines.push(`let ${neoMatch[1]} = new __Adafruit_NeoPixel(${args});`);
             }
 
+            // Extract global DHT, MFRC522, TinyGPSPlus instances
+            const dhtRegex = /\bDHT\s+([A-Za-z0-9_]+)(?:\s*\([^)]*\))?\s*;/g;
+            let dhtM;
+            while ((dhtM = dhtRegex.exec(outsideCode)) !== null) globalVarLines.push(`let ${dhtM[1]} = new __DHT();`);
+            const rfidRegex = /\bMFRC522\s+([A-Za-z0-9_]+)(?:\s*\([^)]*\))?\s*;/g;
+            let rfidM;
+            while ((rfidM = rfidRegex.exec(outsideCode)) !== null) globalVarLines.push(`let ${rfidM[1]} = new __MFRC522();`);
+            const gpsRegex = /\bTinyGPSPlus\s+([A-Za-z0-9_]+)(?:\s*\([^)]*\))?\s*;/g;
+            let gpsM;
+            while ((gpsM = gpsRegex.exec(outsideCode)) !== null) globalVarLines.push(`let ${gpsM[1]} = new __TinyGPSPlus();`);
+
             // Extract global TM1637Display instances
             const tmRegex = /\bTM1637Display\s+([A-Za-z0-9_]+)(?:\s*\(([^)]*)\))?\s*;/g;
             let tmMatch;
@@ -3864,6 +3945,9 @@ export class McuExecutionSession {
                 // Strip C-style casts e.g. (char)payload[0], (unsigned long)x, (int)x, (float)v
                 s = s.replace(/\((?:unsigned\s+long|unsigned\s+int|unsigned\s+char|char|int|float|double|long|byte|bool|boolean|uint8_t|uint16_t|uint32_t)\)\s*/g, "");
                 s = s.replace(/\bServo\s+([A-Za-z0-9_]+)\s*;/g, "let $1 = new __Servo();");
+                s = s.replace(/\bDHT\s+([A-Za-z0-9_]+)(?:\s*\([^)]*\))?\s*;/g, "let $1 = new __DHT();");
+                s = s.replace(/\bMFRC522\s+([A-Za-z0-9_]+)(?:\s*\([^)]*\))?\s*;/g, "let $1 = new __MFRC522();");
+                s = s.replace(/\bTinyGPSPlus\s+([A-Za-z0-9_]+)(?:\s*\([^)]*\))?\s*;/g, "let $1 = new __TinyGPSPlus();");
                 s = s.replace(/\b(?:LiquidCrystal_I2C|LiquidCrystal)\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*;/g, "let $1 = new __LiquidCrystal($2);");
                 s = s.replace(/\b(?:WebServer|ESP8266WebServer|WiFiServer)\s+([A-Za-z0-9_]+)(?:\s*\(\s*(\d+)?\s*\))?\s*;/g, "let $1 = new __WebServer($2 || 80);");
                 s = s.replace(/\b(?:PubSubClient|MQTTClient)\s+([A-Za-z0-9_]+)(?:\s*\([^)]*\))?\s*;/g, "let $1 = new __PubSubClient();");
@@ -4162,6 +4246,9 @@ export class McuExecutionSession {
                         __LedControl,
                         __SoftwareSerial,
                         __BluetoothSerial,
+                        __DHT,
+                        __MFRC522,
+                        __TinyGPSPlus,
                         SD,
                         SSD1306_SWITCHCAPVCC,
                         SSD1306_EXTERNALVCC,

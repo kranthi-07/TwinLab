@@ -654,7 +654,7 @@ export default function ComponentsPage({ onOpenWorkspace }) {
                 <div className="header-brand-block">
                     <div className="header-pill-badge">
                         <i className="ri-cpu-line"></i>
-                        <span>HARDWARE ECOSYSTEM // V3.0</span>
+                        <span>HARDWARE ECOSYSTEM // V4.0</span>
                     </div>
                     <h1>Component Ecosystem</h1>
                     <p>High-precision microcontrollers, discrete silicon, sensors, and actuators modeled with cycle-accurate SPICE physics.</p>

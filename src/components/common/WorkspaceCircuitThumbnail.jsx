@@ -25,10 +25,12 @@ const MCU_TYPES = new Set([
 export default function WorkspaceCircuitThumbnail({
     components = [],
     wires = [],
+    routingMode = "curved",
     maxScale = 1.15,
     padding = 28,
     className = ""
 }) {
+    const effectiveRoutingMode = routingMode || "curved";
     const containerRef = useRef(null);
     const [boxSize, setBoxSize] = useState({ width: 420, height: 210 });
 
@@ -197,7 +199,7 @@ export default function WorkspaceCircuitThumbnail({
                 <div style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
                     <WireLayer
                         wires={wires}
-                        routingMode="curved"
+                        routingMode={effectiveRoutingMode}
                         onSelectWire={noop}
                         onDeleteWire={noop}
                         onStartWireAtPoint={noop}

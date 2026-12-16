@@ -6,6 +6,83 @@ const NOTIFICATIONS_STORAGE_KEY = "twinlab_read_notifications";
 
 export const SESSION_UPDATES = [
     {
+        id: "update-v4-major-release",
+        title: "TwinLab X v4.0 // DIGITAL TWIN & EDA SUITE",
+        tag: "MAJOR v4.0",
+        date: "Today",
+        unread: true,
+        summary: "Major v4.0 upgrade featuring True Nodal (MNA) Analog/Transient Solver, 2-Layer PCB Layout & Gerber Export, 3D Physics Arena, Multi-MCU Bus Analyzer, Full IEEE Schematics, and Web Worker Engine.",
+        details: "Switch seamlessly across Circuit, Schematic, PCB, and 3D Arena from the workspace view switcher while your live firmware and circuit physics drive every view in real time.",
+        type: "release",
+        color: "#FF8A00"
+    },
+    {
+        id: "update-v4-mna-solver",
+        title: "True Nodal (MNA) Analog & Transient Circuit Solver",
+        tag: "SOLVER v4.0",
+        date: "Today",
+        unread: true,
+        summary: "Lightweight Modified Nodal Analysis DC + transient solver for NE555 RC timing, LM358 op-amp gain/feedback, 1N4007/1N4148 rectifiers, and RC/RL filter waveforms.",
+        details: "Produces physically accurate node voltages, branch currents, diode forward drops, and real-time Oscilloscope transient curves.",
+        type: "physics",
+        color: "#ef4444"
+    },
+    {
+        id: "update-v4-pcb-gerber",
+        title: "Interactive 2-Layer PCB Layout & Gerber (.gbr) Export",
+        tag: "PCB EDA",
+        date: "Today",
+        unread: true,
+        summary: "Full PCB View with component footprints, netlist-synced ratsnest airwires, top/bottom copper trace routing, Design Rule Check (DRC), and manufacturing Gerber export.",
+        details: "Route traces on F.Cu / B.Cu layers, verify clearances with live DRC checks, and download Gerber files ready for fabrication.",
+        type: "simulation",
+        color: "#10b981"
+    },
+    {
+        id: "update-v4-3d-arena",
+        title: "3D Digital Twin Physics Arena (City Truck, Factory Arm & Drone)",
+        tag: "3D ARENA",
+        date: "Today",
+        unread: true,
+        summary: "Circuit-driven Three.js sandbox with themed atmospheres, collision obstacles, real-time sensor feedback (HC-SR04 / MPU-6050), full drone yaw/pitch/roll control, and synthesized engine/propeller audio.",
+        details: "EXP-01 Truck drives through a live city with roaming vehicles, EXP-02 Robotic Arm lifts objects on a factory workstation, and Drone Lab flies with full 4-axis control.",
+        type: "simulation",
+        color: "#38bdf8"
+    },
+    {
+        id: "update-v4-multi-mcu-bus",
+        title: "Multi-MCU Networking & Live Bus Protocol Analyzer",
+        tag: "COMMS & BUS",
+        date: "Today",
+        unread: true,
+        summary: "Simulate board-to-board UART, I2C, SPI, LoRa SX1278, nRF24L01+, and MCP2515 CAN Bus links with a live Bus Decoder tab in the bottom console.",
+        details: "Inspect real-time I2C device addresses (0x3C, 0x27), SPI frames, and NMEA/CAN packets directly alongside Serial Monitor logs.",
+        type: "iot",
+        color: "#06b6d4"
+    },
+    {
+        id: "update-v4-ieee-schematics",
+        title: "100% IEEE Schematic Symbol Coverage & Netlist Routing",
+        tag: "SCHEMATIC v4.0",
+        date: "Today",
+        unread: true,
+        summary: "Complete IEEE schematic symbols and exact pin-to-netlist routing across all 92+ catalog components, including BLDC motors, 30A ESCs, 3S LiPo, MPU-6050, ESP32, Pico, L298N, OLED, and all sensors.",
+        details: "Auto-layout prevents symbol overlap on tall MCUs and modules, and every wire routes orthogonally to its exact pin terminal.",
+        type: "simulation",
+        color: "#a855f7"
+    },
+    {
+        id: "update-v4-web-worker",
+        title: "Web Worker Simulation Engine & 60fps Performance",
+        tag: "WORKER v4.0",
+        date: "Today",
+        unread: true,
+        summary: "Offloaded mcuRuntime and solveCircuit execution into a dedicated Web Worker with lazy-split workspace modules for locked 60fps UI responsiveness.",
+        details: "Keeps canvas dragging, 3D rendering, and screen recording smooth even on large 50+ component circuits.",
+        type: "release",
+        color: "#f59e0b"
+    },
+    {
         id: "update-live-collab-sync-v2",
         title: "Live Team Collaboration v2 & Real-Time Code Sync",
         tag: "COLLAB",

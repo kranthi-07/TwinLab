@@ -51,6 +51,7 @@ export default function IotDashboard({ isOpen, onClose }) {
     }));
 
     const [isWebClientOpen, setIsWebClientOpen] = useState(false);
+    const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(false);
     const [webClientUrl, setWebClientUrl] = useState("http://192.168.1.105/");
     const [webClientResponse, setWebClientResponse] = useState(null);
     const [isWebLoading, setIsWebLoading] = useState(false);
@@ -426,18 +427,30 @@ export default function IotDashboard({ isOpen, onClose }) {
             ============================================================ */}
             <AnimatePresence>
                 {isWebClientOpen && (
-                    <div className="virtual-browser-layer">
+                    <div className={`virtual-browser-layer ${isBrowserFullscreen ? "is-fullscreen" : ""}`}>
                         <motion.div 
-                            className="virtual-browser-window"
+                            className={`virtual-browser-window ${isBrowserFullscreen ? "is-fullscreen" : ""}`}
                             initial={{ opacity: 0, scale: 0.95, y: 10 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 10 }}
                         >
                             <div className="browser-titlebar">
                                 <div className="browser-controls">
-                                    <span className="circle red" onClick={() => setIsWebClientOpen(false)}></span>
+                                    <span className="circle red" onClick={() => {
+                                        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+                                        setIsBrowserFullscreen(false);
+                                        setIsWebClientOpen(false);
+                                    }}></span>
                                     <span className="circle yellow"></span>
-                                    <span className="circle green"></span>
+                                    <span className="circle green" onClick={() => {
+                                        const next = !isBrowserFullscreen;
+                                        setIsBrowserFullscreen(next);
+                                        if (next) {
+                                            document.documentElement.requestFullscreen?.().catch(() => {});
+                                        } else if (document.fullscreenElement) {
+                                            document.exitFullscreen?.().catch(() => {});
+                                        }
+                                    }}></span>
                                 </div>
 
                                 <div className="browser-address-bar font-mono">
@@ -456,7 +469,29 @@ export default function IotDashboard({ isOpen, onClose }) {
                                 <button 
                                     type="button" 
                                     className="browser-close-btn"
-                                    onClick={() => setIsWebClientOpen(false)}
+                                    onClick={() => {
+                                        const next = !isBrowserFullscreen;
+                                        setIsBrowserFullscreen(next);
+                                        if (next) {
+                                            document.documentElement.requestFullscreen?.().catch(() => {});
+                                        } else if (document.fullscreenElement) {
+                                            document.exitFullscreen?.().catch(() => {});
+                                        }
+                                    }}
+                                    title={isBrowserFullscreen ? "Exit Fullscreen" : "Fullscreen (Hide Chrome Bars)"}
+                                >
+                                    <i className={isBrowserFullscreen ? "ri-fullscreen-exit-line" : "ri-fullscreen-line"}></i>
+                                </button>
+
+                                <button 
+                                    type="button" 
+                                    className="browser-close-btn"
+                                    onClick={() => {
+                                        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+                                        setIsBrowserFullscreen(false);
+                                        setIsWebClientOpen(false);
+                                    }}
+                                    title="Close Browser"
                                 >
                                     <i className="ri-close-line"></i>
                                 </button>

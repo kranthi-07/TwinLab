@@ -1,0 +1,145 @@
+.three-arena-container {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #050811;
+    z-index: 14;
+    overflow: hidden;
+}
+
+.arena-hud-bar {
+    position: absolute;
+    top: 72px;
+    left: 20px;
+    right: 360px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 12px;
+    background: rgba(10, 15, 29, 0.92);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 12px;
+    z-index: 25;
+    flex-wrap: wrap;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+@media (max-width: 1240px) {
+    .arena-hud-bar {
+        top: 114px;
+        right: 20px;
+    }
+}
+
+.arena-hud-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.arena-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(30, 41, 59, 0.85);
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.arena-btn:hover {
+    border-color: rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.16);
+}
+
+.arena-btn.active {
+    background: rgba(16, 185, 129, 0.24);
+    border-color: #10b981;
+    color: #6ee7b7;
+}
+
+.arena-btn.arm-btn.armed {
+    background: rgba(239, 68, 68, 0.25);
+    border-color: #ef4444;
+    color: #fca5a5;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.35);
+}
+
+.arena-btn.primary {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #fff;
+}
+
+.arena-select {
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.arena-stat-pill {
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: rgba(2, 6, 23, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    color: #38bdf8;
+    font-size: 11px;
+    font-family: monospace;
+    font-weight: 700;
+}
+
+.arena-stat-pill.danger {
+    border-color: rgba(239, 68, 68, 0.65);
+    color: #fca5a5;
+    background: rgba(127, 29, 29, 0.4);
+}
+
+.arena-throttle-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: rgba(2, 6, 23, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 11px;
+    font-family: monospace;
+    color: #cbd5e1;
+}
+
+.arena-bottom-hint {
+    position: absolute;
+    bottom: 16px;
+    left: 20px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+    font-size: 11px;
+    font-family: monospace;
+    z-index: 25;
+}
+
+.arena-canvas-host {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+}
+
+.arena-canvas-host:active {
+    cursor: grabbing;
+}

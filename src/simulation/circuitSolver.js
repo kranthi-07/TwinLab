@@ -2,6 +2,7 @@
  * Real-Time Physics-Accurate SPICE/EDA Circuit Solver
  * Evaluates breadboard tracks, jumper wires, 9V batteries, resistors, and LEDs in real time.
  */
+import { solveMnaDc } from "./mnaSolver.js";
 import { 
     ARDUINO_PINS, 
     ARDUINO_MEGA_PINS, 
@@ -125,7 +126,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
     };
 
     const breadboards = components.filter(c => c.type?.startsWith("breadboard"));
-    const isBattery = (c) => ["battery-9v", "battery-aa", "battery-aaa", "battery-coin", "battery-lipo", "solar-panel"].includes(c.type);
+    const isBattery = (c) => ["battery-9v", "battery-aa", "battery-aaa", "battery-coin", "battery-lipo", "solar-panel", "dc-supply"].includes(c.type);
     const batteries = components.filter(isBattery);
     const arduinoBoards = components.filter(c => ["arduino-uno", "arduino-mega", "arduino-nano"].includes(c.type));
     const esp32Boards = components.filter(c => c.type === "esp32-devkit" || c.type === "esp32" || c.type === "esp32-s3");
@@ -717,6 +718,11 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             posLocalY = 0;
             negLocalX = 128;
             negLocalY = 0;
+        } else if (c.type === "dc-supply") {
+            posLocalX = 116;
+            posLocalY = 98;
+            negLocalX = 132;
+            negLocalY = 98;
         }
 
         const posWorldX = c.x + posLocalX * cos - posLocalY * sin;
@@ -753,6 +759,8 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             v = 3.0;
         } else if (c.type === "battery-lipo") {
             v = 11.1;
+        } else if (c.type === "dc-supply") {
+            v = c.voltage != null ? Number(c.voltage) : 12.0;
         } else if (c.type === "battery-aa" || c.type === "battery-aaa") {
             const cellCount = c.cells || (c.voltage === 1.5 ? 1 : c.voltage === 6 ? 4 : c.voltage === 4.5 ? 3 : 2);
             v = cellCount * 1.5;
@@ -1296,6 +1304,24 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                 });
             });
             resistors.push({ id: c.id, node1: n1, node2: n2, resistance: 0.05 });
+        }
+
+        if (c.type === "diode-1n4007" || c.type === "diode-1n4148") {
+            const rotRad = ((c.rotation || 0) * Math.PI) / 180;
+            const cos = Math.cos(rotRad);
+            const sin = Math.sin(rotRad);
+            const pAnode = { x: Math.round(c.x + 8 * cos - 16 * sin), y: Math.round(c.y + 8 * sin + 16 * cos) };
+            const pCathode = { x: Math.round(c.x + 88 * cos - 16 * sin), y: Math.round(c.y + 88 * sin + 16 * cos) };
+            const nAnode = getElectricalNode(pAnode.x, pAnode.y);
+            const nCathode = getElectricalNode(pCathode.x, pCathode.y);
+            wires.forEach(w => {
+                if (!w.points || w.points.length < 2) return;
+                [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                    if (Math.hypot(p.x - pAnode.x, p.y - pAnode.y) <= 14) dsu.union(getElectricalNode(p.x, p.y), nAnode);
+                    if (Math.hypot(p.x - pCathode.x, p.y - pCathode.y) <= 14) dsu.union(getElectricalNode(p.x, p.y), nCathode);
+                });
+            });
+            resistors.push({ id: c.id, node1: nAnode, node2: nCathode, resistance: 0.7 });
         }
     });
 
@@ -1892,6 +1918,50 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                 return;
             }
 
+            // 8-Pin DIP Analog / Timer ICs (NE555 & LM358)
+            if (icType === "ic-555" || icType === "ic-lm358") {
+                const rotRad = ((c.rotation || 0) * Math.PI) / 180;
+                const cos = Math.cos(rotRad);
+                const sin = Math.sin(rotRad);
+                const toWorldNode = (lx, ly) => getElectricalNode(Math.round(c.x + lx * cos - ly * sin), Math.round(c.y + lx * sin + ly * cos));
+                const pinNodes8 = {
+                    1: toWorldNode(8, 22), 2: toWorldNode(8, 40), 3: toWorldNode(8, 58), 4: toWorldNode(8, 76),
+                    8: toWorldNode(76, 22), 7: toWorldNode(76, 40), 6: toWorldNode(76, 58), 5: toWorldNode(76, 76)
+                };
+                const vcc8 = dsu.find(pinNodes8[8]);
+                const gnd8 = dsu.find(icType === "ic-555" ? pinNodes8[1] : pinNodes8[4]);
+                const pwr = vcc8 !== gnd8 ? findActivePowerSourceForLoad(vcc8, gnd8) : null;
+                if (!pwr || pwr.polarity !== "forward" || pwr.voltage < 3.0) {
+                    icStates[c.id] = { isPowered: false, voltage: 0, currentMa: 0, outputs: {} };
+                    return;
+                }
+                const outputs = {};
+                if (icType === "ic-555") {
+                    const outNode = dsu.find(pinNodes8[3]);
+                    const rstNode = dsu.find(pinNodes8[4]);
+                    const rstLow = rstNode === dsu.find(gnd8) || gndNodes.some(gn => dsu.find(gn) === rstNode);
+                    if (!rstLow) {
+                        outputs[3] = 1;
+                        powerSources.push({ id: `ic555_out_${c.id}`, sourceType: "ic-output", sourceId: c.id, name: `${c.name || "NE555"} OUT`, posNode: outNode, gndNode: dsu.find(gnd8), voltage: Math.max(3.3, pwr.voltage - 1.2) });
+                        posNodes.push(outNode);
+                    } else {
+                        outputs[3] = 0;
+                    }
+                } else {
+                    const in1P = dsu.find(pinNodes8[3]);
+                    const in1N = dsu.find(pinNodes8[2]);
+                    const cmp1 = posNodes.some(pn => dsu.find(pn) === in1P) && !posNodes.some(pn => dsu.find(pn) === in1N);
+                    outputs[1] = cmp1 ? 1 : 0;
+                    if (cmp1) {
+                        const out1 = dsu.find(pinNodes8[1]);
+                        powerSources.push({ id: `lm358_o1_${c.id}`, sourceType: "ic-output", sourceId: c.id, name: `${c.name || "LM358"} OUT1`, posNode: out1, gndNode: dsu.find(gnd8), voltage: Math.max(3.3, pwr.voltage - 1.5) });
+                        posNodes.push(out1);
+                    }
+                }
+                icStates[c.id] = { isPowered: true, voltage: pwr.voltage, currentMa: 6, outputs };
+                return;
+            }
+
             // DIP-14 Logic Gates Evaluation
             const vccNode = dsu.find(pNodes[14]);
             const gndNode = dsu.find(pNodes[7]);
@@ -1980,7 +2050,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             const gateOutputs = {};
             const gateInputs = {};
             gates.forEach(g => {
-                const inValues = g.in.map(pinIn => {
+                const inValues = (g.in || []).map(pinIn => {
                     const inNode = dsu.find(pNodes[pinIn]);
                     if (inNode === gndRoot || gndNodes.some(gn => dsu.find(gn) === inNode)) {
                         gateInputs[pinIn] = 0;
@@ -4571,6 +4641,9 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         } else if (b.type === "battery-coin") {
             posLocalX = 48; posLocalY = 32;
             negLocalX = 16; negLocalY = 32;
+        } else if (b.type === "dc-supply") {
+            posLocalX = 116; posLocalY = 98;
+            negLocalX = 132; negLocalY = 98;
         }
         posPoints.push({ x: b.x + posLocalX * cos - posLocalY * sin, y: b.y + posLocalX * sin + posLocalY * cos });
         gndPoints.push({ x: b.x + negLocalX * cos - negLocalY * sin, y: b.y + negLocalX * sin + negLocalY * cos });
@@ -4829,6 +4902,23 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         ? powerSources[0].voltage 
         : (batteries.length > 0 && batteries[0].voltage != null ? Number(batteries[0].voltage) : 5.0);
 
+    // H. Modified Nodal Analysis (MNA) Node Voltages & Branch Currents
+    let mnaSolution = { nodeVoltages: {}, sourceCurrents: {} };
+    try {
+        if (powerSources.length > 0 && (resistors.length > 0 || components.some(c => c.type?.startsWith("diode-")))) {
+            const mnaGnd = dsu.find(powerSources[0].gndNode || gndNodes[0] || "0");
+            const mnaRes = resistors
+                .filter(r => r && r.node1 && r.node2)
+                .map(r => ({ node1: dsu.find(r.node1), node2: dsu.find(r.node2), resistance: r.resistance || 220 }));
+            const mnaSources = powerSources
+                .filter(ps => ps && ps.posNode && ps.gndNode && dsu.find(ps.posNode) !== dsu.find(ps.gndNode))
+                .map(ps => ({ id: ps.id, posNode: dsu.find(ps.posNode), gndNode: dsu.find(ps.gndNode), voltage: ps.voltage || 0 }));
+            if (mnaSources.length > 0) {
+                mnaSolution = solveMnaDc({ groundNode: mnaGnd, resistors: mnaRes, voltageSources: mnaSources });
+            }
+        }
+    } catch (_) {}
+
     return {
         isSimulating: true,
         supplyVoltage: activeSupplyVoltage,
@@ -4845,6 +4935,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         dmmStates,
         wireStates,
         mcuStates: resolvedMcuStates,
+        mnaSolution,
         logs: simLogs
     };
 }
