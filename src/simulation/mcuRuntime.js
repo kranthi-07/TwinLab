@@ -3823,11 +3823,13 @@ export class McuExecutionSession {
                 globalVarLines.push(`let ${varName} = ${initVal};`);
             }
 
-            // Extract global Servo instances
-            const servoRegex = /\bServo\s+([A-Za-z0-9_]+)\s*;/g;
+            // Extract global Servo / ESP32Servo instances (single or comma-separated)
+            const servoRegex = /\b(?:ESP32Servo|Servo)\s+([A-Za-z0-9_]+(?:\s*,\s*[A-Za-z0-9_]+)*)\s*;/g;
             let srvMatch;
             while ((srvMatch = servoRegex.exec(outsideCode)) !== null) {
-                globalVarLines.push(`let ${srvMatch[1]} = new __Servo();`);
+                srvMatch[1].split(",").map(v => v.trim()).filter(Boolean).forEach(name => {
+                    globalVarLines.push(`let ${name} = new __Servo();`);
+                });
             }
 
             // Extract global LiquidCrystal & LiquidCrystal_I2C instances
@@ -3944,7 +3946,9 @@ export class McuExecutionSession {
                 s = s.replace(/\b(?:const\s+)?(?:unsigned\s+long|unsigned\s+int|int|float|double|long|byte|bool|boolean|char(?:\s*\*?)?|String|auto)\s+/g, "let ");
                 // Strip C-style casts e.g. (char)payload[0], (unsigned long)x, (int)x, (float)v
                 s = s.replace(/\((?:unsigned\s+long|unsigned\s+int|unsigned\s+char|char|int|float|double|long|byte|bool|boolean|uint8_t|uint16_t|uint32_t)\)\s*/g, "");
-                s = s.replace(/\bServo\s+([A-Za-z0-9_]+)\s*;/g, "let $1 = new __Servo();");
+                s = s.replace(/\b(?:ESP32Servo|Servo)\s+([A-Za-z0-9_]+(?:\s*,\s*[A-Za-z0-9_]+)*)\s*;/g, (_, list) =>
+                    list.split(",").map(v => v.trim()).filter(Boolean).map(name => `let ${name} = new __Servo();`).join(" ")
+                );
                 s = s.replace(/\bDHT\s+([A-Za-z0-9_]+)(?:\s*\([^)]*\))?\s*;/g, "let $1 = new __DHT();");
                 s = s.replace(/\bMFRC522\s+([A-Za-z0-9_]+)(?:\s*\([^)]*\))?\s*;/g, "let $1 = new __MFRC522();");
                 s = s.replace(/\bTinyGPSPlus\s+([A-Za-z0-9_]+)(?:\s*\([^)]*\))?\s*;/g, "let $1 = new __TinyGPSPlus();");

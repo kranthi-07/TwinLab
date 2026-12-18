@@ -6,6 +6,7 @@ import ProjectPreviewModal from "../../components/common/ProjectPreviewModal";
 import ConfirmDeleteModal from "../../components/common/ConfirmDeleteModal";
 import WorkspaceCircuitThumbnail from "../../components/common/WorkspaceCircuitThumbnail";
 import { ComponentArt } from "../../components/common/ComponentArt";
+import cloudProjectService from "../../services/cloudProjectService";
 
 const PROJECTS_STORAGE_KEY = "twinlab_user_projects";
 const ACTIVE_STORAGE_KEY = "twinlab_active_project";
@@ -1496,6 +1497,24 @@ function Dashboard({ onOpenWorkspace }) {
         });
     };
 
+    const handleImportTwinFile = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        try {
+            const text = await file.text();
+            const res = cloudProjectService.importProjectFromText(text);
+            if (!res.success) {
+                alert(res.error || "Invalid .twin project file.");
+                return;
+            }
+            setProjects((prev) => [res.project, ...prev]);
+            setPreviewProject(res.project);
+        } catch {
+            alert("Could not read the selected project file.");
+        }
+    };
+
     const handleTemplateClick = (tmpl) => {
         const now = Date.now();
         const { components, wires } = buildStarterCircuit(tmpl.id, now);
@@ -1624,6 +1643,23 @@ function Dashboard({ onOpenWorkspace }) {
                                 <span>Launch Studio</span>
                                 <i className="ri-arrow-right-up-line"></i>
                             </motion.button>
+
+                            <motion.label
+                                className="ece-btn-secondary"
+                                style={{ cursor: "pointer" }}
+                                title="Open a shared .twin or .json project file from another laptop"
+                                whileHover={{ scale: 1.02, y: -1 }}
+                                whileTap={{ scale: 0.98 }}
+                            >
+                                <i className="ri-folder-open-line"></i>
+                                <span>Import .twin</span>
+                                <input
+                                    type="file"
+                                    accept=".twin,.json"
+                                    onChange={handleImportTwinFile}
+                                    style={{ display: "none" }}
+                                />
+                            </motion.label>
                         </div>
                     </div>
 

@@ -137,9 +137,9 @@ body.twinlab-intro-active .topbar .brand {
     position: relative;
 }
 
-/* Word Slide Blocks (revealing continuously out from the logo) */
+/* Word Slide Blocks (no overflow clipping so text glow never shows a box border) */
 .intro-word-slide {
-    overflow: hidden;
+    overflow: visible;
     white-space: nowrap;
     display: flex;
     align-items: baseline;
@@ -147,19 +147,22 @@ body.twinlab-intro-active .topbar .brand {
     font-weight: 850;
     letter-spacing: -0.03em;
     line-height: 1;
-    will-change: max-width, opacity, transform;
+    border: none;
+    outline: none;
+    background: transparent;
+    will-change: opacity, transform;
 }
 
 .intro-word-slide.word-twin .brand-twin {
     color: #ffffff;
-    text-shadow: 0 0 25px rgba(255, 255, 255, 0.45), 0 0 50px rgba(56, 189, 248, 0.25);
+    text-shadow: 0 0 18px rgba(255, 255, 255, 0.35), 0 0 36px rgba(56, 189, 248, 0.22);
     display: inline-block;
     padding-right: 2px;
 }
 
 .intro-word-slide.word-lab .brand-lab {
     color: #ff8a00;
-    text-shadow: 0 0 25px rgba(255, 138, 0, 0.55), 0 0 50px rgba(255, 138, 0, 0.25);
+    text-shadow: 0 0 18px rgba(255, 138, 0, 0.45), 0 0 36px rgba(255, 138, 0, 0.2);
     display: inline-block;
     padding-right: 14px;
 }
@@ -177,12 +180,12 @@ body.twinlab-intro-active .topbar .brand {
 
 .intro-mark-glow-pulse {
     position: absolute;
-    width: 100px;
-    height: 100px;
+    width: 110px;
+    height: 110px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(56, 189, 248, 0.35) 0%, rgba(255, 138, 0, 0.2) 50%, transparent 75%);
-    filter: blur(16px);
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.32) 0%, rgba(255, 138, 0, 0.16) 45%, transparent 72%);
     animation: introGlowPulse 2.4s ease-in-out infinite alternate;
+    will-change: transform, opacity;
 }
 
 @keyframes introGlowPulse {

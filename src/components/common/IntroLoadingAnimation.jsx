@@ -45,28 +45,24 @@ export default function IntroLoadingAnimation({ onComplete }) {
         };
     }, []);
 
-    // Continuous, Fluid Cinematic Timeline (No stopping between words)
+    // Continuous, Fluid 60fps GPU-Composited Timeline
     useEffect(() => {
-        // 0.45s: Big logo presence -> Begin continuous outward slide of Lab and Twin
         const t1 = setTimeout(() => {
             setPhase("sliding");
-        }, 450);
+        }, 280);
 
-        // 2.5s: After full brand has smoothly assembled, glide to top-left header logo
         const t2 = setTimeout(() => {
             calculateDockTarget();
             setPhase("docking");
-            // Reveal header logo right as the flying brand docks
             setTimeout(() => {
                 document.body.classList.remove("twinlab-intro-active");
-            }, 450);
-        }, 2500);
+            }, 300);
+        }, 1500);
 
-        // 3.3s: Completed
         const t3 = setTimeout(() => {
             setPhase("done");
             if (onComplete) onComplete();
-        }, 3300);
+        }, 2100);
 
         return () => {
             clearTimeout(t1);
@@ -151,56 +147,51 @@ export default function IntroLoadingAnimation({ onComplete }) {
                     }
                 >
                     <div className="intro-brand-wrapper">
-                        {/* 1. "Twin": Slides smoothly out to the left from behind "Lab" */}
+                        {/* 1. "Twin": Pure GPU transform/opacity slide */}
                         <motion.div
                             className="intro-word-slide word-twin"
-                            initial={{ maxWidth: 0, opacity: 0, x: 45, filter: "blur(4px)" }}
+                            initial={{ opacity: 0, x: 36 }}
                             animate={{
-                                maxWidth: isSlidingOrLater ? 130 : 0,
                                 opacity: isSlidingOrLater ? 1 : 0,
-                                x: isSlidingOrLater ? 0 : 45,
-                                filter: isSlidingOrLater ? "blur(0px)" : "blur(4px)"
+                                x: isSlidingOrLater ? 0 : 36
                             }}
-                            transition={{ 
-                                duration: 1.35,
-                                delay: 0.22, // Cascades smoothly right as Lab slides out
-                                ease: [0.16, 1, 0.3, 1] 
+                            transition={{
+                                duration: 0.72,
+                                delay: 0.14,
+                                ease: [0.16, 1, 0.3, 1]
                             }}
                         >
                             <span className="brand-twin">Twin</span>
                         </motion.div>
 
-                        {/* 2. "Lab": Slides smoothly out to the left from behind the Logo */}
+                        {/* 2. "Lab": Pure GPU transform/opacity slide */}
                         <motion.div
                             className="intro-word-slide word-lab"
-                            initial={{ maxWidth: 0, opacity: 0, x: 35, filter: "blur(3px)" }}
+                            initial={{ opacity: 0, x: 24 }}
                             animate={{
-                                maxWidth: isSlidingOrLater ? 115 : 0,
                                 opacity: isSlidingOrLater ? 1 : 0,
-                                x: isSlidingOrLater ? 0 : 35,
-                                filter: isSlidingOrLater ? "blur(0px)" : "blur(3px)"
+                                x: isSlidingOrLater ? 0 : 24
                             }}
-                            transition={{ 
-                                duration: 1.25,
-                                delay: 0.04, // Starts sliding out immediately
-                                ease: [0.16, 1, 0.3, 1] 
+                            transition={{
+                                duration: 0.68,
+                                delay: 0.04,
+                                ease: [0.16, 1, 0.3, 1]
                             }}
                         >
                             <span className="brand-lab">Lab</span>
                         </motion.div>
 
-                        {/* 3. Logo Mark: Starts BIG (scale 2.2), smoothly scales down and anchors as X */}
+                        {/* 3. Logo Mark: Pure GPU scale/opacity */}
                         <motion.div
                             className={`intro-logo-slot ${isSlidingOrLater ? "locked-as-x" : ""}`}
-                            initial={{ scale: 2.2, opacity: 0, filter: "blur(6px)" }}
-                            animate={{ 
-                                scale: isSlidingOrLater ? 1.0 : 2.2, 
-                                opacity: 1, 
-                                filter: "blur(0px)" 
+                            initial={{ scale: 2.0, opacity: 0 }}
+                            animate={{
+                                scale: isSlidingOrLater ? 1.0 : 2.0,
+                                opacity: 1
                             }}
-                            transition={{ 
-                                duration: 1.45, 
-                                ease: [0.16, 1, 0.3, 1] 
+                            transition={{
+                                duration: 0.8,
+                                ease: [0.16, 1, 0.3, 1]
                             }}
                         >
                             <div className="intro-mark-glow-pulse" />

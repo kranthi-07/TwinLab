@@ -23,19 +23,17 @@ export default function ShareModal({
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [isOpen, onClose]);
 
-    // Compute share URL
+    // Compute portable cross-laptop share URL
     const shareUrl = useMemo(() => {
         if (!project) return window.location.href;
         const base = `${window.location.origin}${window.location.pathname}`;
-        // If project has an id or cloudId, share by ID
+        const payload = cloudProjectService.encodeProjectSharePayload(project);
+        if (payload && payload.length < 16000) {
+            return `${base}#share=snap:${payload}`;
+        }
         const targetId = project.cloudId || project.id;
         if (targetId) {
             return `${base}#share=${targetId}`;
-        }
-        // Fallback: encode snapshot payload
-        const payload = cloudProjectService.encodeProjectSharePayload(project);
-        if (payload) {
-            return `${base}#share=snap:${payload}`;
         }
         return `${base}#workspace`;
     }, [project]);
@@ -64,6 +62,25 @@ export default function ShareModal({
     const handleExportFile = () => {
         if (project) {
             cloudProjectService.exportProjectFile(project);
+        }
+    };
+
+    const handleImportFile = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        try {
+            const text = await file.text();
+            const res = cloudProjectService.importProjectFromText(text);
+            if (!res.success) {
+                alert(res.error || "Failed to import .twin file.");
+                return;
+            }
+            onClose?.();
+            window.location.hash = "workspace";
+            window.location.reload();
+        } catch {
+            alert("Could not read the selected project file.");
         }
     };
 
@@ -231,11 +248,25 @@ export default function ShareModal({
                         <button
                             className="share-sub-action-btn"
                             onClick={handleExportFile}
-                            title="Download project as standalone .twin file"
+                            title="Download project as standalone .twin file to share with another laptop"
                         >
                             <i className="ri-download-2-line" />
                             <span>Export .twin</span>
                         </button>
+                        <label
+                            className="share-sub-action-btn"
+                            style={{ cursor: "pointer" }}
+                            title="Open a .twin or .json project file"
+                        >
+                            <i className="ri-upload-2-line" />
+                            <span>Import .twin</span>
+                            <input
+                                type="file"
+                                accept=".twin,.json"
+                                onChange={handleImportFile}
+                                style={{ display: "none" }}
+                            />
+                        </label>
                         <button
                             className="share-sub-action-btn"
                             onClick={handleTwitterShare}

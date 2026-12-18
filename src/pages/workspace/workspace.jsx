@@ -1315,8 +1315,12 @@ function Workspace({ onBackToHome }) {
         if (boardId && mcuSessionsRef.current[boardId]) {
             mcuSessionsRef.current[boardId].stop();
         }
+        Object.values(mcuSessionsRef.current || {}).forEach((sess) => {
+            try { sess?.stop?.(); } catch (_) {}
+        });
         setIsFirmwareExecuting(false);
-        setToastMessage("⏹ Firmware Execution Halted");
+        setIsSimulating(false);
+        setToastMessage("⏹ Simulation & Firmware Stopped");
         setTimeout(() => setToastMessage(""), 2000);
     }, [activeTargetBoard, availableMcuBoards]);
 
@@ -3246,10 +3250,16 @@ function Workspace({ onBackToHome }) {
 //      PITCH 10  -> Tilts forward/back (-20 to +20)
 //      ROLL 10   -> Tilts left/right (-20 to +20)
 // ============================================================
+#include <WiFi.h>
+#include <WebServer.h>
 #include <Wire.h>
 #include <Servo.h>
 #include <Adafruit_SSD1306.h>
 
+const char* ssid = "TWINLAB_XQUAD_AP";
+const char* password = "drone1234";
+
+WebServer server(80);
 Servo esc1, esc2, esc3, esc4;
 Adafruit_SSD1306 display(128, 64);
 
@@ -3261,8 +3271,197 @@ const int PIN_BUZZER = 26;
 
 bool isArmed = true;
 int baseThrottle = 1200; // 1000 = 0%, 1500 = 50%, 2000 = 100%
-int pitchCmd = 0;        // + leans forward (boosts rear M3/M4)
-int rollCmd = 0;         // + rolls right (boosts left M1/M3)
+int pitchCmd = 0;        // -20..+20 (+ leans forward, boosts rear M3/M4)
+int rollCmd = 0;         // -20..+20 (+ rolls right, boosts left M1/M3)
+int yawCmd = 0;          // -20..+20 (+ yaws right, boosts CW M1/M4)
+String flightMode = "STABILIZE";
+
+int m1 = 1000, m2 = 1000, m3 = 1000, m4 = 1000;
+
+void updateMixer() {
+  m1 = 1000; m2 = 1000; m3 = 1000; m4 = 1000;
+  if (isArmed) {
+    int pMix = pitchCmd * 8;
+    int rMix = rollCmd * 8;
+    int yMix = yawCmd * 8;
+    m1 = constrain(baseThrottle - pMix + rMix + yMix, 1000, 2000); // Front-Left  (CW)
+    m2 = constrain(baseThrottle - pMix - rMix - yMix, 1000, 2000); // Front-Right (CCW)
+    m3 = constrain(baseThrottle + pMix + rMix - yMix, 1000, 2000); // Rear-Left   (CCW)
+    m4 = constrain(baseThrottle + pMix - rMix + yMix, 1000, 2000); // Rear-Right  (CW)
+  }
+  esc1.writeMicroseconds(m1);
+  esc2.writeMicroseconds(m2);
+  esc3.writeMicroseconds(m3);
+  esc4.writeMicroseconds(m4);
+}
+
+void handleRoot() {
+  String html = "<!DOCTYPE html><html><head>";
+  html += "<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'>";
+  html += "<title>X-QUAD GCS v4.0 // Flight Deck</title>";
+  html += "<style>";
+  html += "*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none;}";
+  html += "html,body{margin:0;padding:0;width:100%;height:100%;background:#040812;color:#e2e8f0;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;}";
+  html += ".gcs{width:100%;height:100%;display:flex;flex-direction:column;padding:8px 10px;gap:8px;background:radial-gradient(circle at 50% 0%,#0f1c34 0%,#040812 72%);}";
+  html += ".hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:rgba(11,18,34,0.92);border:1px solid #1e293b;border-radius:12px;flex-shrink:0;}";
+  html += ".brand{display:flex;align-items:center;gap:8px;}";
+  html += ".dot{width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 10px #10b981;}";
+  html += ".dot.dis{background:#f59e0b;box-shadow:0 0 10px #f59e0b;}";
+  html += ".ttl{font-size:13px;font-weight:800;letter-spacing:0.9px;color:#f8fafc;}";
+  html += ".sub{font-size:9px;color:#64748b;font-family:monospace;}";
+  html += ".pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}";
+  html += ".pill{background:#091122;border:1px solid #1e293b;border-radius:7px;padding:3px 7px;font-family:monospace;font-size:10px;color:#38bdf8;}";
+  html += ".pill b{color:#f8fafc;}";
+  html += ".hbtns{display:flex;align-items:center;gap:5px;}";
+  html += ".btn{border:1px solid #334155;background:#0f172a;color:#cbd5e1;border-radius:7px;padding:5px 9px;font-size:10px;font-weight:800;cursor:pointer;letter-spacing:0.4px;}";
+  html += ".btn.arm{background:#059669;border-color:#10b981;color:#fff;box-shadow:0 0 12px rgba(16,185,129,0.35);}";
+  html += ".btn.dis{background:#d97706;border-color:#f59e0b;color:#fff;}";
+  html += ".btn.kill{background:#dc2626;border-color:#ef4444;color:#fff;box-shadow:0 0 14px rgba(239,68,68,0.45);}";
+  html += ".btn.act{background:#0284c7;border-color:#38bdf8;color:#fff;}";
+  html += ".deck{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:8px;}";
+  html += ".col{background:rgba(10,16,30,0.88);border:1px solid #1e293b;border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:0;}";
+  html += ".chdr{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.7px;}";
+  html += ".gimbal{position:relative;width:154px;height:154px;border-radius:18px;background:radial-gradient(circle,#0f172a 0%,#030712 80%);border:2px solid #1e293b;box-shadow:inset 0 0 26px rgba(0,0,0,0.85);cursor:crosshair;flex-shrink:0;}";
+  html += ".g-ring{position:absolute;inset:20px;border-radius:50%;border:1px dashed #334155;pointer-events:none;}";
+  html += ".g-h{position:absolute;left:8px;right:8px;top:50%;height:1px;background:#1e293b;pointer-events:none;}";
+  html += ".g-v{position:absolute;top:8px;bottom:8px;left:50%;width:1px;background:#1e293b;pointer-events:none;}";
+  html += ".g-knob{position:absolute;width:44px;height:44px;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 32% 32%,#38bdf8,#0369a1);border:2px solid #bae6fd;box-shadow:0 4px 16px rgba(56,189,248,0.5);pointer-events:none;}";
+  html += ".g-knob.thr{background:radial-gradient(circle at 32% 32%,#34d399,#047857);border-color:#a7f3d0;box-shadow:0 4px 16px rgba(16,185,129,0.45);}";
+  html += ".qrow{display:flex;gap:4px;width:100%;}";
+  html += ".qbtn{flex:1;background:#111c33;border:1px solid #1e293b;color:#cbd5e1;border-radius:6px;padding:4px 2px;font-size:9.5px;font-weight:700;cursor:pointer;}";
+  html += ".qbtn.act{background:#0284c7;color:#fff;border-color:#38bdf8;}";
+  html += ".center-hud{display:flex;flex-direction:column;gap:6px;width:100%;height:100%;min-height:0;}";
+  html += "canvas{width:100%;flex:1;min-height:110px;border-radius:10px;background:#020617;border:1px solid #1e293b;display:block;}";
+  html += ".motors{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;width:100%;}";
+  html += ".mbox{background:#070d1c;border:1px solid #1e293b;border-radius:8px;padding:4px 6px;font-family:monospace;font-size:9.5px;}";
+  html += ".mbar{height:4px;background:#1e293b;border-radius:2px;margin-top:3px;overflow:hidden;}";
+  html += ".mfill{height:100%;background:linear-gradient(90deg,#38bdf8,#10b981);width:0%;transition:width 0.08s;}";
+  html += "@media(max-height:520px){.hdr{padding:4px 8px;}.gimbal{width:128px;height:128px;}.g-knob{width:36px;height:36px;}.col{padding:6px 8px;}.sub{display:none;}}";
+  html += "@media(max-width:680px) and (orientation:portrait){.deck{grid-template-columns:1fr;overflow-y:auto;}html,body{overflow:auto;}}";
+  html += "</style></head><body>";
+
+  html += "<div class='gcs'>";
+  html += "<div class='hdr'>";
+  html += "<div class='brand'><div id='stDot' class='dot'></div><div><div class='ttl'>X-QUAD GCS v4.0</div><div class='sub'>192.168.4.1 // ESP32-FC // 4x BLDC</div></div></div>";
+  html += "<div class='pills'>";
+  html += "<div class='pill'>STATE: <b id='stTxt'>ARMED</b></div>";
+  html += "<div class='pill'>THR: <b id='thrPct'>20%</b> (<span id='thrUs'>1200</span>us)</div>";
+  html += "<div class='pill'>ATT: <b id='attTxt'>P0 R0 Y0</b></div>";
+  html += "</div>";
+  html += "<div class='hbtns'>";
+  html += "<button class='btn act' id='modeBtn' onclick='cycleMode()'>STABILIZE</button>";
+  html += "<button class='btn arm' id='armBtn' onclick='toggleArm()'>ARMED</button>";
+  html += "<button class='btn' onclick='autoHover()'>HOVER</button>";
+  html += "<button class='btn kill' onclick='eKill()'>KILL</button>";
+  html += "<button class='btn' onclick='toggleFs()' title='Fullscreen'>&#x26F6;</button>";
+  html += "</div></div>";
+
+  html += "<div class='deck'>";
+  html += "<div class='col'>";
+  html += "<div class='chdr'><span>Left Stick: THR / YAW</span><span id='lyTxt'>1200us | Y:0</span></div>";
+  html += "<div class='gimbal' id='gLeft'><div class='g-ring'></div><div class='g-h'></div><div class='g-v'></div><div class='g-knob thr' id='kLeft'></div></div>";
+  html += "<div class='qrow'>";
+  html += "<button class='qbtn' onclick='setThr(1000)'>0%</button>";
+  html += "<button class='qbtn' onclick='setThr(1250)'>25%</button>";
+  html += "<button class='qbtn' onclick='setThr(1500)'>50%</button>";
+  html += "<button class='qbtn' onclick='setThr(1750)'>75%</button>";
+  html += "<button class='qbtn' onclick='setThr(2000)'>MAX</button>";
+  html += "</div></div>";
+
+  html += "<div class='col'><div class='center-hud'>";
+  html += "<div class='chdr'><span>Primary Flight Display &amp; X-Quad Mixer</span><span id='oledMini'>OLED 0x3C SYNC</span></div>";
+  html += "<canvas id='pfd' width='420' height='190'></canvas>";
+  html += "<div class='motors'>";
+  html += "<div class='mbox'>M1 FL <b id='m1v'>1000</b><div class='mbar'><div class='mfill' id='m1b'></div></div></div>";
+  html += "<div class='mbox'>M2 FR <b id='m2v'>1000</b><div class='mbar'><div class='mfill' id='m2b'></div></div></div>";
+  html += "<div class='mbox'>M3 RL <b id='m3v'>1000</b><div class='mbar'><div class='mfill' id='m3b'></div></div></div>";
+  html += "<div class='mbox'>M4 RR <b id='m4v'>1000</b><div class='mbar'><div class='mfill' id='m4b'></div></div></div>";
+  html += "</div></div></div>";
+
+  html += "<div class='col'>";
+  html += "<div class='chdr'><span>Right Stick: PITCH / ROLL</span><span id='prTxt'>P:0 | R:0</span></div>";
+  html += "<div class='gimbal' id='gRight'><div class='g-ring'></div><div class='g-h'></div><div class='g-v'></div><div class='g-knob' id='kRight'></div></div>";
+  html += "<div class='qrow'>";
+  html += "<button class='qbtn' onclick='nudgePR(0,-10)'>ROLL L</button>";
+  html += "<button class='qbtn' onclick='nudgePR(10,0)'>FWD</button>";
+  html += "<button class='qbtn' onclick='nudgePR(0,0,true)'>LEVEL</button>";
+  html += "<button class='qbtn' onclick='nudgePR(-10,0)'>BACK</button>";
+  html += "<button class='qbtn' onclick='nudgePR(0,10)'>ROLL R</button>";
+  html += "</div></div>";
+
+  html += "</div></div>";
+
+  html += "<script>";
+  html += "let arm=1,thr=1200,yaw=0,pitch=0,roll=0,hdg=0,rotorPh=0,lastTx=0;";
+  html += "const modes=['STABILIZE','ALT-HOLD','POS-HOLD','ACRO'];let mIdx=0;";
+  html += "function clamp(v,a,b){return Math.max(a,Math.min(b,Math.round(v)));}";
+  html += "function computeMix(){if(!arm)return[1000,1000,1000,1000];const pm=pitch*8,rm=roll*8,ym=yaw*8;return[clamp(thr-pm+rm+ym,1000,2000),clamp(thr-pm-rm-ym,1000,2000),clamp(thr+pm+rm-ym,1000,2000),clamp(thr+pm-rm+ym,1000,2000)];}";
+  html += "function syncUI(){document.getElementById('stTxt').innerText=arm?'ARMED':'DISARMED';document.getElementById('stDot').classList.toggle('dis',!arm);const ab=document.getElementById('armBtn');ab.innerText=arm?'ARMED':'DISARMED';ab.className='btn '+(arm?'arm':'dis');document.getElementById('thrUs').innerText=thr;document.getElementById('thrPct').innerText=Math.round((thr-1000)/10)+'%';document.getElementById('attTxt').innerText='P'+pitch+' R'+roll+' Y'+yaw;document.getElementById('lyTxt').innerText=thr+'us | Y:'+yaw;document.getElementById('prTxt').innerText='P:'+pitch+' | R:'+roll;const ms=computeMix();ms.forEach((v,i)=>{document.getElementById('m'+(i+1)+'v').innerText=v;document.getElementById('m'+(i+1)+'b').style.width=((v-1000)/10)+'%';});}";
+  html += "function pushFlight(force){syncUI();const now=Date.now();if(!force&&now-lastTx<65)return;lastTx=now;fetch('/flight?thr='+thr+'&yaw='+yaw+'&pitch='+pitch+'&roll='+roll+'&arm='+arm+'&mode='+modes[mIdx]);}";
+  html += "function setThr(u){thr=clamp(u,1000,2000);const pct=100-((thr-1000)/1000)*80;document.getElementById('kLeft').style.top=pct+'%';pushFlight(true);}";
+  html += "function toggleArm(){arm=arm?0:1;pushFlight(true);}";
+  html += "function autoHover(){arm=1;setThr(1500);yaw=0;pitch=0;roll=0;document.getElementById('kLeft').style.left='50%';document.getElementById('kRight').style.left='50%';document.getElementById('kRight').style.top='50%';pushFlight(true);}";
+  html += "function eKill(){arm=0;setThr(1000);yaw=0;pitch=0;roll=0;document.getElementById('kLeft').style.left='50%';document.getElementById('kRight').style.left='50%';document.getElementById('kRight').style.top='50%';fetch('/kill');syncUI();}";
+  html += "function cycleMode(){mIdx=(mIdx+1)%modes.length;document.getElementById('modeBtn').innerText=modes[mIdx];pushFlight(true);}";
+  html += "function nudgePR(p,r,rst){pitch=rst?0:clamp(pitch+p,-20,20);roll=rst?0:clamp(roll+r,-20,20);const kr=document.getElementById('kRight');kr.style.left=(50+roll*2)+'%';kr.style.top=(50-pitch*2)+'%';pushFlight(true);}";
+  html += "function toggleFs(){const d=document.documentElement;if(!document.fullscreenElement){d.requestFullscreen&&d.requestFullscreen().catch(()=>{});}else{document.exitFullscreen&&document.exitFullscreen().catch(()=>{});}}";
+  html += "function bindStick(boxId,knobId,isLeft){const box=document.getElementById(boxId),knob=document.getElementById(knobId);let drag=false;";
+  html += "function upd(e){if(!drag)return;const r=box.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,maxR=r.width/2-22;";
+  html += "let dx=Math.max(-maxR,Math.min(maxR,e.clientX-cx)),dy=Math.max(-maxR,Math.min(maxR,e.clientY-cy));";
+  html += "knob.style.left=(50+dx/r.width*100)+'%';knob.style.top=(50+dy/r.height*100)+'%';";
+  html += "if(isLeft){thr=clamp(1000+((-dy+maxR)/(2*maxR))*1000,1000,2000);yaw=clamp((dx/maxR)*20,-20,20);}else{roll=clamp((dx/maxR)*20,-20,20);pitch=clamp((-dy/maxR)*20,-20,20);}pushFlight(false);}";
+  html += "box.addEventListener('pointerdown',e=>{drag=true;box.setPointerCapture(e.pointerId);upd(e);});";
+  html += "box.addEventListener('pointermove',upd);";
+  html += "box.addEventListener('pointerup',()=>{drag=false;if(isLeft){yaw=0;knob.style.left='50%';}else{pitch=0;roll=0;knob.style.left='50%';knob.style.top='50%';}pushFlight(true);});}";
+  html += "bindStick('gLeft','kLeft',true);bindStick('gRight','kRight',false);";
+  html += "const cvs=document.getElementById('pfd'),ctx=cvs.getContext('2d');";
+  html += "function drawPfd(){const ms=computeMix();const avg=(ms[0]+ms[1]+ms[2]+ms[3])/4;if(arm&&avg>1050)rotorPh+=(avg-1000)*0.0005;hdg=(hdg+yaw*0.08+360)%360;";
+  html += "const w=cvs.width,h=cvs.height;ctx.fillStyle='#020617';ctx.fillRect(0,0,w,h);";
+  html += "ctx.save();ctx.beginPath();ctx.rect(12,12,190,h-24);ctx.clip();";
+  html += "ctx.translate(107,h/2);ctx.rotate(-roll*Math.PI/180*1.4);ctx.translate(0,pitch*2.2);";
+  html += "ctx.fillStyle='#0c4a6e';ctx.fillRect(-160,-180,320,180);ctx.fillStyle='#451a03';ctx.fillRect(-160,0,320,180);";
+  html += "ctx.strokeStyle='#38bdf8';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-140,0);ctx.lineTo(140,0);ctx.stroke();";
+  html += "ctx.strokeStyle='rgba(248,250,252,0.45)';ctx.lineWidth=1;for(let p=-40;p<=40;p+=20){if(p===0)continue;ctx.beginPath();ctx.moveTo(-22,p);ctx.lineTo(22,p);ctx.stroke();}ctx.restore();";
+  html += "ctx.strokeStyle='#38bdf8';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(92,h/2);ctx.lineTo(102,h/2);ctx.lineTo(107,h/2+5);ctx.lineTo(112,h/2);ctx.lineTo(122,h/2);ctx.stroke();";
+  html += "ctx.strokeStyle='#1e293b';ctx.strokeRect(12,12,190,h-24);";
+  html += "const qx=312,qy=h/2+6;ctx.strokeStyle='#475569';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(qx-42,qy-42);ctx.lineTo(qx+42,qy+42);ctx.moveTo(qx+42,qy-42);ctx.lineTo(qx-42,qy+42);ctx.stroke();";
+  html += "const pos=[[-42,-42],[42,-42],[-42,42],[42,42]];pos.forEach((p,i)=>{const mx=qx+p[0],my=qy+p[1],pct=(ms[i]-1000)/1000;ctx.strokeStyle=arm?'#38bdf8':'#334155';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx,my,20,0,Math.PI*2);ctx.stroke();";
+  html += "if(arm&&pct>0.03){const dir=(i===0||i===3)?1:-1;const a=rotorPh*dir+i;ctx.strokeStyle='#34d399';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(mx-Math.cos(a)*16,my-Math.sin(a)*16);ctx.lineTo(mx+Math.cos(a)*16,my+Math.sin(a)*16);ctx.stroke();}";
+  html += "ctx.fillStyle='#94a3b8';ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText('M'+(i+1),mx,my+3);});";
+  html += "ctx.fillStyle='#0f172a';ctx.strokeStyle='#38bdf8';ctx.lineWidth=1.8;ctx.fillRect(qx-14,qy-18,28,36);ctx.strokeRect(qx-14,qy-18,28,36);";
+  html += "ctx.fillStyle='#38bdf8';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText('HDG '+Math.round(hdg)+'d',qx,22);";
+  html += "requestAnimationFrame(drawPfd);}syncUI();setThr(thr);requestAnimationFrame(drawPfd);";
+  html += "</script></body></html>";
+  server.send(200, "text/html", html);
+}
+
+void handleFlight() {
+  if (server.hasArg("thr")) baseThrottle = constrain(server.arg("thr").toInt(), 1000, 2000);
+  if (server.hasArg("yaw")) yawCmd = constrain(server.arg("yaw").toInt(), -20, 20);
+  if (server.hasArg("pitch")) pitchCmd = constrain(server.arg("pitch").toInt(), -20, 20);
+  if (server.hasArg("roll")) rollCmd = constrain(server.arg("roll").toInt(), -20, 20);
+  if (server.hasArg("arm")) {
+    bool nextArm = server.arg("arm").toInt() == 1;
+    if (nextArm != isArmed) {
+      isArmed = nextArm;
+      tone(PIN_BUZZER, isArmed ? 1800 : 700, 110);
+    }
+  }
+  if (server.hasArg("mode")) flightMode = server.arg("mode");
+  updateMixer();
+  server.send(200, "application/json", "{\"arm\":" + String(isArmed ? 1 : 0) + ",\"thr\":" + String(baseThrottle) + ",\"m1\":" + String(m1) + ",\"m2\":" + String(m2) + ",\"m3\":" + String(m3) + ",\"m4\":" + String(m4) + "}");
+}
+
+void handleKill() {
+  isArmed = false;
+  baseThrottle = 1000;
+  pitchCmd = 0;
+  rollCmd = 0;
+  yawCmd = 0;
+  tone(PIN_BUZZER, 500, 220);
+  updateMixer();
+  server.send(200, "text/plain", "KILLED");
+}
 
 void setup() {
   Serial.begin(115200);
@@ -3281,11 +3480,22 @@ void setup() {
   delay(160);
   tone(PIN_BUZZER, 1800, 150);
 
-  Serial.println("ESP32 X-Quad Flight Controller Armed!");
-  Serial.println("Commands: ARM | DISARM | THR <1000-2000> | PITCH <-20..20> | ROLL <-20..20>");
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP(ssid, password);
+  Serial.print("X-Quad GCS Web Controller Ready! IP: ");
+  Serial.println(WiFi.softAPIP());
+
+  server.on("/", handleRoot);
+  server.on("/flight", handleFlight);
+  server.on("/kill", handleKill);
+  server.begin();
+
+  Serial.println("Commands: ARM | DISARM | THR <1000-2000> | YAW <-20..20> | PITCH <-20..20> | ROLL <-20..20>");
 }
 
 void loop() {
+  server.handleClient();
+
   // 1. Read optional commands from Serial Monitor
   if (Serial.available() > 0) {
     String cmd = Serial.readString();
@@ -3300,9 +3510,8 @@ void loop() {
       Serial.println("FC ARMED!");
     } else if (cmd.startsWith("THR ")) {
       baseThrottle = constrain(cmd.substring(4).toInt(), 1000, 2000);
-      Serial.print("Throttle set to ");
-      Serial.print(baseThrottle);
-      Serial.println(" us");
+    } else if (cmd.startsWith("YAW ")) {
+      yawCmd = constrain(cmd.substring(4).toInt(), -20, 20);
     } else if (cmd.startsWith("PITCH ")) {
       pitchCmd = constrain(cmd.substring(6).toInt(), -20, 20);
     } else if (cmd.startsWith("ROLL ")) {
@@ -3310,24 +3519,10 @@ void loop() {
     }
   }
 
-  // 2. X-Quadcopter Flight Mixer (converts throttle + pitch/roll into 4 ESC PWMs)
-  int m1 = 1000, m2 = 1000, m3 = 1000, m4 = 1000;
-  if (isArmed) {
-    int pMix = pitchCmd * 8;
-    int rMix = rollCmd * 8;
-    m1 = constrain(baseThrottle - pMix + rMix, 1000, 2000); // Front-Left
-    m2 = constrain(baseThrottle - pMix - rMix, 1000, 2000); // Front-Right
-    m3 = constrain(baseThrottle + pMix + rMix, 1000, 2000); // Rear-Left
-    m4 = constrain(baseThrottle + pMix - rMix, 1000, 2000); // Rear-Right
-  }
+  // 2. X-Quadcopter Flight Mixer + ESC Output
+  updateMixer();
 
-  // 3. Output PWM signals to all 4 ESCs -> spins BLDC motors
-  esc1.writeMicroseconds(m1);
-  esc2.writeMicroseconds(m2);
-  esc3.writeMicroseconds(m3);
-  esc4.writeMicroseconds(m4);
-
-  // 4. Update OLED Telemetry Display (I2C 0x3C)
+  // 3. Update OLED Telemetry Display (I2C 0x3C)
   display.clearDisplay();
   display.setTextSize(1);
   display.setTextColor(WHITE);
@@ -3349,7 +3544,7 @@ void loop() {
   display.println(m4);
   display.display();
 
-  // 5. Stream live motor telemetry to Serial Monitor
+  // 4. Stream live motor telemetry to Serial Monitor
   Serial.print("FC | ");
   Serial.print(isArmed ? "ARMED" : "DISARMED");
   Serial.print(" | M1:"); Serial.print(m1);
@@ -3357,7 +3552,7 @@ void loop() {
   Serial.print(" M3:"); Serial.print(m3);
   Serial.print(" M4:"); Serial.println(m4);
 
-  delay(350);
+  delay(150);
 }`;
                     const benchComps = [
                         // Flight Controller (ESP32)

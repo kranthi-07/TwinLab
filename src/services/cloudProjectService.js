@@ -259,6 +259,54 @@ export const cloudProjectService = {
         }
     },
 
+    // Parse & import a .twin (or .json) project file exported from another laptop
+    importProjectFromText(rawText) {
+        try {
+            const parsed = JSON.parse(rawText);
+            const source = parsed?.project && Array.isArray(parsed.project.components)
+                ? parsed.project
+                : (parsed && Array.isArray(parsed.components) ? parsed : null);
+
+            if (!source) {
+                return { success: false, error: "Invalid .twin project file: missing components array." };
+            }
+
+            const now = Date.now();
+            const newId = `proj-${now}-${Math.random().toString(36).slice(2, 6)}`;
+            const importedProject = {
+                ...source,
+                id: newId,
+                cloudId: undefined,
+                name: source.name || "Imported Circuit",
+                chip: source.chip || "ESP32-S3",
+                accent: source.accent || "#FF8A00",
+                icon: source.icon || "ri-cpu-line",
+                components: JSON.parse(JSON.stringify(source.components || [])),
+                wires: JSON.parse(JSON.stringify(source.wires || [])),
+                firmwareCode: source.firmwareCode || "",
+                status: "Imported",
+                lastEdited: "Just now",
+                updatedAt: new Date().toISOString()
+            };
+
+            try {
+                const existingRaw = localStorage.getItem(LOCAL_PROJECTS_KEY);
+                const existing = existingRaw ? JSON.parse(existingRaw) : [];
+                const nextList = [importedProject, ...(Array.isArray(existing) ? existing : [])];
+                localStorage.setItem(LOCAL_PROJECTS_KEY, JSON.stringify(nextList));
+                localStorage.setItem("twinlab_active_project", JSON.stringify(importedProject));
+                sessionStorage.removeItem("twinlab_workspace_draft");
+                window.dispatchEvent(new CustomEvent("twinlab:project_saved", { detail: importedProject }));
+            } catch (err) {
+                console.warn("LocalStorage save warning during import:", err);
+            }
+
+            return { success: true, project: importedProject };
+        } catch (e) {
+            return { success: false, error: "Could not parse project file. Please select a valid .twin or .json file." };
+        }
+    },
+
     // Retrieve a single project by ID (from Firestore, local vault, or user projects)
     async getProjectById(projectId) {
         if (!projectId) return null;
@@ -358,7 +406,9 @@ export const cloudProjectService = {
                     col: cp.color,
                     cap: cp.capacitance,
                     model: cp.model,
-                    w: cp.wiperValue
+                    w: cp.wiperValue,
+                    fc: cp.flashedCode,
+                    cd: cp.codeDraft
                 })),
                 w: (project.wires || []).map(wr => ({
                     id: wr.id,
@@ -398,7 +448,9 @@ export const cloudProjectService = {
                     color: c.col,
                     capacitance: c.cap,
                     model: c.model,
-                    wiperValue: c.w
+                    wiperValue: c.w,
+                    ...(c.fc ? { flashedCode: c.fc } : {}),
+                    ...(c.cd ? { codeDraft: c.cd } : {})
                 })),
                 wires: (p.w || []).map(w => ({
                     id: w.id,
