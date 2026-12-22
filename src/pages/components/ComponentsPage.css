@@ -1464,41 +1464,105 @@
 
 @media (max-width: 768px) {
     .components-page-root {
-        padding: 10px 10px 24px;
+        padding: 8px 10px 24px;
     }
 
     .components-global-header {
         flex-direction: column;
         align-items: stretch;
-        gap: 12px;
-        margin-bottom: 12px;
-        padding-bottom: 12px;
+        gap: 10px;
+        margin-bottom: 10px;
+        padding-bottom: 10px;
     }
 
-    .header-actions-bar {
-        width: 100%;
-        gap: 8px;
-    }
-
-    .components-search-box {
+    .header-brand-block {
+        flex: none;
         min-width: 0;
         width: 100%;
     }
 
+    .header-brand-block h1 {
+        font-size: 18px;
+    }
+
+    .header-actions-bar {
+        flex: none;
+        width: 100%;
+        justify-content: flex-start;
+        gap: 8px;
+    }
+
+    .components-search-box {
+        flex: none;
+        min-width: 0;
+        max-width: none;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .view-mode-button-group {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        box-sizing: border-box;
+    }
+
+    .view-mode-button-group .mode-btn {
+        justify-content: center;
+    }
+
+    .layout-toggle-button-group {
+        display: none;
+    }
+
+    .topbar-category-grid {
+        padding: 8px 10px;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    .topbar-cards-container {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+    }
+
+    .topbar-cards-container::-webkit-scrollbar,
+    .topbar-voltage-row::-webkit-scrollbar {
+        display: none;
+    }
+
+    .topbar-cat-card {
+        flex: 0 0 auto;
+        min-width: auto;
+        padding: 5px 10px;
+    }
+
+    .topbar-voltage-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .voltage-filter-pill {
+        flex-shrink: 0;
+    }
+
     .catalog-view-grid-wrap.full-grid .component-cards-container,
     .catalog-view-grid-wrap.split-studio .component-cards-container {
-        grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
     }
 
     .card-artwork-frame {
-        height: 112px;
-        padding: 10px 12px;
+        height: 106px;
+        padding: 24px 10px 10px;
     }
 
     .card-art-box {
-        max-width: 160px;
-        max-height: 90px;
+        max-width: 140px;
+        max-height: 76px;
     }
 }
 

@@ -942,3 +942,54 @@
     gap: 8px;
     z-index: 1000000;
 }
+
+@media (max-width: 768px) {
+    .classrooms-page-container {
+        padding: 10px 8px 28px;
+    }
+
+    .classrooms-header-banner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+        padding: 4px 2px 12px;
+        margin-bottom: 16px;
+    }
+
+    .banner-left h1 {
+        font-size: 21px;
+    }
+
+    .banner-right {
+        align-items: stretch;
+        width: 100%;
+        gap: 10px;
+    }
+
+    .role-switcher-pill {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .role-btn {
+        justify-content: center;
+        padding: 8px 10px;
+        white-space: nowrap;
+    }
+
+    .classes-grid,
+    .roster-grid,
+    .form-row.double {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .class-toast-notification {
+        bottom: 92px;
+        right: 12px;
+        left: 12px;
+        justify-content: center;
+    }
+}

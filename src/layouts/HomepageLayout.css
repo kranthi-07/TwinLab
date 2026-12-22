@@ -53,6 +53,7 @@
 .page {
     flex: 1;
     padding-top: 92px;
+    padding-bottom: 24px;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: none;
@@ -68,6 +69,10 @@
     display: none;
     width: 0;
     height: 0;
+}
+
+.layout .page > div {
+    margin-bottom: 28px;
 }
 
 /* Skeleton Page-Switch Loader */
@@ -152,9 +157,13 @@
         max-width: 100vw !important;
         height: 100% !important;
         box-sizing: border-box !important;
-        padding: 76px 10px 88px !important;
+        padding: 76px 10px 20px !important;
         overflow-y: auto !important;
         overflow-x: hidden !important;
         -webkit-overflow-scrolling: touch;
+    }
+
+    .layout .page > div {
+        margin-bottom: 82px;
     }
 }

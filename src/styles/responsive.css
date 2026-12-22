@@ -90,7 +90,7 @@
     /* Full-width scrollable page with clearance for floating topbar & bottom dock */
     .page {
         padding-top: 72px !important;
-        padding-bottom: 84px !important;
+        padding-bottom: 20px !important;
     }
 
     .dashboard {

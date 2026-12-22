@@ -650,10 +650,15 @@
         gap: 8px;
     }
 
-    .topbar .brand {
+    .topbar .brand,
+    .topbar .brand.topbar-glass-pill {
         margin: 0 !important;
         padding: 0 12px !important;
+        width: auto !important;
+        min-width: 0 !important;
         height: 44px !important;
+        border-radius: 13px !important;
+        border-bottom-color: rgba(255, 255, 255, 0.08) !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -664,23 +669,29 @@
     .topbar .twinlab-brand-container {
         display: flex !important;
         align-items: center !important;
+        justify-content: center !important;
         gap: 7px !important;
+        height: 100% !important;
     }
 
     .topbar .twinlab-brand-text {
         display: flex !important;
         flex-direction: column !important;
         justify-content: center !important;
+        align-items: flex-start !important;
     }
 
     .topbar .twinlab-logo-mark {
-        width: 26px !important;
-        height: 26px !important;
+        width: 24px !important;
+        height: 24px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
     }
 
     .topbar .twinlab-brand-title {
-        font-size: 1rem !important;
-        line-height: 1 !important;
+        font-size: 0.96rem !important;
+        line-height: 1.1 !important;
         white-space: nowrap !important;
     }
 

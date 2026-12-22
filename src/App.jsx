@@ -23,6 +23,19 @@ function App() {
     );
     const [showIntro, setShowIntro] = useState(() => !parseRemoteSessionFromHash(window.location.hash));
     const [welcomeUsername, setWelcomeUsername] = useState(null);
+    const [showMobilePcNotice, setShowMobilePcNotice] = useState(() => {
+        if (typeof window === "undefined") return false;
+        if (parseRemoteSessionFromHash(window.location.hash)) return false;
+        try {
+            if (sessionStorage.getItem("twinlab_pc_notice_dismissed") === "1") return false;
+        } catch {}
+        return window.innerWidth <= 768;
+    });
+
+    const dismissMobilePcNotice = () => {
+        setShowMobilePcNotice(false);
+        try { sessionStorage.setItem("twinlab_pc_notice_dismissed", "1"); } catch {}
+    };
 
     // Stay in workspace on page reload (/workspace or #workspace), but load Dashboard on fresh open/reopen
     const [view, setView] = useState(() => {
@@ -154,6 +167,70 @@ function App() {
                     onComplete={() => setWelcomeUsername(null)} 
                 />
             )}
+            <AnimatePresence>
+                {showMobilePcNotice && !showIntro && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={dismissMobilePcNotice}
+                        style={{
+                            position: "fixed",
+                            inset: 0,
+                            background: "rgba(2, 6, 23, 0.8)",
+                            backdropFilter: "blur(8px)",
+                            zIndex: 250000,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            padding: 16
+                        }}
+                    >
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.94, y: 12 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.94, y: 12 }}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{
+                                width: "min(360px, 92vw)",
+                                background: "linear-gradient(145deg, #0f172a, #090d16)",
+                                border: "1px solid rgba(56, 189, 248, 0.35)",
+                                borderRadius: 16,
+                                padding: "20px 18px",
+                                color: "#f8fafc",
+                                textAlign: "center",
+                                boxShadow: "0 20px 50px rgba(0, 0, 0, 0.7)"
+                            }}
+                        >
+                            <div style={{
+                                width: 46, height: 46, borderRadius: 12, margin: "0 auto 12px",
+                                background: "rgba(56, 189, 248, 0.14)", border: "1px solid rgba(56, 189, 248, 0.35)",
+                                display: "flex", alignItems: "center", justifyContent: "center",
+                                fontSize: 22, color: "#38bdf8"
+                            }}>
+                                <i className="ri-macbook-line"></i>
+                            </div>
+                            <h3 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 800 }}>
+                                Use PC for Best Experience
+                            </h3>
+                            <p style={{ margin: "0 0 16px", fontSize: 12.5, lineHeight: 1.5, color: "#94a3b8" }}>
+                                Circuit wiring, the 3D Robotics Arena, and WebSerial USB flashing work best on a laptop or desktop. You can still browse Public builds, Components, and Profile on mobile.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={dismissMobilePcNotice}
+                                style={{
+                                    width: "100%", padding: "10px 14px", borderRadius: 10, border: "none",
+                                    background: "linear-gradient(135deg, #2563eb, #0284c7)",
+                                    color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer"
+                                }}
+                            >
+                                Got it, Continue
+                            </button>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
             <Suspense fallback={<div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8", fontSize: 13 }}>Loading TwinLab...</div>}>
                 <AnimatePresence mode="wait">
                     {view === "workspace" ? (

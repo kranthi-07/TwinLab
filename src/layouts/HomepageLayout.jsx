@@ -160,7 +160,7 @@ function HomepageLayout({ onOpenWorkspace }) {
                                 initial="initial"
                                 animate="animate"
                                 exit="exit"
-                                style={{ width: "100%", height: "100%" }}
+                                style={{ width: "100%", height: "auto" }}
                             >
                                 <Dashboard onOpenWorkspace={onOpenWorkspace} />
                             </motion.div>
@@ -173,7 +173,7 @@ function HomepageLayout({ onOpenWorkspace }) {
                                 initial="initial"
                                 animate="animate"
                                 exit="exit"
-                                style={{ width: "100%", height: "100%" }}
+                                style={{ width: "100%", height: "auto" }}
                             >
                                 <ShowcasePage onOpenWorkspace={onOpenWorkspace} />
                             </motion.div>
@@ -186,7 +186,7 @@ function HomepageLayout({ onOpenWorkspace }) {
                                 initial="initial"
                                 animate="animate"
                                 exit="exit"
-                                style={{ width: "100%", height: "100%" }}
+                                style={{ width: "100%", height: "auto" }}
                             >
                                 <ProfilePage onOpenWorkspace={onOpenWorkspace} onNavigateTab={handleSelectTab} />
                             </motion.div>
@@ -199,7 +199,7 @@ function HomepageLayout({ onOpenWorkspace }) {
                                 initial="initial"
                                 animate="animate"
                                 exit="exit"
-                                style={{ width: "100%", height: "100%" }}
+                                style={{ width: "100%", height: "auto" }}
                             >
                                 <ComponentsPage onOpenWorkspace={onOpenWorkspace} />
                             </motion.div>
@@ -212,7 +212,7 @@ function HomepageLayout({ onOpenWorkspace }) {
                                 initial="initial"
                                 animate="animate"
                                 exit="exit"
-                                style={{ width: "100%", height: "100%" }}
+                                style={{ width: "100%", height: "auto" }}
                             >
                                 <LearnPage onOpenWorkspace={onOpenWorkspace} />
                             </motion.div>
@@ -225,7 +225,7 @@ function HomepageLayout({ onOpenWorkspace }) {
                                 initial="initial"
                                 animate="animate"
                                 exit="exit"
-                                style={{ width: "100%", height: "100%" }}
+                                style={{ width: "100%", height: "auto" }}
                             >
                                 <ClassroomsPage onOpenWorkspace={onOpenWorkspace} />
                             </motion.div>
@@ -238,7 +238,7 @@ function HomepageLayout({ onOpenWorkspace }) {
                                 initial="initial"
                                 animate="animate"
                                 exit="exit"
-                                style={{ width: "100%", height: "100%" }}
+                                style={{ width: "100%", height: "auto" }}
                             >
                                 <SettingsPage />
                             </motion.div>

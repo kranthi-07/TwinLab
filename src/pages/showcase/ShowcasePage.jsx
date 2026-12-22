@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import WorkspaceCircuitThumbnail from "../../components/common/WorkspaceCircuitThumbnail";
 import TwinFileIcon from "../../components/common/TwinFileIcon";
@@ -157,6 +158,7 @@ export default function ShowcasePage({ onOpenWorkspace }) {
         };
     }, [sortOpen]);
     const [activeDetail, setActiveDetail] = useState(null);
+    const [hoverRating, setHoverRating] = useState(0);
     const [commentText, setCommentText] = useState("");
     const [openCommentsId, setOpenCommentsId] = useState(null);
     const [cardCommentDraft, setCardCommentDraft] = useState("");
@@ -693,26 +695,48 @@ export default function ShowcasePage({ onOpenWorkspace }) {
                                     </div>
                                 </div>
 
-                                {/* Circuit Preview + Half-Card Smooth Top-Fading Comments Overlay */}
-                                <div className="sc-card-thumb">
-                                    <div className="sc-thumb-click" onClick={() => setActiveDetail(proj)}>
-                                        <WorkspaceCircuitThumbnail
-                                            components={proj.components || []}
-                                            wires={proj.wires || []}
-                                        />
+                                {/* Circuit Preview + Title/Desc Stage + Bottom-Up Comments Overlay */}
+                                <div className="sc-card-content-stage">
+                                    <div className="sc-card-thumb">
+                                        <div className="sc-thumb-click" onClick={() => setActiveDetail(proj)}>
+                                            <WorkspaceCircuitThumbnail
+                                                components={proj.components || []}
+                                                wires={proj.wires || []}
+                                            />
+                                        </div>
+                                        <span className="sc-card-chip font-mono">
+                                            {proj.components?.length || 0} parts · {proj.wires?.length || 0} wires
+                                        </span>
                                     </div>
-                                    <span className="sc-card-chip font-mono">
-                                        {proj.components?.length || 0} parts · {proj.wires?.length || 0} wires
-                                    </span>
+
+                                    <div className="sc-card-body">
+                                        <div className="sc-card-title-row">
+                                            <h3 onClick={() => setActiveDetail(proj)}>{proj.name}</h3>
+                                            <div className="sc-stars" title="Rate this build">
+                                                {[1, 2, 3, 4, 5].map((s) => (
+                                                    <button
+                                                        key={s}
+                                                        type="button"
+                                                        className={`sc-star-btn ${s <= (myStars || Math.round(avg)) ? "filled" : ""} ${myStars && s <= myStars ? "mine" : ""}`}
+                                                        onClick={() => handleRate(proj.id, s)}
+                                                    >
+                                                        <i className={s <= (myStars || Math.round(avg)) ? "ri-star-fill" : "ri-star-line"}></i>
+                                                    </button>
+                                                ))}
+                                                <span className="sc-rating-txt font-mono">{avg.toFixed(1)}</span>
+                                            </div>
+                                        </div>
+                                        <p className="sc-card-desc">{proj.description}</p>
+                                    </div>
 
                                     <AnimatePresence>
                                         {commentsOpen && (
                                             <motion.div
                                                 className="sc-half-comments-overlay"
-                                                initial={{ opacity: 0, y: 24 }}
+                                                initial={{ opacity: 0, y: "100%" }}
                                                 animate={{ opacity: 1, y: 0 }}
-                                                exit={{ opacity: 0, y: 24 }}
-                                                transition={{ duration: 0.22, ease: "easeOut" }}
+                                                exit={{ opacity: 0, y: "100%" }}
+                                                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                                                 onClick={(e) => e.stopPropagation()}
                                             >
                                                 <div className="sc-half-comments-top">
@@ -781,27 +805,8 @@ export default function ShowcasePage({ onOpenWorkspace }) {
                                     </AnimatePresence>
                                 </div>
 
-                                {/* Post Caption & Bottom Social Action Bar */}
-                                <div className="sc-card-body">
-                                    <div className="sc-card-title-row">
-                                        <h3 onClick={() => setActiveDetail(proj)}>{proj.name}</h3>
-                                        <div className="sc-stars" title="Rate this build">
-                                            {[1, 2, 3, 4, 5].map((s) => (
-                                                <button
-                                                    key={s}
-                                                    type="button"
-                                                    className={`sc-star-btn ${s <= (myStars || Math.round(avg)) ? "filled" : ""} ${myStars && s <= myStars ? "mine" : ""}`}
-                                                    onClick={() => handleRate(proj.id, s)}
-                                                >
-                                                    <i className={s <= (myStars || Math.round(avg)) ? "ri-star-fill" : "ri-star-line"}></i>
-                                                </button>
-                                            ))}
-                                            <span className="sc-rating-txt font-mono">{avg.toFixed(1)}</span>
-                                        </div>
-                                    </div>
-                                    <p className="sc-card-desc">{proj.description}</p>
-
-                                    <div className="sc-social-bar bottom-bar">
+                                {/* Bottom Social Action Bar */}
+                                <div className="sc-social-bar bottom-bar">
                                         <div className="sc-social-left">
                                             <button
                                                 type="button"
@@ -844,7 +849,6 @@ export default function ShowcasePage({ onOpenWorkspace }) {
                                             <span>Remix ({proj.remixes || 0})</span>
                                         </button>
                                     </div>
-                                </div>
                             </motion.article>
                         );
                     })}
@@ -854,132 +858,164 @@ export default function ShowcasePage({ onOpenWorkspace }) {
                 </AnimatePresence>
             )}
 
-            {/* Project Detail & Maker Thoughts / Comments Modal */}
-            <AnimatePresence>
-                {activeDetail && (
-                    <div className="sc-modal-overlay" onClick={() => setActiveDetail(null)}>
+            {/* Project Detail & Maker Thoughts / Comments Modal (Portal above Topbar) */}
+            {typeof document !== "undefined" && createPortal(
+                <AnimatePresence>
+                    {activeDetail && (
                         <motion.div
-                            className="sc-detail-modal"
-                            initial={{ opacity: 0, scale: 0.95, y: 12 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: 12 }}
-                            onClick={(e) => e.stopPropagation()}
+                            className="sc-modal-overlay"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.18 }}
+                            onClick={() => { setActiveDetail(null); setHoverRating(0); }}
                         >
-                            <div className="sc-modal-hdr">
-                                <div>
-                                    <span className="sc-card-chip font-mono">{activeDetail.chip}</span>
-                                    <h2>{activeDetail.name}</h2>
-                                    <small>Published by <strong>{activeDetail.authorName}</strong> • {activeDetail.category}</small>
-                                </div>
-                                <button type="button" className="sc-close-btn" onClick={() => setActiveDetail(null)}>
-                                    <i className="ri-close-line"></i>
-                                </button>
-                            </div>
-
-                            <div className="sc-detail-body">
-                                <div className="sc-detail-preview">
-                                    <WorkspaceCircuitThumbnail
-                                        components={activeDetail.components || []}
-                                        wires={activeDetail.wires || []}
-                                    />
-                                </div>
-
-                                <div className="sc-detail-section">
-                                    <h4><i className="ri-file-text-line"></i> Project Description</h4>
-                                    <p>{activeDetail.description}</p>
-                                </div>
-
-                                {activeDetail.thoughts && (
-                                    <div className="sc-detail-section thoughts-box">
-                                        <h4><i className="ri-lightbulb-flash-line"></i> Maker's Thoughts & Build Notes</h4>
-                                        <p>{activeDetail.thoughts}</p>
-                                    </div>
-                                )}
-
-                                <div className="sc-detail-rate-bar">
+                            <motion.div
+                                className="sc-detail-modal"
+                                initial={{ opacity: 0, scale: 0.94, y: 18 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.95, y: 14 }}
+                                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <div className="sc-modal-hdr">
                                     <div>
-                                        <strong>Rate this build:</strong>
-                                        <div className="sc-stars large">
-                                            {[1, 2, 3, 4, 5].map((s) => {
-                                                const mine = userVotes.ratings?.[activeDetail.id] || 0;
-                                                const avg = getAvgRating(activeDetail);
-                                                return (
-                                                    <button
-                                                        key={s}
-                                                        type="button"
-                                                        className={`sc-star-btn ${s <= (mine || Math.round(avg)) ? "filled" : ""}`}
-                                                        onClick={() => handleRate(activeDetail.id, s)}
-                                                    >
-                                                        <i className={s <= (mine || Math.round(avg)) ? "ri-star-fill" : "ri-star-line"}></i>
-                                                    </button>
-                                                );
-                                            })}
-                                            <span className="font-mono" style={{ marginLeft: 8, color: "#cbd5e1" }}>
-                                                {getAvgRating(activeDetail).toFixed(1)} / 5 ({activeDetail.ratingCount || 0} votes)
-                                            </span>
+                                        <span className="sc-card-chip font-mono">{activeDetail.chip}</span>
+                                        <h2>{activeDetail.name}</h2>
+                                        <small>Published by <strong>{activeDetail.authorName}</strong> • {activeDetail.category}</small>
+                                    </div>
+                                    <button type="button" className="sc-close-btn" onClick={() => { setActiveDetail(null); setHoverRating(0); }}>
+                                        <i className="ri-close-line"></i>
+                                    </button>
+                                </div>
+
+                                <div className="sc-detail-grid">
+                                    {/* Left: Circuit Preview, Interactive Star Rating & Actions */}
+                                    <div className="sc-detail-left">
+                                        <div className="sc-detail-preview">
+                                            <WorkspaceCircuitThumbnail
+                                                components={activeDetail.components || []}
+                                                wires={activeDetail.wires || []}
+                                            />
+                                        </div>
+
+                                        <div className="sc-detail-rate-card">
+                                            <div className="sc-rate-top">
+                                                <strong>Rate this build</strong>
+                                                <span className="sc-rate-summary font-mono">
+                                                    ★ {getAvgRating(activeDetail).toFixed(1)} / 5 ({activeDetail.ratingCount || 0} votes)
+                                                </span>
+                                            </div>
+                                            <div className="sc-rate-stars-row" onMouseLeave={() => setHoverRating(0)}>
+                                                {[1, 2, 3, 4, 5].map((s) => {
+                                                    const mine = userVotes.ratings?.[activeDetail.id] || 0;
+                                                    const displayVal = hoverRating || mine || Math.round(getAvgRating(activeDetail));
+                                                    const isFilled = s <= displayVal;
+                                                    return (
+                                                        <motion.button
+                                                            key={s}
+                                                            type="button"
+                                                            whileHover={{ scale: 1.18 }}
+                                                            whileTap={{ scale: 0.9 }}
+                                                            className={`sc-star-btn large ${isFilled ? "filled" : ""} ${(hoverRating && s <= hoverRating) || (mine && s <= mine) ? "mine" : ""}`}
+                                                            onMouseEnter={() => setHoverRating(s)}
+                                                            onClick={() => handleRate(activeDetail.id, s)}
+                                                            title={`Rate ${s} star${s > 1 ? "s" : ""}`}
+                                                        >
+                                                            <i className={isFilled ? "ri-star-fill" : "ri-star-line"}></i>
+                                                        </motion.button>
+                                                    );
+                                                })}
+                                                <span className="sc-rate-hint">
+                                                    {hoverRating
+                                                        ? ["Poor", "Fair", "Good", "Great", "Masterpiece"][hoverRating - 1]
+                                                        : userVotes.ratings?.[activeDetail.id]
+                                                            ? `Your rating: ${userVotes.ratings[activeDetail.id]}★`
+                                                            : "Click a star to rate"}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div className="sc-detail-cta">
+                                            <motion.button
+                                                type="button"
+                                                whileTap={{ scale: 0.96 }}
+                                                className={`sc-like-btn large ${userVotes.likes?.[activeDetail.id] ? "liked" : ""}`}
+                                                onClick={() => handleToggleLike(activeDetail.id)}
+                                            >
+                                                <i className={userVotes.likes?.[activeDetail.id] ? "ri-heart-3-fill" : "ri-heart-3-line"}></i>
+                                                <span>{activeDetail.likes || 0} Likes</span>
+                                            </motion.button>
+                                            <motion.button
+                                                type="button"
+                                                whileTap={{ scale: 0.96 }}
+                                                className="sc-btn-inspect"
+                                                onClick={() => cloudProjectService.exportProjectFile(activeDetail)}
+                                            >
+                                                <TwinFileIcon size={16} />
+                                                <span>.twin</span>
+                                            </motion.button>
+                                            <motion.button
+                                                type="button"
+                                                whileTap={{ scale: 0.96 }}
+                                                className="sc-btn-remix"
+                                                onClick={() => handleRemixInStudio(activeDetail)}
+                                            >
+                                                <i className="ri-git-fork-line"></i>
+                                                <span>Remix in Studio</span>
+                                            </motion.button>
                                         </div>
                                     </div>
 
-                                    <div className="sc-detail-cta">
-                                        <button
-                                            type="button"
-                                            className={`sc-like-btn large ${userVotes.likes?.[activeDetail.id] ? "liked" : ""}`}
-                                            onClick={() => handleToggleLike(activeDetail.id)}
-                                        >
-                                            <i className={userVotes.likes?.[activeDetail.id] ? "ri-heart-3-fill" : "ri-heart-3-line"}></i>
-                                            <span>{activeDetail.likes || 0} Likes</span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="sc-btn-inspect"
-                                            onClick={() => cloudProjectService.exportProjectFile(activeDetail)}
-                                        >
-                                            <TwinFileIcon size={16} />
-                                            <span>.twin</span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="sc-btn-remix"
-                                            onClick={() => handleRemixInStudio(activeDetail)}
-                                        >
-                                            <i className="ri-git-fork-line"></i>
-                                            <span>Remix in Studio</span>
-                                        </button>
-                                    </div>
-                                </div>
+                                    {/* Right: Description, Maker Notes & Community Feedback */}
+                                    <div className="sc-detail-right">
+                                        <div className="sc-detail-section">
+                                            <h4><i className="ri-file-text-line"></i> Project Description</h4>
+                                            <p>{activeDetail.description}</p>
+                                        </div>
 
-                                <div className="sc-detail-section">
-                                    <h4><i className="ri-chat-3-line"></i> Community Feedback ({activeDetail.comments?.length || 0})</h4>
-                                    <form className="sc-comment-form" onSubmit={handleAddComment}>
-                                        <input
-                                            type="text"
-                                            value={commentText}
-                                            onChange={(e) => setCommentText(e.target.value)}
-                                            placeholder="Share feedback, wiring tips, or questions..."
-                                        />
-                                        <button type="submit">Post</button>
-                                    </form>
-                                    <div className="sc-comments-list">
-                                        {(activeDetail.comments || []).length === 0 ? (
-                                            <div className="sc-no-comments">Be the first to leave feedback on this project!</div>
-                                        ) : (
-                                            activeDetail.comments.map((c) => (
-                                                <div key={c.id} className="sc-comment-item">
-                                                    <div className="sc-comment-meta">
-                                                        <strong>{c.author}</strong>
-                                                        <span>{new Date(c.createdAt).toLocaleDateString()}</span>
-                                                    </div>
-                                                    <p>{c.text}</p>
-                                                </div>
-                                            ))
+                                        {activeDetail.thoughts && (
+                                            <div className="sc-detail-section thoughts-box">
+                                                <h4><i className="ri-lightbulb-flash-line"></i> Maker's Thoughts &amp; Build Notes</h4>
+                                                <p>{activeDetail.thoughts}</p>
+                                            </div>
                                         )}
+
+                                        <div className="sc-detail-section sc-detail-feedback-box">
+                                            <h4><i className="ri-chat-3-line"></i> Community Feedback ({activeDetail.comments?.length || 0})</h4>
+                                            <form className="sc-comment-form" onSubmit={handleAddComment}>
+                                                <input
+                                                    type="text"
+                                                    value={commentText}
+                                                    onChange={(e) => setCommentText(e.target.value)}
+                                                    placeholder="Share feedback, wiring tips, or questions..."
+                                                />
+                                                <button type="submit">Post</button>
+                                            </form>
+                                            <div className="sc-comments-list">
+                                                {(activeDetail.comments || []).length === 0 ? (
+                                                    <div className="sc-no-comments">Be the first to leave feedback on this project!</div>
+                                                ) : (
+                                                    activeDetail.comments.map((c) => (
+                                                        <div key={c.id} className="sc-comment-item">
+                                                            <div className="sc-comment-meta">
+                                                                <strong>{c.author}</strong>
+                                                                <span>{new Date(c.createdAt).toLocaleDateString()}</span>
+                                                            </div>
+                                                            <p>{c.text}</p>
+                                                        </div>
+                                                    ))
+                                                )}
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
+                            </motion.div>
                         </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
+                    )}
+                </AnimatePresence>,
+                document.body
+            )}
 
             {/* Publish Project Online Modal */}
             <AnimatePresence>
