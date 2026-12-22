@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import Breadboard from "../workspace/components/Breadboard";
 import SmallComponent from "../workspace/components/SmallComponent";
 import Multimeter from "../workspace/components/Multimeter";
@@ -22,7 +22,7 @@ const MCU_TYPES = new Set([
  * Renders a 1:1 exact workspace circuit preview inside any sized container
  * using the real Breadboard, McuBoard, Multimeter, SmallComponent, and WireLayer components.
  */
-export default function WorkspaceCircuitThumbnail({
+const WorkspaceCircuitThumbnail = memo(function WorkspaceCircuitThumbnail({
     components = [],
     wires = [],
     routingMode = "curved",
@@ -210,4 +210,6 @@ export default function WorkspaceCircuitThumbnail({
             </div>
         </div>
     );
-}
+});
+
+export default WorkspaceCircuitThumbnail;

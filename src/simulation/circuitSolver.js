@@ -1633,6 +1633,43 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                 }
             }
         }
+
+        // 3f. Add Powered KY-026 Flame & TCRT5000 IR Line Sensors as 5V/3.3V Digital DOUT Sources
+        if (c.type === "sensor-flame" || c.type === "sensor-ir-line") {
+            const isActive = c.type === "sensor-flame"
+                ? Number(c.flameLevel ?? 15) >= 50
+                : Boolean(c.onBlackLine);
+            if (!isActive) return;
+
+            const rot = ((c.rotation || 0) * Math.PI) / 180;
+            const cos = Math.cos(rot);
+            const sin = Math.sin(rot);
+            const pVcc = { x: Math.round(c.x + 14 * cos - 90 * sin), y: Math.round(c.y + 14 * sin + 90 * cos) };
+            const pGnd = { x: Math.round(c.x + 30 * cos - 90 * sin), y: Math.round(c.y + 30 * sin + 90 * cos) };
+            const pDout = { x: Math.round(c.x + 46 * cos - 90 * sin), y: Math.round(c.y + 46 * sin + 90 * cos) };
+
+            const vccNode = getElectricalNode(pVcc.x, pVcc.y);
+            const gndNode = getElectricalNode(pGnd.x, pGnd.y);
+            const vccRoot = dsu.find(vccNode);
+            const gndRoot = dsu.find(gndNode);
+
+            if (vccRoot !== gndRoot) {
+                const powerConn = findActivePowerSourceForLoad(vccRoot, gndRoot);
+                if (powerConn && powerConn.polarity === "forward" && powerConn.voltage >= 3.0) {
+                    const outNode = dsu.find(getElectricalNode(pDout.x, pDout.y));
+                    posNodes.push(outNode);
+                    powerSources.push({
+                        id: `${c.type}_dout_${c.id}`,
+                        sourceType: c.type,
+                        sourceId: c.id,
+                        name: `${c.name || c.type} DOUT (HIGH)`,
+                        posNode: outNode,
+                        gndNode: gndRoot,
+                        voltage: Math.min(5.0, powerConn.voltage)
+                    });
+                }
+            }
+        }
     });
 
     // 3f. Solve DIP Logic ICs (74HC08, 74HC00, 74HC32, 74HC04, 74HC02, 74HC86, 74HC132, L293D, 555)

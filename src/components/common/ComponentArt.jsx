@@ -1764,6 +1764,46 @@ export function ComponentArt({ type, color = "#ef4444", className = "", size: _s
         );
     }
 
+    if (t === "sensor-flame") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="25" y="14" width="50" height="40" rx="4" fill="#1e3a8a" stroke="#1d4ed8" strokeWidth="1.5" />
+                {/* IR Receiver Dome */}
+                <circle cx="50" cy="14" r="7" fill="#09090b" stroke="#475569" strokeWidth="1.2" />
+                <circle cx="48" cy="12" r="2" fill="#334155" opacity="0.7" />
+                {/* LM393 Comparator + Trimpot */}
+                <rect x="33" y="26" width="14" height="12" rx="1.5" fill="#0f172a" />
+                <rect x="53" y="26" width="12" height="12" rx="1.5" fill="#2563eb" stroke="#60a5fa" strokeWidth="0.8" />
+                <circle cx="59" cy="32" r="3" fill="#cbd5e1" />
+                <circle cx="33" cy="46" r="2.2" fill="#f97316" />
+                <text x="54" y="48" fill="#bfdbfe" fontSize="5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">KY-026</text>
+                {[35, 45, 55, 65].map((x, i) => (
+                    <line key={i} x1={x} y1="54" x2={x} y2="62" stroke="#fbbf24" strokeWidth="2" />
+                ))}
+            </svg>
+        );
+    }
+
+    if (t === "sensor-ir-line") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="24" y="15" width="52" height="39" rx="4" fill="#0369a1" stroke="#0284c7" strokeWidth="1.5" />
+                {/* TCRT5000 Dual Emitter/Detector Head */}
+                <rect x="36" y="7" width="28" height="12" rx="2.5" fill="#09090b" stroke="#334155" strokeWidth="1" />
+                <circle cx="44" cy="13" r="3.5" fill="#1e3a8a" stroke="#60a5fa" strokeWidth="0.8" />
+                <circle cx="56" cy="13" r="3.5" fill="#020617" stroke="#475569" strokeWidth="0.8" />
+                {/* Comparator & Pot */}
+                <rect x="33" y="26" width="14" height="11" rx="1.5" fill="#0f172a" />
+                <rect x="53" y="26" width="12" height="11" rx="1.5" fill="#2563eb" stroke="#60a5fa" strokeWidth="0.8" />
+                <circle cx="59" cy="31.5" r="2.8" fill="#cbd5e1" />
+                <text x="50" y="47" fill="#e0f2fe" fontSize="4.8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">TCRT5000</text>
+                {[35, 45, 55, 65].map((x, i) => (
+                    <line key={i} x1={x} y1="54" x2={x} y2="62" stroke="#fbbf24" strokeWidth="2" />
+                ))}
+            </svg>
+        );
+    }
+
     if (t === "rotary-encoder") {
         return (
             <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>

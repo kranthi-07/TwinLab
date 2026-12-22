@@ -8,12 +8,16 @@ import Topbar from "../components/topbar/topbar";
 import Dashboard from "../pages/dashboard/dashboard";
 
 const ComponentsPage = lazyWithRetry(() => import("../pages/components/ComponentsPage"));
+const ShowcasePage = lazyWithRetry(() => import("../pages/showcase/ShowcasePage"));
+const ProfilePage = lazyWithRetry(() => import("../pages/profile/ProfilePage"));
 const LearnPage = lazyWithRetry(() => import("../pages/learn/LearnPage"));
 const ClassroomsPage = lazyWithRetry(() => import("../pages/classrooms/ClassroomsPage"));
 const SettingsPage = lazyWithRetry(() => import("../pages/settings/SettingsPage"));
 
 const TAB_TO_PATH = {
     Dashboard: "/dashboard",
+    Public: "/public",
+    Profile: "/profile",
     Components: "/components",
     Learn: "/learn",
     Classrooms: "/classrooms",
@@ -23,6 +27,9 @@ const TAB_TO_PATH = {
 const PATH_TO_TAB = {
     "/": "Dashboard",
     "/dashboard": "Dashboard",
+    "/public": "Public",
+    "/showcase": "Public",
+    "/profile": "Profile",
     "/components": "Components",
     "/learn": "Learn",
     "/classrooms": "Classrooms",
@@ -36,12 +43,18 @@ function HomepageLayout({ onOpenWorkspace }) {
         return PATH_TO_TAB[window.location.pathname.toLowerCase()] || "Dashboard";
     });
 
+    const [isSwitchingTab, setIsSwitchingTab] = useState(false);
+
     const handleSelectTab = (tabId) => {
+        if (tabId === activeTab) return;
+        setIsSwitchingTab(true);
         setActiveTab(tabId);
         const targetPath = TAB_TO_PATH[tabId] || "/dashboard";
         if (window.location.pathname.toLowerCase() !== targetPath || window.location.hash) {
             window.history.pushState({ tab: tabId }, "", targetPath + window.location.search);
         }
+        window.dispatchEvent(new CustomEvent("twinlab:tab_changed", { detail: { tab: tabId } }));
+        setTimeout(() => setIsSwitchingTab(false), 240);
     };
 
     useEffect(() => {
@@ -56,27 +69,46 @@ function HomepageLayout({ onOpenWorkspace }) {
     }, []);
 
     useEffect(() => {
-        const syncFromLocation = () => {
+        window.dispatchEvent(new CustomEvent("twinlab:tab_changed", { detail: { tab: activeTab } }));
+    }, [activeTab]);
+
+    useEffect(() => {
+        const syncFromLocation = (e) => {
             const h = window.location.hash;
             if (h.startsWith("#classroom") || h.startsWith("#/classroom")) {
                 setActiveTab("Classrooms");
                 return;
             }
-            const nextTab = PATH_TO_TAB[window.location.pathname.toLowerCase()];
-            if (nextTab) {
+            const nextTab = e?.state?.tab || PATH_TO_TAB[window.location.pathname.toLowerCase()];
+            if (nextTab && TAB_TO_PATH[nextTab]) {
                 setActiveTab(nextTab);
             }
         };
         const handleEvent = () => handleSelectTab("Classrooms");
+        const handleOpenProfile = () => handleSelectTab("Profile");
+        const handleOpenSettings = () => handleSelectTab("Settings");
+        const handleGoBack = () => {
+            if (window.history.length > 1 && activeTab !== "Dashboard") {
+                window.history.back();
+            } else {
+                handleSelectTab("Dashboard");
+            }
+        };
         window.addEventListener("popstate", syncFromLocation);
         window.addEventListener("hashchange", syncFromLocation);
         window.addEventListener("twinlab:open_classrooms", handleEvent);
+        window.addEventListener("twinlab:open_profile", handleOpenProfile);
+        window.addEventListener("twinlab:open_settings", handleOpenSettings);
+        window.addEventListener("twinlab:go_back", handleGoBack);
         return () => {
             window.removeEventListener("popstate", syncFromLocation);
             window.removeEventListener("hashchange", syncFromLocation);
             window.removeEventListener("twinlab:open_classrooms", handleEvent);
+            window.removeEventListener("twinlab:open_profile", handleOpenProfile);
+            window.removeEventListener("twinlab:open_settings", handleOpenSettings);
+            window.removeEventListener("twinlab:go_back", handleGoBack);
         };
-    }, []);
+    }, [activeTab]);
 
     const pageVariants = {
         initial: { opacity: 0, y: 8 },
@@ -96,7 +128,30 @@ function HomepageLayout({ onOpenWorkspace }) {
                 />
 
                 <main className="page">
-                    <Suspense fallback={<div style={{ padding: 28, color: "#94a3b8" }}>Loading...</div>}>
+                    {isSwitchingTab ? (
+                        <div className="page-skeleton-wrap" aria-busy="true" aria-label="Loading page">
+                            <div className="skel-hero shimmer" />
+                            <div className="skel-section-title shimmer" />
+                            <div className="skel-grid">
+                                <div className="skel-card shimmer" />
+                                <div className="skel-card shimmer" />
+                                <div className="skel-card shimmer" />
+                            </div>
+                        </div>
+                    ) : (
+                        <Suspense
+                            fallback={
+                                <div className="page-skeleton-wrap" aria-busy="true">
+                                    <div className="skel-hero shimmer" />
+                                    <div className="skel-section-title shimmer" />
+                                    <div className="skel-grid">
+                                        <div className="skel-card shimmer" />
+                                        <div className="skel-card shimmer" />
+                                        <div className="skel-card shimmer" />
+                                    </div>
+                                </div>
+                            }
+                        >
                         <AnimatePresence mode="wait">
                         {activeTab === "Dashboard" && (
                             <motion.div
@@ -108,6 +163,32 @@ function HomepageLayout({ onOpenWorkspace }) {
                                 style={{ width: "100%", height: "100%" }}
                             >
                                 <Dashboard onOpenWorkspace={onOpenWorkspace} />
+                            </motion.div>
+                        )}
+
+                        {activeTab === "Public" && (
+                            <motion.div
+                                key="page-public"
+                                variants={pageVariants}
+                                initial="initial"
+                                animate="animate"
+                                exit="exit"
+                                style={{ width: "100%", height: "100%" }}
+                            >
+                                <ShowcasePage onOpenWorkspace={onOpenWorkspace} />
+                            </motion.div>
+                        )}
+
+                        {activeTab === "Profile" && (
+                            <motion.div
+                                key="page-profile"
+                                variants={pageVariants}
+                                initial="initial"
+                                animate="animate"
+                                exit="exit"
+                                style={{ width: "100%", height: "100%" }}
+                            >
+                                <ProfilePage onOpenWorkspace={onOpenWorkspace} onNavigateTab={handleSelectTab} />
                             </motion.div>
                         )}
 
@@ -163,7 +244,8 @@ function HomepageLayout({ onOpenWorkspace }) {
                             </motion.div>
                         )}
                         </AnimatePresence>
-                    </Suspense>
+                        </Suspense>
+                    )}
                 </main>
             </div>
         </div>

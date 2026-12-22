@@ -1,6 +1,7 @@
 // TwinLab X Cloud Project Persistence & Synchronization Service (Firestore + Local Backup)
 import authService from "./authService";
 import { db, isFirebaseConfigured } from "./firebase";
+import { scanTwinProjectSecurity } from "../utils/twinSecurityScanner";
 import { 
     collection, 
     doc, 
@@ -259,8 +260,8 @@ export const cloudProjectService = {
         }
     },
 
-    // Parse & import a .twin (or .json) project file exported from another laptop
-    importProjectFromText(rawText) {
+    // Parse a .twin (or .json) project file without saving yet (for preview confirmation)
+    parseImportedProjectText(rawText) {
         try {
             const parsed = JSON.parse(rawText);
             const source = parsed?.project && Array.isArray(parsed.project.components)
@@ -285,26 +286,45 @@ export const cloudProjectService = {
                 wires: JSON.parse(JSON.stringify(source.wires || [])),
                 firmwareCode: source.firmwareCode || "",
                 status: "Imported",
-                lastEdited: "Just now",
+                lastEdited: "Ready to Import",
                 updatedAt: new Date().toISOString()
             };
 
-            try {
-                const existingRaw = localStorage.getItem(LOCAL_PROJECTS_KEY);
-                const existing = existingRaw ? JSON.parse(existingRaw) : [];
-                const nextList = [importedProject, ...(Array.isArray(existing) ? existing : [])];
-                localStorage.setItem(LOCAL_PROJECTS_KEY, JSON.stringify(nextList));
-                localStorage.setItem("twinlab_active_project", JSON.stringify(importedProject));
-                sessionStorage.removeItem("twinlab_workspace_draft");
-                window.dispatchEvent(new CustomEvent("twinlab:project_saved", { detail: importedProject }));
-            } catch (err) {
-                console.warn("LocalStorage save warning during import:", err);
-            }
+            const securityReport = scanTwinProjectSecurity(importedProject, rawText);
+            importedProject.securityReport = securityReport;
 
             return { success: true, project: importedProject };
-        } catch (e) {
+        } catch {
             return { success: false, error: "Could not parse project file. Please select a valid .twin or .json file." };
         }
+    },
+
+    // Persist a parsed imported project into My Circuits & Projects
+    saveImportedProject(sourceProject) {
+        const clean = { ...sourceProject };
+        delete clean.isImportPreview;
+        clean.lastEdited = "Just now";
+        clean.updatedAt = new Date().toISOString();
+        try {
+            const existingRaw = localStorage.getItem(LOCAL_PROJECTS_KEY);
+            const existing = existingRaw ? JSON.parse(existingRaw) : [];
+            const nextList = [clean, ...(Array.isArray(existing) ? existing : [])];
+            localStorage.setItem(LOCAL_PROJECTS_KEY, JSON.stringify(nextList));
+            localStorage.setItem("twinlab_active_project", JSON.stringify(clean));
+            sessionStorage.removeItem("twinlab_workspace_draft");
+            window.dispatchEvent(new CustomEvent("twinlab:project_saved", { detail: clean }));
+        } catch (err) {
+            console.warn("LocalStorage save warning during import:", err);
+        }
+        return clean;
+    },
+
+    // Parse & import a .twin (or .json) project file exported from another laptop
+    importProjectFromText(rawText) {
+        const res = this.parseImportedProjectText(rawText);
+        if (!res.success) return res;
+        const saved = this.saveImportedProject(res.project);
+        return { success: true, project: saved };
     },
 
     // Retrieve a single project by ID (from Firestore, local vault, or user projects)
@@ -431,7 +451,7 @@ export const cloudProjectService = {
         try {
             const json = decodeURIComponent(atob(base64Str));
             const p = JSON.parse(json);
-            return {
+            const decoded = {
                 id: `shared-${Date.now().toString(36)}`,
                 name: p.n || "Shared Circuit",
                 chip: p.c || "ESP32-S3",
@@ -462,6 +482,8 @@ export const cloudProjectService = {
                 status: "Shared Circuit",
                 lastEdited: "Shared View"
             };
+            decoded.securityReport = scanTwinProjectSecurity(decoded);
+            return decoded;
         } catch (e) {
             console.error("Payload decode error:", e);
             return null;

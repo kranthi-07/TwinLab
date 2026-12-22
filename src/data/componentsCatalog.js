@@ -1046,6 +1046,28 @@ export const COMPONENTS_CATALOG = [
         tag: "Sensor"
     },
     {
+        id: "sensor-flame",
+        name: "KY-026 IR Flame Sensor",
+        type: "sensor-flame",
+        category: "devices",
+        icon: "ri-fire-fill",
+        width: 76,
+        height: 100,
+        desc: "760–1100nm infrared flame & fire detector module with analog AOUT and comparator DOUT (VCC, GND, DOUT, AOUT)",
+        tag: "Sensor"
+    },
+    {
+        id: "sensor-ir-line",
+        name: "TCRT5000 IR Line Sensor",
+        type: "sensor-ir-line",
+        category: "devices",
+        icon: "ri-route-line",
+        width: 76,
+        height: 100,
+        desc: "Reflective infrared line-tracking & obstacle sensor for black/white surface detection (VCC, GND, DOUT, AOUT)",
+        tag: "Sensor"
+    },
+    {
         id: "rotary-encoder",
         name: "KY-040 Rotary Encoder",
         type: "rotary-encoder",

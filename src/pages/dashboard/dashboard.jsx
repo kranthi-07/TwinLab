@@ -6,6 +6,7 @@ import ProjectPreviewModal from "../../components/common/ProjectPreviewModal";
 import ConfirmDeleteModal from "../../components/common/ConfirmDeleteModal";
 import WorkspaceCircuitThumbnail from "../../components/common/WorkspaceCircuitThumbnail";
 import { ComponentArt } from "../../components/common/ComponentArt";
+import TwinFileIcon from "../../components/common/TwinFileIcon";
 import cloudProjectService from "../../services/cloudProjectService";
 
 const PROJECTS_STORAGE_KEY = "twinlab_user_projects";
@@ -1503,13 +1504,12 @@ function Dashboard({ onOpenWorkspace }) {
         if (!file) return;
         try {
             const text = await file.text();
-            const res = cloudProjectService.importProjectFromText(text);
+            const res = cloudProjectService.parseImportedProjectText(text);
             if (!res.success) {
                 alert(res.error || "Invalid .twin project file.");
                 return;
             }
-            setProjects((prev) => [res.project, ...prev]);
-            setPreviewProject(res.project);
+            setPreviewProject({ ...res.project, isImportPreview: true });
         } catch {
             alert("Could not read the selected project file.");
         }
@@ -1569,8 +1569,8 @@ function Dashboard({ onOpenWorkspace }) {
                             <g transform="translate(268, -18)">
                                 <rect x="0" y="0" width="168" height="156" rx="12" fill="rgba(15, 23, 42, 0.92)" stroke="rgba(56, 189, 248, 0.45)" strokeWidth="1.6" />
                                 <rect x="14" y="20" width="84" height="84" rx="6" fill="#090d16" stroke="rgba(148,163,184,0.35)" strokeWidth="1.2" />
-                                <text x="56" y="60" fill="#e2e8f0" fontSize="10" fontFamily="monospace" fontWeight="bold" textAnchor="middle">TWINLAB</text>
-                                <text x="56" y="74" fill="#38bdf8" fontSize="8" fontFamily="monospace" textAnchor="middle">ECE-SOC</text>
+                                <rect x="34" y="40" width="44" height="44" rx="4" fill="none" stroke="rgba(56,189,248,0.28)" strokeWidth="1.2" />
+                                <circle cx="56" cy="62" r="7" fill="rgba(255,138,0,0.25)" stroke="#FF8A00" strokeWidth="1.4" />
                                 {/* Gold Header Pins */}
                                 {[28, 44, 60, 76, 92, 108, 124].map((py, i) => (
                                     <g key={i}>
@@ -1651,7 +1651,7 @@ function Dashboard({ onOpenWorkspace }) {
                                 whileHover={{ scale: 1.02, y: -1 }}
                                 whileTap={{ scale: 0.98 }}
                             >
-                                <i className="ri-folder-open-line"></i>
+                                <TwinFileIcon size={18} />
                                 <span>Import .twin</span>
                                 <input
                                     type="file"
@@ -1888,9 +1888,18 @@ function Dashboard({ onOpenWorkspace }) {
             <ProjectPreviewModal
                 project={previewProject}
                 onCancel={() => setPreviewProject(null)}
+                onImportOnly={(proj) => {
+                    const saved = cloudProjectService.saveImportedProject(proj);
+                    setProjects((prev) => [saved, ...prev]);
+                    setPreviewProject(null);
+                }}
                 onTwinThis={(proj) => {
                     setPreviewProject(null);
-                    if (proj?.isTemplatePreview) {
+                    if (proj?.isImportPreview) {
+                        const saved = cloudProjectService.saveImportedProject(proj);
+                        setProjects((prev) => [saved, ...prev]);
+                        handleOpenProject(saved);
+                    } else if (proj?.isTemplatePreview) {
                         handleCreateProject({
                             name: proj.name,
                             template: proj.template,

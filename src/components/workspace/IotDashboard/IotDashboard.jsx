@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import "./IotDashboard.css";
 import virtualIotEngine from "../../../simulation/virtualIotEngine";
@@ -85,15 +84,7 @@ export default function IotDashboard({ isOpen, onClose }) {
     };
 
     const handleOpenWebClient = () => {
-        setIsBrowserFullscreen(false);
         setIsWebClientOpen(true);
-        handleVisitVirtualWeb("/");
-    };
-
-    const handleLaunchFullscreenApp = () => {
-        setIsBrowserFullscreen(true);
-        setIsWebClientOpen(true);
-        document.documentElement.requestFullscreen?.().catch(() => {});
         handleVisitVirtualWeb("/");
     };
 
@@ -183,27 +174,15 @@ export default function IotDashboard({ isOpen, onClose }) {
                 </div>
 
                 {wifi.isConnected && (
-                    <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                        <button
-                            type="button"
-                            className="open-web-client-btn"
-                            onClick={handleOpenWebClient}
-                            title="Open device web server page in virtual tablet browser"
-                        >
-                            <i className="ri-tablet-line"></i>
-                            <span>Tablet View</span>
-                        </button>
-                        <button
-                            type="button"
-                            className="open-web-client-btn"
-                            onClick={handleLaunchFullscreenApp}
-                            title="Launch device web app in fullscreen mode"
-                            style={{ background: "linear-gradient(135deg, #0284c7, #2563eb)", borderColor: "#38bdf8" }}
-                        >
-                            <i className="ri-fullscreen-line"></i>
-                            <span>Launch Fullscreen App</span>
-                        </button>
-                    </div>
+                    <button
+                        type="button"
+                        className="open-web-client-btn"
+                        onClick={handleOpenWebClient}
+                        title="Open device web server page in virtual browser"
+                    >
+                        <i className="ri-global-line"></i>
+                        <span>Open Web UI</span>
+                    </button>
                 )}
             </div>
 
@@ -444,109 +423,106 @@ export default function IotDashboard({ isOpen, onClose }) {
             </div>
 
             {/* ============================================================
-               4. VIRTUAL WEB CLIENT POPUP (PORTALED OVER FULL WORKSPACE)
+               4. VIRTUAL WEB CLIENT POPUP (HTTP BROWSER)
             ============================================================ */}
-            {typeof document !== "undefined" && createPortal(
-                <AnimatePresence>
-                    {isWebClientOpen && (
-                        <div className={`virtual-browser-layer ${isBrowserFullscreen ? "is-fullscreen" : ""}`}>
-                            <motion.div 
-                                className={`virtual-browser-window ${isBrowserFullscreen ? "is-fullscreen" : ""}`}
-                                initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                            >
-                                <div className="browser-titlebar">
-                                    <div className="browser-controls">
-                                        <span className="circle red" onClick={() => {
-                                            if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-                                            setIsBrowserFullscreen(false);
-                                            setIsWebClientOpen(false);
-                                        }}></span>
-                                        <span className="circle yellow"></span>
-                                        <span className="circle green" onClick={() => {
-                                            const next = !isBrowserFullscreen;
-                                            setIsBrowserFullscreen(next);
-                                            if (next) {
-                                                document.documentElement.requestFullscreen?.().catch(() => {});
-                                            } else if (document.fullscreenElement) {
-                                                document.exitFullscreen?.().catch(() => {});
-                                            }
-                                        }}></span>
-                                    </div>
+            <AnimatePresence>
+                {isWebClientOpen && (
+                    <div className={`virtual-browser-layer ${isBrowserFullscreen ? "is-fullscreen" : ""}`}>
+                        <motion.div 
+                            className={`virtual-browser-window ${isBrowserFullscreen ? "is-fullscreen" : ""}`}
+                            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                        >
+                            <div className="browser-titlebar">
+                                <div className="browser-controls">
+                                    <span className="circle red" onClick={() => {
+                                        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+                                        setIsBrowserFullscreen(false);
+                                        setIsWebClientOpen(false);
+                                    }}></span>
+                                    <span className="circle yellow"></span>
+                                    <span className="circle green" onClick={() => {
+                                        const next = !isBrowserFullscreen;
+                                        setIsBrowserFullscreen(next);
+                                        if (next) {
+                                            document.documentElement.requestFullscreen?.().catch(() => {});
+                                        } else if (document.fullscreenElement) {
+                                            document.exitFullscreen?.().catch(() => {});
+                                        }
+                                    }}></span>
+                                </div>
 
-                                    <div className="browser-address-bar font-mono">
-                                        <i className="ri-lock-line"></i>
-                                        <span>http://{wifi.ip}/</span>
-                                        <button 
-                                            type="button" 
-                                            className="refresh-web-btn"
-                                            onClick={() => handleVisitVirtualWeb("/")}
-                                            title="Refresh Page"
-                                        >
-                                            <i className="ri-refresh-line"></i>
-                                        </button>
-                                    </div>
-
+                                <div className="browser-address-bar font-mono">
+                                    <i className="ri-lock-line"></i>
+                                    <span>http://{wifi.ip}/</span>
                                     <button 
                                         type="button" 
-                                        className="browser-close-btn"
-                                        onClick={() => {
-                                            const next = !isBrowserFullscreen;
-                                            setIsBrowserFullscreen(next);
-                                            if (next) {
-                                                document.documentElement.requestFullscreen?.().catch(() => {});
-                                            } else if (document.fullscreenElement) {
-                                                document.exitFullscreen?.().catch(() => {});
-                                            }
-                                        }}
-                                        title={isBrowserFullscreen ? "Exit Fullscreen" : "Fullscreen (Hide Chrome Bars)"}
+                                        className="refresh-web-btn"
+                                        onClick={() => handleVisitVirtualWeb("/")}
+                                        title="Refresh Page"
                                     >
-                                        <i className={isBrowserFullscreen ? "ri-fullscreen-exit-line" : "ri-fullscreen-line"}></i>
-                                    </button>
-
-                                    <button 
-                                        type="button" 
-                                        className="browser-close-btn"
-                                        onClick={() => {
-                                            if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-                                            setIsBrowserFullscreen(false);
-                                            setIsWebClientOpen(false);
-                                        }}
-                                        title="Close Browser"
-                                    >
-                                        <i className="ri-close-line"></i>
+                                        <i className="ri-refresh-line"></i>
                                     </button>
                                 </div>
 
-                                <div className="browser-viewport">
-                                    {isWebLoading ? (
-                                        <div className="browser-loading font-mono">
-                                            <i className="ri-loader-4-line spin"></i>
-                                            <span>Connecting to ESP32 WebServer...</span>
-                                        </div>
-                                    ) : webClientResponse?.body ? (
-                                        <VirtualHtmlViewport
-                                            className="browser-html-content"
-                                            html={typeof webClientResponse.body === "string" ? webClientResponse.body : ""}
-                                            onNavigate={(href) => handleVisitVirtualWeb(href)}
-                                            onFetch={(url, method) => virtualIotEngine.handleWebRequest(url, method, {}, { silent: true })}
-                                        />
-                                    ) : (
-                                        <div className="browser-empty font-mono">
-                                            <i className="ri-server-line"></i>
-                                            <h4>No Web Page Served Yet</h4>
-                                            <p>Start a server in your firmware with:</p>
-                                            <code>WebServer server(80); server.on("/", ...); server.begin();</code>
-                                        </div>
-                                    )}
-                                </div>
-                            </motion.div>
-                        </div>
-                    )}
-                </AnimatePresence>,
-                document.body
-            )}
+                                <button 
+                                    type="button" 
+                                    className="browser-close-btn"
+                                    onClick={() => {
+                                        const next = !isBrowserFullscreen;
+                                        setIsBrowserFullscreen(next);
+                                        if (next) {
+                                            document.documentElement.requestFullscreen?.().catch(() => {});
+                                        } else if (document.fullscreenElement) {
+                                            document.exitFullscreen?.().catch(() => {});
+                                        }
+                                    }}
+                                    title={isBrowserFullscreen ? "Exit Fullscreen" : "Fullscreen (Hide Chrome Bars)"}
+                                >
+                                    <i className={isBrowserFullscreen ? "ri-fullscreen-exit-line" : "ri-fullscreen-line"}></i>
+                                </button>
+
+                                <button 
+                                    type="button" 
+                                    className="browser-close-btn"
+                                    onClick={() => {
+                                        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+                                        setIsBrowserFullscreen(false);
+                                        setIsWebClientOpen(false);
+                                    }}
+                                    title="Close Browser"
+                                >
+                                    <i className="ri-close-line"></i>
+                                </button>
+                            </div>
+
+                            <div className="browser-viewport">
+                                {isWebLoading ? (
+                                    <div className="browser-loading font-mono">
+                                        <i className="ri-loader-4-line spin"></i>
+                                        <span>Connecting to ESP32 WebServer...</span>
+                                    </div>
+                                ) : webClientResponse?.body ? (
+                                    <VirtualHtmlViewport
+                                        className="browser-html-content"
+                                        html={typeof webClientResponse.body === "string" ? webClientResponse.body : ""}
+                                        onNavigate={(href) => handleVisitVirtualWeb(href)}
+                                        onFetch={(url, method) => virtualIotEngine.handleWebRequest(url, method, {}, { silent: true })}
+                                    />
+                                ) : (
+                                    <div className="browser-empty font-mono">
+                                        <i className="ri-server-line"></i>
+                                        <h4>No Web Page Served Yet</h4>
+                                        <p>Start a server in your firmware with:</p>
+                                        <code>WebServer server(80); server.on("/", ...); server.begin();</code>
+                                    </div>
+                                )}
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
         </motion.div>
     );
 }

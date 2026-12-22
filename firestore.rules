@@ -1,0 +1,274 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: projects
+    // Document ID: {projectId}
+    // Fields:
+    //   - id: string (optional, 1-128 chars)
+    //   - cloudId: string (optional, 1-128 chars)
+    //   - name: string (required, 1-120 chars)
+    //   - ownerId: string (required, 1-128 chars, immutable)
+    //   - ownerEmail: string (optional, <= 254 chars)
+    //   - ownerName: string (optional, <= 100 chars)
+    //   - originalAuthor: string (optional, <= 100 chars)
+    //   - forkedFromId: string | null (optional, <= 128 chars)
+    //   - components: list (optional, max 500 items)
+    //   - wires: list (optional, max 1000 items)
+    //   - firmwareCode: string (optional, <= 100000 chars)
+    //   - chip: string (optional, <= 60 chars)
+    //   - accent: string (optional, <= 30 chars)
+    //   - icon: string (optional, <= 60 chars)
+    //   - status: string (optional, <= 60 chars)
+    //   - cloudSynced: bool (optional)
+    //   - lastEdited: string (optional, <= 60 chars)
+    //   - viewport: map (optional, keys: ['pan', 'zoom'])
+    //   - isPublic: bool (optional)
+    //   - description: string (optional, <= 2000 chars)
+    //   - updatedAt: timestamp | string (optional, <= 64 chars if string)
+    //   - createdAt: timestamp | string (optional, immutable once set, <= 64 chars if string)
+    //
+    // Collection: showcase
+    // Document ID: {showcaseId}
+    // Fields:
+    //   - id: string (required, 1-128 chars)
+    //   - name: string (required, 1-120 chars)
+    //   - chip: string (optional, <= 60 chars)
+    //   - category: string (optional, <= 60 chars)
+    //   - tags: list (optional, max 15 items)
+    //   - accent: string (optional, <= 30 chars)
+    //   - authorName: string (optional, 1-80 chars)
+    //   - authorId: string (required, 1-128 chars, immutable)
+    //   - description: string (required, 1-2000 chars)
+    //   - thoughts: string (optional, <= 2000 chars)
+    //   - ratingSum: int (required, >= 0; initial == 5)
+    //   - ratingCount: int (required, >= 0; initial == 1)
+    //   - likes: int (required, >= 0; initial == 1)
+    //   - remixes: int (required, >= 0; initial == 0)
+    //   - views: int (optional, >= 0)
+    //   - createdAt: timestamp | string (required, immutable, <= 64 chars if string)
+    //   - comments: list (optional, max 500 items)
+    //   - components: list (required, max 500 items)
+    //   - wires: list (required, max 1000 items)
+    //   - firmwareCode: string (optional, <= 100000 chars)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidTimestampOrDateStr(val) {
+      return val is timestamp || (val is string && val.size() > 0 && val.size() <= 64);
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+             (data[field] is string &&
+              data[field].size() >= minLen &&
+              data[field].size() <= maxLen);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidProject(data) {
+      let allowedFields = [
+        'id', 'cloudId', 'name', 'ownerId', 'ownerEmail', 'ownerName',
+        'originalAuthor', 'forkedFromId', 'components', 'wires',
+        'firmwareCode', 'chip', 'accent', 'icon', 'status',
+        'cloudSynced', 'lastEdited', 'viewport', 'isPublic',
+        'description', 'updatedAt', 'createdAt'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(['name', 'ownerId']) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             isValidOptionalString(data, 'id', 1, 128) &&
+             isValidOptionalString(data, 'cloudId', 1, 128) &&
+             isValidOptionalString(data, 'ownerEmail', 0, 254) &&
+             isValidOptionalString(data, 'ownerName', 0, 100) &&
+             isValidOptionalString(data, 'originalAuthor', 0, 100) &&
+             (!('forkedFromId' in data) || data.forkedFromId == null || (data.forkedFromId is string && data.forkedFromId.size() <= 128)) &&
+             (!('components' in data) || (data.components is list && data.components.size() <= 500)) &&
+             (!('wires' in data) || (data.wires is list && data.wires.size() <= 1000)) &&
+             isValidOptionalString(data, 'firmwareCode', 0, 100000) &&
+             isValidOptionalString(data, 'chip', 0, 60) &&
+             isValidOptionalString(data, 'accent', 0, 30) &&
+             isValidOptionalString(data, 'icon', 0, 60) &&
+             isValidOptionalString(data, 'status', 0, 60) &&
+             (!('cloudSynced' in data) || data.cloudSynced is bool) &&
+             isValidOptionalString(data, 'lastEdited', 0, 60) &&
+             (!('viewport' in data) || (data.viewport is map && data.viewport.keys().hasOnly(['pan', 'zoom']))) &&
+             (!('isPublic' in data) || data.isPublic is bool) &&
+             isValidOptionalString(data, 'description', 0, 2000) &&
+             (!('updatedAt' in data) || isValidTimestampOrDateStr(data.updatedAt)) &&
+             (!('createdAt' in data) || isValidTimestampOrDateStr(data.createdAt));
+    }
+
+    function isValidComment(comment) {
+      return comment is map &&
+             comment.keys().hasOnly(['id', 'author', 'text', 'createdAt']) &&
+             comment.keys().hasAll(['id', 'author', 'text', 'createdAt']) &&
+             comment.id is string && comment.id.size() >= 1 && comment.id.size() <= 64 &&
+             comment.author is string && comment.author.size() >= 1 && comment.author.size() <= 80 &&
+             comment.text is string && comment.text.size() >= 1 && comment.text.size() <= 1000 &&
+             isValidTimestampOrDateStr(comment.createdAt);
+    }
+
+    function isValidShowcase(data) {
+      let allowedFields = [
+        'id', 'name', 'chip', 'category', 'tags', 'accent',
+        'authorName', 'authorId', 'description', 'thoughts',
+        'ratingSum', 'ratingCount', 'likes', 'remixes', 'views',
+        'createdAt', 'comments', 'components', 'wires', 'firmwareCode'
+      ];
+      let requiredFields = [
+        'id', 'name', 'authorId', 'description', 'components',
+        'wires', 'ratingSum', 'ratingCount', 'likes', 'remixes', 'createdAt'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(requiredFields) &&
+             data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             isValidOptionalString(data, 'authorName', 1, 80) &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 2000 &&
+             isValidOptionalString(data, 'thoughts', 0, 2000) &&
+             isValidOptionalString(data, 'chip', 0, 60) &&
+             isValidOptionalString(data, 'category', 0, 60) &&
+             isValidOptionalString(data, 'accent', 0, 30) &&
+             (!('tags' in data) || (data.tags is list && data.tags.size() <= 15)) &&
+             data.components is list && data.components.size() <= 500 &&
+             data.wires is list && data.wires.size() <= 1000 &&
+             isValidOptionalString(data, 'firmwareCode', 0, 100000) &&
+             data.ratingSum is int && data.ratingSum >= 0 &&
+             data.ratingCount is int && data.ratingCount >= 0 &&
+             data.likes is int && data.likes >= 0 &&
+             data.remixes is int && data.remixes >= 0 &&
+             (!('views' in data) || (data.views is int && data.views >= 0)) &&
+             isValidTimestampOrDateStr(data.createdAt) &&
+             (!('comments' in data) || (data.comments is list && data.comments.size() <= 500));
+    }
+
+    function isValidShowcaseEngagementUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let newData = request.resource.data;
+      let oldData = resource.data;
+
+      // 1. Toggle like (+1 or -1)
+      let isLikeUpdate = changed.hasOnly(['likes']) &&
+        newData.likes is int && newData.likes >= 0 &&
+        math.abs(newData.likes - oldData.likes) == 1;
+
+      // 2. Increment remix (+1)
+      let isRemixUpdate = changed.hasOnly(['remixes']) &&
+        newData.remixes is int &&
+        newData.remixes == oldData.remixes + 1;
+
+      // 3. Submit or update 1-5 star rating
+      let isRatingUpdate = changed.hasOnly(['ratingSum', 'ratingCount']) &&
+        newData.ratingSum is int && newData.ratingCount is int &&
+        newData.ratingCount >= 1 &&
+        newData.ratingSum >= newData.ratingCount &&
+        newData.ratingSum <= newData.ratingCount * 5 &&
+        (
+          (newData.ratingCount == oldData.ratingCount + 1 &&
+           newData.ratingSum >= oldData.ratingSum + 1 &&
+           newData.ratingSum <= oldData.ratingSum + 5) ||
+          (newData.ratingCount == oldData.ratingCount &&
+           newData.ratingSum >= oldData.ratingSum - 4 &&
+           newData.ratingSum <= oldData.ratingSum + 4)
+        );
+
+      // 4. Append a comment without deleting or modifying existing comments
+      let oldComments = ('comments' in oldData && oldData.comments is list) ? oldData.comments : [];
+      let isCommentUpdate = changed.hasOnly(['comments']) &&
+        newData.comments is list &&
+        newData.comments.size() == oldComments.size() + 1 &&
+        newData.comments.size() <= 500 &&
+        newData.comments.hasAll(oldComments) &&
+        isValidComment(newData.comments[0]);
+
+      return isLikeUpdate || isRemixUpdate || isRatingUpdate || isCommentUpdate;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Private / User-Owned Circuit Projects
+    match /projects/{projectId} {
+      allow read: if isAuthenticated() &&
+                     (resource.data.ownerId == request.auth.uid ||
+                      resource.data.isPublic == true);
+
+      allow create: if isAuthenticated() &&
+                       request.resource.data.ownerId == request.auth.uid &&
+                       isValidProject(request.resource.data);
+
+      allow update: if isOwner(resource.data.ownerId) &&
+                       request.resource.data.ownerId == resource.data.ownerId &&
+                       (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt) &&
+                       isValidProject(request.resource.data);
+
+      allow delete: if isOwner(resource.data.ownerId);
+    }
+
+    // 2. Public Community Showcase Projects
+    match /showcase/{showcaseId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+                       request.resource.data.authorId == request.auth.uid &&
+                       request.resource.data.ratingSum == 5 &&
+                       request.resource.data.ratingCount == 1 &&
+                       request.resource.data.likes == 1 &&
+                       request.resource.data.remixes == 0 &&
+                       (!('views' in request.resource.data) || (request.resource.data.views is int && request.resource.data.views >= 0 && request.resource.data.views <= 1)) &&
+                       (!('comments' in request.resource.data) || (request.resource.data.comments is list && request.resource.data.comments.size() == 0)) &&
+                       isValidShowcase(request.resource.data);
+
+      allow update: if isAuthenticated() &&
+                       isValidShowcase(request.resource.data) &&
+                       (
+                         (isOwner(resource.data.authorId) &&
+                          areImmutableFieldsUnchanged(['authorId', 'createdAt', 'likes', 'remixes', 'ratingSum', 'ratingCount', 'views'])) ||
+                         isValidShowcaseEngagementUpdate()
+                       );
+
+      allow delete: if isOwner(resource.data.authorId);
+    }
+
+    // 3. Default Deny All Other Paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

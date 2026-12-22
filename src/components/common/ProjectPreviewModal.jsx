@@ -8,6 +8,7 @@ import Multimeter from "../workspace/components/Multimeter";
 import McuBoard from "../workspace/components/McuBoard";
 import WireLayer from "../workspace/components/WireLayer";
 import { getComponentTerminalPoints } from "../../utils/componentGeometry";
+import TwinFileIcon from "./TwinFileIcon";
 
 const noop = () => {};
 
@@ -21,7 +22,7 @@ const MCU_TYPES = new Set([
     "nxp-lpc1768", "ti-tiva-c", "ti-msp430", "pic18f4550", "nordic-nrf52840", "attiny85"
 ]);
 
-export default function ProjectPreviewModal({ project, onTwinThis, onCancel }) {
+export default function ProjectPreviewModal({ project, onTwinThis, onImportOnly, onCancel }) {
     const components = useMemo(() => (Array.isArray(project?.components) ? project.components : []), [project]);
     const wires = useMemo(() => (Array.isArray(project?.wires) ? project.wires : []), [project]);
 
@@ -94,6 +95,9 @@ export default function ProjectPreviewModal({ project, onTwinThis, onCancel }) {
     if (!project) return null;
 
     const accent = project.accent || "#FF8A00";
+    const securityReport = project.securityReport;
+    const hasMalwareWarning = Boolean(securityReport && !securityReport.isSafe);
+    const isHighRisk = securityReport?.riskLevel === "high";
 
     return createPortal(
         <AnimatePresence>
@@ -117,7 +121,11 @@ export default function ProjectPreviewModal({ project, onTwinThis, onCancel }) {
                     <div className="pp-header">
                         <div className="pp-title-wrap">
                             <div className="pp-icon" style={{ color: accent, borderColor: `${accent}44`, background: `${accent}18` }}>
-                                <i className={project.icon || "ri-cpu-line"}></i>
+                                {project.isImportPreview ? (
+                                    <TwinFileIcon size={28} />
+                                ) : (
+                                    <i className={project.icon || "ri-cpu-line"}></i>
+                                )}
                             </div>
                             <div>
                                 <h2>{project.name}</h2>
@@ -231,6 +239,48 @@ export default function ProjectPreviewModal({ project, onTwinThis, onCancel }) {
                         </div>
 
                         <div className="pp-details-pane">
+                            {hasMalwareWarning && (
+                                <div
+                                    className="pp-detail-card"
+                                    style={{
+                                        background: "rgba(239, 68, 68, 0.14)",
+                                        borderColor: "rgba(239, 68, 68, 0.55)"
+                                    }}
+                                >
+                                    <span className="pp-section-label" style={{ color: "#f87171", display: "flex", alignItems: "center", gap: 6 }}>
+                                        <i className="ri-shield-keyhole-line"></i>
+                                        SECURITY ALERT: SUSPICIOUS CODE DETECTED ({securityReport.riskLevel.toUpperCase()})
+                                    </span>
+                                    <p className="pp-desc" style={{ color: "#fecaca", marginBottom: 6 }}>
+                                        This <strong>.twin</strong> file contains potentially unsafe or malicious patterns and was flagged by TwinLab Security Scanner:
+                                    </p>
+                                    <ul style={{ margin: 0, paddingLeft: 16, fontSize: 11.5, color: "#fca5a5", display: "flex", flexDirection: "column", gap: 3 }}>
+                                        {securityReport.findings.map((f, idx) => (
+                                            <li key={`${f.id}-${idx}`}>
+                                                <strong>{f.label}</strong> <span style={{ opacity: 0.8 }}>in {f.source}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+
+                            {project.isImportPreview && !hasMalwareWarning && (
+                                <div
+                                    className="pp-detail-card"
+                                    style={{
+                                        background: "rgba(56, 189, 248, 0.1)",
+                                        borderColor: "rgba(56, 189, 248, 0.35)"
+                                    }}
+                                >
+                                    <span className="pp-section-label" style={{ color: "#38bdf8" }}>
+                                        IMPORT .TWIN PROJECT (VERIFIED SAFE)
+                                    </span>
+                                    <p className="pp-desc" style={{ marginBottom: 0 }}>
+                                        <strong>Do you want to import this project?</strong> Add it to My Circuits &amp; Projects or open and Twin it directly in the Studio.
+                                    </p>
+                                </div>
+                            )}
+
                             <div className="pp-detail-card">
                                 <span className="pp-section-label">ABOUT THIS PROJECT</span>
                                 <p className="pp-desc">
@@ -274,19 +324,46 @@ export default function ProjectPreviewModal({ project, onTwinThis, onCancel }) {
                         </div>
                     </div>
 
-                    {/* Footer Actions: Cancel + Twin This */}
+                    {/* Footer Actions: Cancel + (Import Only) + Twin This */}
                     <div className="pp-footer">
                         <button type="button" className="pp-btn-cancel" onClick={onCancel}>
                             Cancel
                         </button>
+                        {project.isImportPreview && onImportOnly && !isHighRisk && (
+                            <button
+                                type="button"
+                                className="pp-btn-cancel"
+                                style={{
+                                    borderColor: "rgba(56, 189, 248, 0.45)",
+                                    color: "#38bdf8",
+                                    background: "rgba(56, 189, 248, 0.12)"
+                                }}
+                                onClick={() => onImportOnly(project)}
+                            >
+                                <i className="ri-folder-add-line" style={{ marginRight: 6 }}></i>
+                                Import Project
+                            </button>
+                        )}
                         <button
                             type="button"
                             className="pp-btn-twin"
-                            style={{ background: `linear-gradient(135deg, ${accent}, #f97316)` }}
-                            onClick={() => onTwinThis && onTwinThis(project)}
+                            disabled={isHighRisk}
+                            title={isHighRisk ? "Blocked due to high-risk code detected in .twin file" : ""}
+                            style={{
+                                background: isHighRisk
+                                    ? "#475569"
+                                    : `linear-gradient(135deg, ${accent}, #f97316)`,
+                                opacity: isHighRisk ? 0.6 : 1,
+                                cursor: isHighRisk ? "not-allowed" : "pointer"
+                            }}
+                            onClick={() => !isHighRisk && onTwinThis && onTwinThis(project)}
                         >
-                            <i className="ri-play-circle-line"></i>
-                            <span>Twin This</span>
+                            <i className={isHighRisk ? "ri-shield-cross-line" : "ri-play-circle-line"}></i>
+                            <span>
+                                {isHighRisk
+                                    ? "Blocked (Unsafe .twin)"
+                                    : (project.isImportPreview ? "Twin This Directly" : "Twin This")}
+                            </span>
                         </button>
                     </div>
                 </motion.div>

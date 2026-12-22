@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { COMPONENTS_CATALOG } from "../../data/componentsCatalog";
 import { getComponentRequirements } from "../../data/componentRequirements";
 import { ComponentArt } from "../../components/common/ComponentArt";
+import { PinoutInspectorModal } from "../../components/common/PinoutInspectorModal";
 import { soundManager } from "../../utils/audioManager";
 import "./ComponentsPage.css";
 
@@ -236,10 +237,11 @@ export default function ComponentsPage({ onOpenWorkspace }) {
     const [voltageFilter, setVoltageFilter] = useState("all");
     const [searchQuery, setSearchQuery] = useState("");
     const [viewMode, setViewMode] = useState("grid"); // "grid", "studio", "table"
-    const [navLayout, setNavLayout] = useState("sidebar"); // "sidebar" or "topbar"
+    const [navLayout, setNavLayout] = useState("topbar"); // "topbar" (default full-width) or "sidebar"
     
     // Inspected Component Modal / Drawer state
     const [inspectedComp, setInspectedComp] = useState(null);
+    const [pinoutComp, setPinoutComp] = useState(null);
     const [activeWorkbenchComp, setActiveWorkbenchComp] = useState(() => {
         return COMPONENTS_CATALOG.find(c => c.id === "arduino-uno") || COMPONENTS_CATALOG[0];
     });
@@ -652,12 +654,14 @@ export default function ComponentsPage({ onOpenWorkspace }) {
             {/* Top Navigation & Action Header */}
             <header className="components-global-header">
                 <div className="header-brand-block">
-                    <div className="header-pill-badge">
-                        <i className="ri-cpu-line"></i>
-                        <span>HARDWARE ECOSYSTEM // V4.0</span>
+                    <div className="header-title-row">
+                        <h1>Component Ecosystem</h1>
+                        <div className="header-pill-badge">
+                            <i className="ri-cpu-line"></i>
+                            <span>V4.0</span>
+                        </div>
                     </div>
-                    <h1>Component Ecosystem</h1>
-                    <p>High-precision microcontrollers, discrete silicon, sensors, and actuators modeled with cycle-accurate SPICE physics.</p>
+                    <p>Microcontrollers, silicon, sensors, and actuators with cycle-accurate SPICE physics.</p>
                 </div>
 
                 <div className="header-actions-bar">
@@ -680,62 +684,70 @@ export default function ComponentsPage({ onOpenWorkspace }) {
 
                     {/* View Mode Toggle */}
                     <div className="view-mode-button-group">
-                        <button
-                            type="button"
-                            className={`mode-btn ${viewMode === "grid" ? "active" : ""}`}
-                            onClick={() => setViewMode("grid")}
-                            title="Gallery Grid View"
-                        >
-                            <i className="ri-layout-grid-line"></i>
-                            <span>Grid</span>
-                        </button>
-                        <button
-                            type="button"
-                            className={`mode-btn ${viewMode === "studio" ? "active" : ""}`}
-                            onClick={() => setViewMode("studio")}
-                            title="Interactive Studio Workbench"
-                        >
-                            <i className="ri-flask-line"></i>
-                            <span>Studio</span>
-                        </button>
-                        <button
-                            type="button"
-                            className={`mode-btn ${viewMode === "table" ? "active" : ""}`}
-                            onClick={() => setViewMode("table")}
-                            title="Datasheet Table View"
-                        >
-                            <i className="ri-list-check"></i>
-                            <span>Table</span>
-                        </button>
+                        {[
+                            { id: "grid", icon: "ri-layout-grid-line", label: "Grid", title: "Gallery Grid View" },
+                            { id: "studio", icon: "ri-flask-line", label: "Studio", title: "Interactive Studio Workbench" },
+                            { id: "table", icon: "ri-list-check", label: "Table", title: "Datasheet Table View" }
+                        ].map((m) => (
+                            <button
+                                key={m.id}
+                                type="button"
+                                className={`mode-btn ${viewMode === m.id ? "active" : ""}`}
+                                onClick={() => setViewMode(m.id)}
+                                title={m.title}
+                            >
+                                {viewMode === m.id && (
+                                    <motion.span
+                                        layoutId="compViewModePill"
+                                        className="segmented-active-pill"
+                                        transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                                    />
+                                )}
+                                <i className={m.icon}></i>
+                                <span>{m.label}</span>
+                            </button>
+                        ))}
                     </div>
 
                     {/* Navigation Layout Switcher (Sidebar vs Topbar) */}
                     <div className="layout-toggle-button-group">
-                        <button
-                            type="button"
-                            className={`layout-btn ${navLayout === "sidebar" ? "active" : ""}`}
-                            onClick={() => setNavLayout("sidebar")}
-                            title="Display categories as a dedicated Left Sidebar"
-                        >
-                            <i className="ri-layout-left-line"></i>
-                            <span>Sidebar</span>
-                        </button>
-                        <button
-                            type="button"
-                            className={`layout-btn ${navLayout === "topbar" ? "active" : ""}`}
-                            onClick={() => setNavLayout("topbar")}
-                            title="Display categories as a Top Grid (No scrolling)"
-                        >
-                            <i className="ri-layout-top-line"></i>
-                            <span>Topbar</span>
-                        </button>
+                        {[
+                            { id: "sidebar", icon: "ri-layout-left-line", label: "Sidebar", title: "Display categories as a dedicated Left Sidebar" },
+                            { id: "topbar", icon: "ri-layout-top-line", label: "Topbar", title: "Display categories as a Top Ribbon" }
+                        ].map((l) => (
+                            <button
+                                key={l.id}
+                                type="button"
+                                className={`layout-btn ${navLayout === l.id ? "active" : ""}`}
+                                onClick={() => setNavLayout(l.id)}
+                                title={l.title}
+                            >
+                                {navLayout === l.id && (
+                                    <motion.span
+                                        layoutId="compNavLayoutPill"
+                                        className="segmented-active-pill"
+                                        transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                                    />
+                                )}
+                                <i className={l.icon}></i>
+                                <span>{l.label}</span>
+                            </button>
+                        ))}
                     </div>
                 </div>
             </header>
 
             {/* TOPBAR CATEGORY GRID (When user chooses Topbar layout) */}
-            {navLayout === "topbar" && (
-                <div className="topbar-category-grid">
+            <AnimatePresence initial={false}>
+                {navLayout === "topbar" && (
+                    <motion.div
+                        key="topbar-nav-ribbon"
+                        className="topbar-category-grid"
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    >
                     <div className="topbar-cards-container">
                         {CATEGORIES.map((cat) => {
                             const count = cat.id === "all"
@@ -776,15 +788,24 @@ export default function ComponentsPage({ onOpenWorkspace }) {
                             </button>
                         ))}
                     </div>
-                </div>
-            )}
+                </motion.div>
+                )}
+            </AnimatePresence>
 
             {/* MAIN TWO-COLUMN BODY LAYOUT */}
             <div className={`components-body-layout ${navLayout === "sidebar" ? "with-sidebar" : "full-width"}`}>
                 
                 {/* 1. LEFT CATEGORY SIDEBAR (Visible when navLayout === 'sidebar') */}
-                {navLayout === "sidebar" && (
-                    <aside className="components-category-sidebar">
+                <AnimatePresence initial={false}>
+                    {navLayout === "sidebar" && (
+                        <motion.aside
+                            key="sidebar-nav-panel"
+                            className="components-category-sidebar"
+                            initial={{ opacity: 0, x: -16 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -14 }}
+                            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                        >
                         <div className="sidebar-section-header">
                             <span className="sidebar-heading-text">CATEGORIES</span>
                             <span className="sidebar-badge-count font-mono">{CATEGORIES.length}</span>
@@ -846,8 +867,9 @@ export default function ComponentsPage({ onOpenWorkspace }) {
                                 <span className="banner-desc">Real-time ratiometric voltage and frequency simulation.</span>
                             </div>
                         </div>
-                    </aside>
-                )}
+                    </motion.aside>
+                    )}
+                </AnimatePresence>
 
                 {/* 2. CATALOG CONTENT AREA */}
                 <main className="components-catalog-content">
@@ -882,10 +904,18 @@ export default function ComponentsPage({ onOpenWorkspace }) {
                         </div>
                     </div>
 
-                    {/* VIEW MODE: 1. GALLERY GRID OR 2. STUDIO SPLIT */}
+                    {/* VIEW MODE: 1. GALLERY GRID OR 2. STUDIO SPLIT OR 3. TABLE */}
+                    <AnimatePresence mode="wait" initial={false}>
                     {viewMode === "table" ? (
                         /* TABLE MODE */
-                        <div className="datasheet-table-shell">
+                        <motion.div
+                            key="table-view"
+                            className="datasheet-table-shell"
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -8 }}
+                            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                        >
                             <table className="datasheet-table-main">
                                 <thead>
                                     <tr>
@@ -963,10 +993,17 @@ export default function ComponentsPage({ onOpenWorkspace }) {
                                     })}
                                 </tbody>
                             </table>
-                        </div>
+                        </motion.div>
                     ) : (
                         /* GRID OR STUDIO SPLIT VIEW */
-                        <div className={`catalog-view-grid-wrap ${viewMode === "studio" ? "split-studio" : "full-grid"}`}>
+                        <motion.div
+                            key="grid-studio-view"
+                            className={`catalog-view-grid-wrap ${viewMode === "studio" ? "split-studio" : "full-grid"}`}
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -8 }}
+                            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                        >
                             {/* Cards Column */}
                             <div className="component-cards-container">
                                 {filteredComponents.length === 0 ? (
@@ -997,18 +1034,16 @@ export default function ComponentsPage({ onOpenWorkspace }) {
                                                 className={`component-library-card ${isSelected && viewMode === "studio" ? "is-selected-workbench" : ""}`}
                                                 onClick={() => handleSelectComponent(comp)}
                                             >
-                                                {/* Top Tag Badges */}
-                                                <div className="card-top-tag-row">
-                                                    <span className={`card-tag-pill ${voltCat === "3.3v" ? "volt-3v3" : voltCat === "5v" ? "volt-5v" : "volt-passive"}`}>
-                                                        {voltCat === "3.3v" ? "3.3V CMOS" : voltCat === "5v" ? "5V TTL" : "Passive"}
-                                                    </span>
-                                                    <span className="card-cat-label">
-                                                        {getCategoryForComponent(comp).toUpperCase()}
-                                                    </span>
-                                                </div>
-
-                                                {/* Art Stage */}
+                                                {/* Art Stage with Floating Spec Badges */}
                                                 <div className="card-artwork-frame">
+                                                    <div className="card-top-tag-row">
+                                                        <span className={`card-tag-pill ${voltCat === "3.3v" ? "volt-3v3" : voltCat === "5v" ? "volt-5v" : "volt-passive"}`}>
+                                                            {voltCat === "3.3v" ? "3.3V CMOS" : voltCat === "5v" ? "5V TTL" : "Passive"}
+                                                        </span>
+                                                        <span className="card-cat-label">
+                                                            {getCategoryForComponent(comp).toUpperCase()}
+                                                        </span>
+                                                    </div>
                                                     <div className="card-art-box">
                                                         <ComponentArt
                                                             type={comp.type || comp.id}
@@ -1058,8 +1093,16 @@ export default function ComponentsPage({ onOpenWorkspace }) {
                             </div>
 
                             {/* STUDIO MODE DOCKED TESTBENCH PANEL */}
-                            {viewMode === "studio" && activeWorkbenchComp && (
-                                <aside className="studio-docked-testbench">
+                            <AnimatePresence initial={false}>
+                                {viewMode === "studio" && activeWorkbenchComp && (
+                                    <motion.aside
+                                        key="studio-testbench-panel"
+                                        className="studio-docked-testbench"
+                                        initial={{ opacity: 0, x: 24, scale: 0.98 }}
+                                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                                        exit={{ opacity: 0, x: 20, scale: 0.98 }}
+                                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                                    >
                                     <div className="testbench-inner-card">
                                         {/* Header */}
                                         <div className="testbench-header-bar">
@@ -1129,10 +1172,12 @@ export default function ComponentsPage({ onOpenWorkspace }) {
                                             </button>
                                         </div>
                                     </div>
-                                </aside>
-                            )}
-                        </div>
+                                </motion.aside>
+                                )}
+                            </AnimatePresence>
+                        </motion.div>
                     )}
+                    </AnimatePresence>
                 </main>
             </div>
 
@@ -1222,6 +1267,15 @@ export default function ComponentsPage({ onOpenWorkspace }) {
                                 </button>
                                 <button
                                     type="button"
+                                    className="btn-modal-close"
+                                    style={{ borderColor: "rgba(56,189,248,0.4)", color: "#7dd3fc" }}
+                                    onClick={() => setPinoutComp(inspectedComp)}
+                                >
+                                    <i className="ri-cpu-line"></i>
+                                    <span> Pinout &amp; Datasheet</span>
+                                </button>
+                                <button
+                                    type="button"
                                     className="btn-modal-use"
                                     onClick={() => {
                                         setInspectedComp(null);
@@ -1236,6 +1290,13 @@ export default function ComponentsPage({ onOpenWorkspace }) {
                     </div>
                 )}
             </AnimatePresence>
+
+            {pinoutComp && (
+                <PinoutInspectorModal
+                    component={pinoutComp}
+                    onClose={() => setPinoutComp(null)}
+                />
+            )}
         </div>
     );
 }

@@ -2469,8 +2469,17 @@ export class McuExecutionSession {
                 const photo = comps.find(c => c.type === "photoresistor");
                 const soil = comps.find(c => c.type === "sensor-soil" || c.type === "sensor-soil-moisture");
                 const mq2 = comps.find(c => c.type === "sensor-mq2");
+                const flame = comps.find(c => c.type === "sensor-flame");
+                const irLine = comps.find(c => c.type === "sensor-ir-line");
                 const pot = comps.find(c => c.type === "potentiometer");
 
+                if (flame && (pStr === "A4" || pStr === "4" || pStr === "35" || (!mq2 && !tempSen && !pot && !photo && !soil && !irLine))) {
+                    const lvl = flame.flameLevel != null ? Number(flame.flameLevel) : 15;
+                    return Math.min(1023, Math.max(0, Math.round(((100 - lvl) / 100) * 1023)));
+                }
+                if (irLine && (pStr === "A5" || pStr === "5" || pStr === "32" || (!mq2 && !tempSen && !pot && !photo && !soil && !flame))) {
+                    return irLine.onBlackLine ? 920 : 120;
+                }
                 if (mq2 && (pStr === "A3" || pStr === "3" || pStr === "34" || (!tempSen && !pot && !photo && !soil))) {
                     const ppm = mq2.gasPpm != null ? Number(mq2.gasPpm) : 180;
                     return Math.min(1023, Math.max(0, Math.round((ppm / 1000) * 1023)));

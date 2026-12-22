@@ -4,8 +4,8 @@
 ============================================================ */
 
 .components-page-root {
-    padding: 20px 28px 48px;
-    max-width: 1680px;
+    padding: 14px 20px 36px;
+    max-width: 1720px;
     margin: 0 auto;
     width: 100%;
     box-sizing: border-box;
@@ -20,44 +20,53 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 24px;
-    margin-bottom: 22px;
-    padding-bottom: 18px;
+    gap: 16px;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     flex-wrap: wrap;
 }
 
 .header-brand-block {
-    max-width: 580px;
+    flex: 0 1 340px;
+    min-width: 240px;
+}
+
+.header-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 3px;
 }
 
 .header-pill-badge {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 3px 10px;
+    gap: 4px;
+    padding: 2px 8px;
     border-radius: 999px;
-    background: rgba(168, 85, 247, 0.12);
-    border: 1px solid rgba(168, 85, 247, 0.3);
+    background: rgba(168, 85, 247, 0.14);
+    border: 1px solid rgba(168, 85, 247, 0.32);
     color: #c084fc;
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
-    margin-bottom: 8px;
+    flex-shrink: 0;
 }
 
 .header-brand-block h1 {
-    font-size: 26px;
+    font-size: 20px;
     font-weight: 800;
     color: #f8fafc;
-    margin: 0 0 6px 0;
+    margin: 0;
     letter-spacing: -0.02em;
+    white-space: nowrap;
 }
 
 .header-brand-block p {
-    font-size: 13px;
-    line-height: 1.5;
+    font-size: 12px;
+    line-height: 1.4;
     color: #94a3b8;
     margin: 0;
 }
@@ -65,7 +74,9 @@
 .header-actions-bar {
     display: flex;
     align-items: center;
-    gap: 12px;
+    justify-content: flex-end;
+    flex: 1 1 520px;
+    gap: 10px;
     flex-wrap: wrap;
 }
 
@@ -74,12 +85,14 @@
     position: relative;
     display: flex;
     align-items: center;
-    min-width: 280px;
-    height: 38px;
+    flex: 1 1 200px;
+    min-width: 190px;
+    max-width: 340px;
+    height: 36px;
     background: rgba(15, 23, 42, 0.6);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 9px;
-    padding: 0 12px;
+    padding: 0 11px;
     transition: all 0.2s ease;
 }
 
@@ -131,86 +144,101 @@
 
 .mode-btn,
 .layout-btn {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: 6px;
     padding: 5px 12px;
     border-radius: 7px;
     background: transparent;
-    border: none;
+    border: 1px solid transparent;
     color: #94a3b8;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.16s ease;
+    transition: color 0.18s ease;
+}
+
+.segmented-active-pill {
+    position: absolute;
+    inset: 0;
+    border-radius: 7px;
+    background: rgba(59, 130, 246, 0.22);
+    border: 1px solid rgba(59, 130, 246, 0.45);
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.22);
+    z-index: -1;
 }
 
 .mode-btn:hover,
 .layout-btn:hover {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.05);
 }
 
 .mode-btn.active,
 .layout-btn.active {
-    background: rgba(59, 130, 246, 0.2);
-    border: 1px solid rgba(59, 130, 246, 0.4);
     color: #60a5fa;
-    box-shadow: 0 0 10px rgba(59, 130, 246, 0.2);
 }
 
 /* ============================================================
-   TOPBAR CATEGORY GRID (When Nav Layout === "topbar")
+   TOPBAR CATEGORY RIBBON (Full-Width Default Layout)
 ============================================================ */
 .topbar-category-grid {
-    margin-bottom: 22px;
-    background: rgba(15, 23, 42, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 14px;
-    padding: 16px;
+    margin-bottom: 16px;
+    background: rgba(15, 23, 42, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
 .topbar-cards-container {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 10px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
 }
 
 .topbar-cat-card {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
+    gap: 8px;
+    padding: 6px 11px;
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 9px;
     cursor: pointer;
     text-align: left;
-    transition: all 0.18s ease;
+    transition: all 0.16s ease;
+    flex: 1 1 auto;
+    min-width: 135px;
 }
 
 .topbar-cat-card:hover {
     background: rgba(255, 255, 255, 0.07);
-    border-color: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.15);
     transform: translateY(-1px);
 }
 
 .topbar-cat-card.active {
-    background: rgba(59, 130, 246, 0.15);
-    border-color: rgba(59, 130, 246, 0.45);
-    box-shadow: 0 4px 14px rgba(59, 130, 246, 0.18);
+    background: rgba(59, 130, 246, 0.16);
+    border-color: rgba(59, 130, 246, 0.5);
+    box-shadow: 0 3px 12px rgba(59, 130, 246, 0.18);
 }
 
 .topbar-cat-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
     background: rgba(255, 255, 255, 0.05);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 16px;
+    font-size: 14px;
     color: #94a3b8;
+    flex-shrink: 0;
 }
 
 .topbar-cat-card.active .topbar-cat-icon {
@@ -221,26 +249,28 @@
 .topbar-cat-content {
     display: flex;
     flex-direction: column;
+    min-width: 0;
 }
 
 .topbar-cat-name {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
     color: #f1f5f9;
+    white-space: nowrap;
 }
 
 .topbar-cat-count {
-    font-size: 10.5px;
+    font-size: 10px;
     color: #64748b;
 }
 
 .topbar-voltage-row {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    flex-wrap: wrap;
+    gap: 7px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .voltage-row-title {
@@ -282,8 +312,8 @@
 
 .components-body-layout.with-sidebar {
     display: grid;
-    grid-template-columns: 250px 1fr;
-    gap: 26px;
+    grid-template-columns: 215px 1fr;
+    gap: 18px;
     align-items: start;
 }
 
@@ -296,11 +326,11 @@
 ============================================================ */
 .components-category-sidebar {
     position: sticky;
-    top: 20px;
+    top: 14px;
     background: rgba(15, 23, 42, 0.55);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
-    padding: 16px;
+    border-radius: 12px;
+    padding: 12px;
     backdrop-filter: blur(16px);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
@@ -331,16 +361,16 @@
 .sidebar-categories-list {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    margin-bottom: 20px;
+    gap: 4px;
+    margin-bottom: 16px;
 }
 
 .sidebar-nav-item {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 9px 12px;
-    border-radius: 9px;
+    gap: 8px;
+    padding: 7px 9px;
+    border-radius: 8px;
     background: transparent;
     border: 1px solid transparent;
     color: #94a3b8;
@@ -542,21 +572,21 @@
 ============================================================ */
 .catalog-view-grid-wrap.full-grid .component-cards-container {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+    gap: 14px;
 }
 
 .catalog-view-grid-wrap.split-studio {
     display: grid;
     grid-template-columns: 1fr 370px;
-    gap: 22px;
+    gap: 18px;
     align-items: start;
 }
 
 .catalog-view-grid-wrap.split-studio .component-cards-container {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+    gap: 14px;
 }
 
 /* ============================================================
@@ -589,10 +619,15 @@
 }
 
 .card-top-tag-row {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    right: 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 12px 6px;
+    pointer-events: none;
+    z-index: 2;
 }
 
 .card-tag-pill {
@@ -632,27 +667,39 @@
 /* Artwork Box */
 .card-artwork-frame {
     width: 100%;
-    height: 105px;
-    background: radial-gradient(circle at center, rgba(30, 41, 59, 0.4) 0%, rgba(10, 15, 26, 0.7) 100%);
-    border-top: 1px solid rgba(255, 255, 255, 0.03);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    height: 142px;
+    background-color: #0b111e;
+    background-image:
+        radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+        radial-gradient(circle at center, rgba(30, 41, 59, 0.55) 0%, rgba(10, 15, 26, 0.88) 100%);
+    background-size: 14px 14px, 100% 100%;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 10px;
+    padding: 28px 16px 12px;
     box-sizing: border-box;
+    overflow: hidden;
+    position: relative;
 }
 
 .card-art-box {
-    width: 80px;
-    height: 60px;
+    width: 100%;
+    height: 100%;
+    max-width: 205px;
+    max-height: 100px;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
+.component-library-card:hover .comp-art-svg {
+    transform: scale(1.06);
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+}
+
 .card-info-body {
-    padding: 12px 14px;
+    padding: 10px 12px;
     flex: 1;
 }
 
@@ -1415,6 +1462,53 @@
     }
 }
 
+@media (max-width: 768px) {
+    .components-page-root {
+        padding: 10px 10px 24px;
+    }
+
+    .components-global-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 12px;
+        padding-bottom: 12px;
+    }
+
+    .header-actions-bar {
+        width: 100%;
+        gap: 8px;
+    }
+
+    .components-search-box {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .catalog-view-grid-wrap.full-grid .component-cards-container,
+    .catalog-view-grid-wrap.split-studio .component-cards-container {
+        grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+        gap: 10px;
+    }
+
+    .card-artwork-frame {
+        height: 112px;
+        padding: 10px 12px;
+    }
+
+    .card-art-box {
+        max-width: 160px;
+        max-height: 90px;
+    }
+}
+
+@media (max-width: 420px) {
+    .catalog-view-grid-wrap.full-grid .component-cards-container,
+    .catalog-view-grid-wrap.split-studio .component-cards-container {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* ============================================================
    LIGHT MODE OVERRIDES
    ============================================================ */
@@ -1490,19 +1584,31 @@
 
 [data-theme-category="light"] .mode-btn.active,
 [data-theme-category="light"] .layout-btn.active {
-    background: rgba(37, 99, 235, 0.12);
-    border-color: rgba(37, 99, 235, 0.35);
     color: #1d4ed8;
 }
 
+[data-theme-category="light"] .segmented-active-pill {
+    background: rgba(37, 99, 235, 0.12);
+    border-color: rgba(37, 99, 235, 0.35);
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.14);
+}
+
 [data-theme-category="light"] .topbar-cat-card,
-[data-theme-category="light"] .card-artwork-frame,
 [data-theme-category="light"] .testbench-visual-stage,
 [data-theme-category="light"] .wb-preset-chip,
 [data-theme-category="light"] .card-btn-test {
     background: #f8fafc;
     border-color: rgba(15, 23, 42, 0.1);
     color: #0f172a;
+}
+
+[data-theme-category="light"] .card-artwork-frame {
+    background-color: #f8fafc;
+    background-image:
+        radial-gradient(rgba(15, 23, 42, 0.1) 1px, transparent 1px),
+        radial-gradient(circle at center, rgba(241, 245, 249, 0.9) 0%, rgba(226, 232, 240, 0.65) 100%);
+    background-size: 14px 14px, 100% 100%;
+    border-color: rgba(15, 23, 42, 0.08);
 }
 
 [data-theme-category="light"] .card-btn-test:hover,

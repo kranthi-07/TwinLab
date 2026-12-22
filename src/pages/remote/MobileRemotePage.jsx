@@ -577,9 +577,25 @@ export default function MobileRemotePage({ sessionId }) {
                     <section className="mr-section">
                         <div className="mr-section-title">
                             <span>MCU Virtual Website</span>
-                            <span className={`mr-tag ${iot.webServer?.isRunning ? "on" : ""}`}>
-                                {iot.webServer?.isRunning ? `PORT ${iot.webServer.port || 80}` : "STOPPED"}
-                            </span>
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                {webResponse?.body && (
+                                    <button
+                                        type="button"
+                                        className="mr-launch-web-btn"
+                                        style={{ padding: "5px 10px", fontSize: "11px" }}
+                                        onClick={() => {
+                                            if (!isFullscreen) toggleFullscreen();
+                                        }}
+                                        title="Launch Web App in Fullscreen"
+                                    >
+                                        <i className="ri-fullscreen-line"></i>
+                                        <span>Launch Fullscreen App</span>
+                                    </button>
+                                )}
+                                <span className={`mr-tag ${iot.webServer?.isRunning ? "on" : ""}`}>
+                                    {iot.webServer?.isRunning ? `PORT ${iot.webServer.port || 80}` : "STOPPED"}
+                                </span>
+                            </div>
                         </div>
 
                         <div className="mr-card">
@@ -659,14 +675,28 @@ export default function MobileRemotePage({ sessionId }) {
                                             : "Start the simulation on your PC (or tap Run above) to launch the MCU website."}
                                     </p>
                                     {iot.webServer?.isRunning && (
-                                        <button
-                                            type="button"
-                                            className="mr-launch-web-btn"
-                                            onClick={() => requestWebPage("/")}
-                                        >
-                                            <i className="ri-rocket-line"></i>
-                                            Load Website (/)
-                                        </button>
+                                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
+                                            <button
+                                                type="button"
+                                                className="mr-launch-web-btn"
+                                                onClick={() => requestWebPage("/")}
+                                            >
+                                                <i className="ri-rocket-line"></i>
+                                                Load Website (/)
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="mr-launch-web-btn"
+                                                style={{ background: "linear-gradient(135deg, #0284c7, #2563eb)" }}
+                                                onClick={() => {
+                                                    requestWebPage("/");
+                                                    if (!isFullscreen) toggleFullscreen();
+                                                }}
+                                            >
+                                                <i className="ri-fullscreen-line"></i>
+                                                Launch Fullscreen App
+                                            </button>
+                                        </div>
                                     )}
                                 </div>
                             )}

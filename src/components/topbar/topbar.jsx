@@ -7,11 +7,13 @@ import { ThemeSelector } from "../common/ThemeSelector";
 import { LoginModal } from "../auth/LoginModal";
 import { ProfileModal } from "../profile/ProfileModal";
 import { NotificationsModal, SESSION_UPDATES } from "../common/NotificationsModal";
+import { ComponentAvatar, useComponentAvatar } from "../profile/ComponentAvatar";
 import authService from "../../services/authService";
 
 function Topbar({ onOpenWorkspace }) {
     const { isDark, toggleTheme } = useTheme();
     const [user, setUser] = useState(authService.getCurrentUser());
+    const componentAvatarId = useComponentAvatar();
     const [showLoginModal, setShowLoginModal] = useState(false);
     const [showProfileModal, setShowProfileModal] = useState(false);
     const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -44,12 +46,8 @@ function Topbar({ onOpenWorkspace }) {
     }, []);
 
     const handleProfileClick = () => {
-        if (user.isGuest) {
-            setShowLoginModal(true);
-        } else {
-            setShowProfileModal(true);
-        }
         setShowProfileMenu(false);
+        window.dispatchEvent(new CustomEvent("twinlab:open_profile"));
     };
 
     const handleLogout = () => {
@@ -88,6 +86,19 @@ function Topbar({ onOpenWorkspace }) {
                     type="button"
                 >
                     <i className={isDark ? "ri-sun-line" : "ri-moon-line"}></i>
+                </motion.button>
+
+                {/* Mobile Settings Button (shown on <=768px) */}
+                <motion.button
+                    className="action-btn mobile-settings-btn"
+                    onClick={() => window.dispatchEvent(new CustomEvent("twinlab:open_settings"))}
+                    whileHover={{ scale: 1.06 }}
+                    whileTap={{ scale: 0.94 }}
+                    title="Settings"
+                    aria-label="Settings"
+                    type="button"
+                >
+                    <i className="ri-settings-4-line"></i>
                 </motion.button>
 
                 {/* Notifications & System Updates Drawer */}
@@ -139,7 +150,9 @@ function Topbar({ onOpenWorkspace }) {
                         whileTap={{ scale: 0.94 }}
                         type="button"
                     >
-                        {!user.isGuest ? (
+                        {componentAvatarId ? (
+                            <ComponentAvatar avatarId={componentAvatarId} size={34} />
+                        ) : !user.isGuest ? (
                             <span className="profile-btn-initial">
                                 {(user.name || user.email || "U").trim().charAt(0).toUpperCase()}
                             </span>

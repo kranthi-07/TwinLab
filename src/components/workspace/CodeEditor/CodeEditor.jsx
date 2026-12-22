@@ -5,6 +5,7 @@ import { DEFAULT_SKETCHES } from "../../../simulation/mcuRuntime";
 import { verifyCppWithGcc } from "../../../simulation/gccVerifier";
 import BlockCanvas from "./BlockEditor/BlockCanvas";
 import { copyTextToClipboard } from "../../../utils/clipboard";
+import { HardwareBridgeModal } from "../HardwareBridge/HardwareBridgeModal";
 
 /**
  * High-performance C++ / Arduino Syntax Tokenizer & Highlighter
@@ -508,6 +509,7 @@ function CodeEditor({
     const [isSerialCopied, setIsSerialCopied] = useState(false);
     const [isGccChecking, setIsGccChecking] = useState(false);
     const [gccStatus, setGccStatus] = useState(null);
+    const [isHwBridgeOpen, setIsHwBridgeOpen] = useState(false);
 
     const handleGccCheck = async () => {
         if (isGccChecking) return;
@@ -1067,7 +1069,17 @@ function CodeEditor({
                         }}
                     >
                         <i className={isGccChecking ? "ri-loader-4-line" : "ri-shield-check-line"}></i>
-                        <span>{isGccChecking ? "Checking..." : "GCC Check"}</span>
+                        <span>{isGccChecking ? "..." : "GCC"}</span>
+                    </button>
+                    <button
+                        type="button"
+                        className="ide-topbar-action-btn"
+                        onClick={() => setIsHwBridgeOpen(true)}
+                        title="Real Hardware Bridge (WebSerial / Direct USB Flash)"
+                        style={{ borderColor: "rgba(56,189,248,0.4)", color: "#7dd3fc" }}
+                    >
+                        <i className="ri-usb-line"></i>
+                        <span>USB</span>
                     </button>
                     {!isExecuting ? (
                         <button
@@ -1077,7 +1089,7 @@ function CodeEditor({
                             title="Compile & Flash Sketch to Board (Ctrl+Enter)"
                         >
                             <i className="ri-play-fill"></i>
-                            <span>Upload & Run</span>
+                            <span>Run</span>
                         </button>
                     ) : (
                         <div className="running-controls-cluster">
@@ -1790,6 +1802,15 @@ function CodeEditor({
                     </motion.div>
                 )}
             </AnimatePresence>
+
+            {isHwBridgeOpen && (
+                <HardwareBridgeModal
+                    code={code}
+                    language={language}
+                    boardType={targetBoard?.type || targetBoard?.id || "arduino-uno"}
+                    onClose={() => setIsHwBridgeOpen(false)}
+                />
+            )}
         </motion.div>
     );
 }

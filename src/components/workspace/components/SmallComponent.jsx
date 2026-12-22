@@ -7438,6 +7438,110 @@ function SmallComponent({
                 );
             })()}
 
+            {/* KY-026 IR FLAME SENSOR (76x100) */}
+            {type === "sensor-flame" && (() => {
+                const flameLevel = Number(component?.flameLevel ?? 15);
+                const isFire = isSimulating && flameLevel >= 50;
+                const pins = [
+                    { id: "vcc", name: "VCC (3.3–5V)", x: 14, y: 90 },
+                    { id: "gnd", name: "GND", x: 30, y: 90 },
+                    { id: "dout", name: "DOUT (Digital)", x: 46, y: 90 },
+                    { id: "aout", name: "AOUT (Analog)", x: 62, y: 90 }
+                ];
+                return (
+                    <div style={{ width: 76, height: 100, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 76 100" width="76" height="100" style={{ display: "block" }}>
+                            <rect x="4" y="14" width="68" height="68" rx="6" fill="#1e3a8a" stroke="#1d4ed8" strokeWidth="1.5" />
+                            <circle cx="38" cy="14" r="9" fill="#09090b" stroke="#475569" strokeWidth="1.5" />
+                            {isFire && <circle cx="38" cy="14" r="13" fill="rgba(249,115,22,0.35)" />}
+                            <rect x="14" y="30" width="18" height="14" rx="2" fill="#0f172a" />
+                            <rect x="44" y="30" width="16" height="14" rx="2" fill="#2563eb" stroke="#60a5fa" strokeWidth="1" />
+                            <circle cx="52" cy="37" r="4" fill="#cbd5e1" />
+                            <circle cx="15" cy="56" r="3" fill={isFire ? "#f97316" : "#22c55e"} />
+                            <text x="43" y="59" fill="#dbeafe" fontSize="6.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{flameLevel}% IR</text>
+                            <rect x="8" y="80" width="60" height="16" rx="2" fill="#09090b" />
+                            {pins.map(p => (
+                                <g key={p.id}>
+                                    <circle cx={p.x} cy={p.y} r="2.5" fill="#fbbf24" />
+                                    <text x={p.x} y="76" fill="#ffffff" fontSize="4.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{p.id.toUpperCase()}</text>
+                                </g>
+                            ))}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* TCRT5000 IR LINE-TRACKING SENSOR (76x100) */}
+            {type === "sensor-ir-line" && (() => {
+                const onBlackLine = Boolean(component?.onBlackLine);
+                const pins = [
+                    { id: "vcc", name: "VCC (3.3–5V)", x: 14, y: 90 },
+                    { id: "gnd", name: "GND", x: 30, y: 90 },
+                    { id: "dout", name: "DOUT (Digital)", x: 46, y: 90 },
+                    { id: "aout", name: "AOUT (Analog)", x: 62, y: 90 }
+                ];
+                return (
+                    <div style={{ width: 76, height: 100, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 76 100" width="76" height="100" style={{ display: "block" }}>
+                            <rect x="4" y="16" width="68" height="66" rx="6" fill="#0369a1" stroke="#0284c7" strokeWidth="1.5" />
+                            <rect x="18" y="4" width="40" height="16" rx="3" fill="#09090b" stroke="#334155" strokeWidth="1.2" />
+                            <circle cx="30" cy="12" r="4.5" fill="#1d4ed8" stroke="#60a5fa" strokeWidth="1" />
+                            <circle cx="46" cy="12" r="4.5" fill="#020617" stroke="#475569" strokeWidth="1" />
+                            <rect x="14" y="30" width="18" height="14" rx="2" fill="#0f172a" />
+                            <rect x="44" y="30" width="16" height="14" rx="2" fill="#2563eb" stroke="#60a5fa" strokeWidth="1" />
+                            <circle cx="52" cy="37" r="4" fill="#cbd5e1" />
+                            <circle cx="15" cy="56" r="3" fill={onBlackLine ? "#ef4444" : "#22c55e"} />
+                            <text x="43" y="59" fill="#e0f2fe" fontSize="6" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{onBlackLine ? "LINE" : "WHITE"}</text>
+                            <rect x="8" y="80" width="60" height="16" rx="2" fill="#09090b" />
+                            {pins.map(p => (
+                                <g key={p.id}>
+                                    <circle cx={p.x} cy={p.y} r="2.5" fill="#fbbf24" />
+                                    <text x={p.x} y="76" fill="#ffffff" fontSize="4.2" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{p.id.toUpperCase()}</text>
+                                </g>
+                            ))}
+                        </svg>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
             {/* KY-040 ROTARY ENCODER (84x96) */}
             {type === "rotary-encoder" && (() => {
                 const steps = Number(component?.encoderSteps ?? 0);

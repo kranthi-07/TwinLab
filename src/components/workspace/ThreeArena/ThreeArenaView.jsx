@@ -86,27 +86,51 @@ function ThreeArenaView({
     armCtrlRef.current = armPose;
 
     const [arenaStats, setArenaStats] = useState({ speed: 0, steer: 90, distCm: 200, alt: 0, mode: "STANDBY" });
+    const [rigOverride, setRigOverride] = useState("auto");
+    const [lineTrackMode, setLineTrackMode] = useState(false);
+    const [autoLineFollow, setAutoLineFollow] = useState(false);
+    const [fireDemoActive, setFireDemoActive] = useState(false);
+    const [manualSpray, setManualSpray] = useState(false);
+    const [trainSpeed, setTrainSpeed] = useState(55);
+    const [trainGateManual, setTrainGateManual] = useState("auto"); // "auto" | "open" | "closed"
+    const [gameMode, setGameMode] = useState("sandbox"); // "sandbox" | "playing" | "won" | "lost"
+    const [gameDifficulty, setGameDifficulty] = useState("pro"); // "rookie" | "pro" | "overdrive"
+    const [gameScore, setGameScore] = useState(0);
+    const [gameCombo, setGameCombo] = useState(1);
+    const [boostEnergy, setBoostEnergy] = useState(100);
+    const [boostActive, setBoostActive] = useState(false);
+    const [gameLives, setGameLives] = useState(3);
+    const [gameTime, setGameTime] = useState(55);
+    const [gameProgress, setGameProgress] = useState(0);
+    const [gameBest, setGameBest] = useState(() => {
+        try { return Number(localStorage.getItem("twinlab_arena_hi_v1") || 0); } catch { return 0; }
+    });
+    const [gameBanner, setGameBanner] = useState("");
     const resetTriggerRef = useRef(false);
     const keysRef = useRef({ w: false, s: false, a: false, d: false, q: false, e: false, space: false, shift: false });
 
-    const { rigType, driveMotors, steerServo, armServos, droneMotors, leds, servos, sonars } = useMemo(() => {
+    const { rigType, driveMotors, steerServo, armServos, droneMotors, leds, servos, sonars, hasIrLine, hasFireSensor } = useMemo(() => {
         const list = (components || []).filter(Boolean);
         const dMotors = list.filter(c => c.type === "motor-dc" || c.type === "motor-geared" || c.type === "motor-bo");
         const allServos = list.filter(c => c.type === "servo-sg90");
         const bldcs = list.filter(c => c.type === "motor-bldc" || c.type === "esc-30a");
         const allLeds = list.filter(c => c.type === "led");
         const allSonars = list.filter(c => c.type === "sensor-ultrasonic");
+        const irLines = list.filter(c => c.type === "sensor-ir-line");
+        const fireSens = list.filter(c => c.type === "sensor-flame" || c.type === "sensor-mq2");
 
         let detected = "bench";
         if (bldcs.length >= 2) detected = "drone";
         else if (allServos.length >= 3 && dMotors.length === 0) detected = "arm";
         else if (dMotors.length >= 2 || (dMotors.length >= 1 && allServos.length >= 1)) detected = "rover";
 
+        const finalRig = rigOverride !== "auto" ? rigOverride : detected;
+
         const findByRole = (arr, regex, fallbackIdx) =>
             arr.find(c => regex.test(`${c.name || ""} ${c.designator || ""}`)) || arr[fallbackIdx];
 
         return {
-            rigType: detected,
+            rigType: finalRig,
             driveMotors: dMotors,
             steerServo: findByRole(allServos, /steer|front/i, 0),
             armServos: [
@@ -120,9 +144,77 @@ function ThreeArenaView({
                 : bldcs,
             leds: allLeds,
             servos: allServos,
-            sonars: allSonars
+            sonars: allSonars,
+            hasIrLine: irLines.length > 0,
+            hasFireSensor: fireSens.length > 0
         };
-    }, [components]);
+    }, [components, rigOverride]);
+
+    // Auto-enable 3D Line Track or Fire Demo when matching sensors are in the circuit
+    useEffect(() => {
+        if (hasIrLine) setLineTrackMode(true);
+    }, [hasIrLine]);
+
+    useEffect(() => {
+        if (hasFireSensor) setFireDemoActive(true);
+    }, [hasFireSensor]);
+
+    const extCtrlRef = useRef({ lineTrack: false, autoFollow: false, fireActive: false, spray: false, trainSpeed: 55, trainGate: "auto" });
+    extCtrlRef.current = { lineTrack: lineTrackMode, autoFollow: autoLineFollow, fireActive: fireDemoActive, spray: manualSpray, trainSpeed, trainGate: trainGateManual };
+
+    const gameGoal = rigType === "train" || rigType === "arm" ? 3 : 5;
+    const gameStateRef = useRef({ mode: "sandbox", progress: 0, score: 0, lives: 3, goal: 5, combo: 1, diff: "pro", boost: 100, boostOn: false, lastHitMs: 0, lastLapMs: 0, lastDropMs: 0, lastScoreMs: 0 });
+    gameStateRef.current.mode = gameMode;
+    gameStateRef.current.progress = gameProgress;
+    gameStateRef.current.score = gameScore;
+    gameStateRef.current.lives = gameLives;
+    gameStateRef.current.goal = gameGoal;
+    gameStateRef.current.combo = gameCombo;
+    gameStateRef.current.diff = gameDifficulty;
+    gameStateRef.current.boostOn = boostActive;
+
+    const startGameMission = () => {
+        resetTriggerRef.current = true;
+        const baseTime = gameDifficulty === "rookie" ? 75 : gameDifficulty === "overdrive" ? 40 : 55;
+        setGameScore(0);
+        setGameCombo(1);
+        setBoostEnergy(100);
+        setGameLives(gameDifficulty === "overdrive" ? 2 : 3);
+        setGameProgress(0);
+        setGameTime(rigType === "train" ? baseTime + 15 : baseTime);
+        setGameMode("playing");
+        setGameBanner(
+            rigType === "drone" ? "Fly through all 5 sky gates! Hold SHIFT for Nitro Boost" :
+            rigType === "train" ? "Close the crossing gate before each train pass!" :
+            rigType === "arm" ? "Pick & place the cargo cube onto the green pad 3x!" :
+            "Follow the holo-arrow to 5 beacons! Hold SHIFT for Nitro Boost"
+        );
+        if (rigType === "drone" && !droneArmed) {
+            setDroneArmed(true);
+            setDroneThrottle(50);
+        }
+    };
+
+    useEffect(() => {
+        if (gameMode !== "playing") return;
+        const iv = setInterval(() => {
+            setGameTime(t => {
+                if (t <= 1) {
+                    setGameMode("lost");
+                    return 0;
+                }
+                return t - 1;
+            });
+        }, 1000);
+        return () => clearInterval(iv);
+    }, [gameMode]);
+
+    useEffect(() => {
+        if (gameScore > gameBest) {
+            setGameBest(gameScore);
+            try { localStorage.setItem("twinlab_arena_hi_v1", String(gameScore)); } catch {}
+        }
+    }, [gameScore, gameBest]);
 
     // Keyboard controls
     useEffect(() => {
@@ -506,6 +598,148 @@ function ThreeArenaView({
         const rotors = [];
         const rotorBlurs = [];
 
+        // --- TRAIN & RAILWAY CROSSING RIG ---
+        const trainGroup = new THREE.Group();
+        const trainEngine = new THREE.Group();
+        const trainCar = new THREE.Group();
+        const crossingArmPivot = new THREE.Group();
+        const crossingLightRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.1 });
+        const crossingLightGreenMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 0.8 });
+
+        // --- LINE FOLLOWING TRACK (WHITE MAT + BLACK OVAL TRACK) ---
+        const lineTrackGroup = new THREE.Group();
+        if (rigType === "rover") {
+            const matMesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(16, 16),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 })
+            );
+            matMesh.rotation.x = -Math.PI / 2;
+            matMesh.position.y = 0.012;
+            matMesh.receiveShadow = true;
+            lineTrackGroup.add(matMesh);
+
+            const trackPts = [];
+            for (let i = 0; i <= 72; i++) {
+                const t = (i / 72) * Math.PI * 2;
+                const tx = Math.sin(t) * 5.2;
+                const tz = Math.cos(t) * 4.4 + Math.sin(t * 2) * 0.7;
+                trackPts.push(new THREE.Vector3(tx, 0.02, tz));
+            }
+            const trackCurve = new THREE.CatmullRomCurve3(trackPts, true);
+            const trackMesh = new THREE.Mesh(
+                new THREE.TubeGeometry(trackCurve, 120, 0.14, 8, true),
+                new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.9 })
+            );
+            trackMesh.scale.y = 0.15;
+            lineTrackGroup.add(trackMesh);
+            lineTrackGroup.visible = lineTrackMode;
+            scene.add(lineTrackGroup);
+        }
+
+        // --- 3D FIRE HAZARD & WATER SPRAY EXTINGUISHER ---
+        const fireGroup = new THREE.Group();
+        fireGroup.position.set(0, 0, -2.6);
+        const fireBase = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.42, 0.52, 0.12, 16),
+            new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.8 })
+        );
+        fireBase.position.y = 0.06;
+        fireGroup.add(fireBase);
+        const flameCones = [
+            new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.95, 10), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.9 })),
+            new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.7, 10), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.95 })),
+            new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.75, 10), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.8 }))
+        ];
+        flameCones[0].position.set(0, 0.52, 0);
+        flameCones[1].position.set(0.05, 0.42, 0.04);
+        flameCones[2].position.set(-0.06, 0.44, -0.03);
+        flameCones.forEach(c => fireGroup.add(c));
+        const fireLight = new THREE.PointLight(0xf97316, 2.2, 8);
+        fireLight.position.set(0, 0.8, 0);
+        fireGroup.add(fireLight);
+
+        // Extinguisher Nozzle + Water Spray Droplets
+        const nozzle = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.06, 0.09, 0.36, 12),
+            new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.5 })
+        );
+        nozzle.rotation.x = Math.PI / 2;
+        nozzle.position.set(0, 0.45, 1.45);
+        fireGroup.add(nozzle);
+
+        const sprayDrops = [];
+        const sprayGeo = new THREE.SphereGeometry(0.045, 6, 6);
+        const sprayMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.85 });
+        for (let i = 0; i < 24; i++) {
+            const drop = new THREE.Mesh(sprayGeo, sprayMat);
+            drop.visible = false;
+            fireGroup.add(drop);
+            sprayDrops.push({ mesh: drop, phase: i / 24 });
+        }
+        fireGroup.visible = fireDemoActive;
+        scene.add(fireGroup);
+
+        // --- 3D GAME MISSION CHECKPOINT / TARGET BEACON ---
+        const missionWaypoints = rigType === "drone"
+            ? [[0, 2.2, -7], [5.5, 2.8, -13], [-5.5, 2.5, -13], [-7, 2.4, -3], [7, 2.6, -4]]
+            : rigType === "arm"
+                ? [[1.05, 0.25, 1.05], [1.05, 0.25, 1.05], [1.05, 0.25, 1.05]]
+                : [[0, 0.65, -4.5], [4.5, 0.65, -8], [-4.5, 0.65, -8], [0, 0.65, -13], [3.5, 0.65, 1.5]];
+        const missionGroup = new THREE.Group();
+        const missionRing = new THREE.Mesh(
+            new THREE.TorusGeometry(rigType === "drone" ? 1.55 : 0.72, 0.08, 12, 32),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 1.2 })
+        );
+        if (rigType !== "drone") missionRing.rotation.x = Math.PI / 2;
+        const missionCore = new THREE.Mesh(
+            new THREE.OctahedronGeometry(rigType === "drone" ? 0.32 : 0.26, 0),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 1.1 })
+        );
+        missionGroup.add(missionRing, missionCore);
+        missionGroup.visible = false;
+        scene.add(missionGroup);
+
+        // Holographic Waypoint Guide Arrow above Robot
+        const guideArrow = new THREE.Mesh(
+            new THREE.ConeGeometry(0.16, 0.42, 4),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
+        );
+        guideArrow.rotation.x = Math.PI / 2;
+        guideArrow.visible = false;
+        scene.add(guideArrow);
+
+        // 3D Shockwave + Spark Particle Burst Pool
+        const shockRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0, side: THREE.DoubleSide });
+        const shockRing = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.42, 24), shockRingMat);
+        shockRing.rotation.x = -Math.PI / 2;
+        shockRing.visible = false;
+        scene.add(shockRing);
+
+        const burstSparks = [];
+        const sparkGeo = new THREE.SphereGeometry(0.06, 6, 6);
+        for (let i = 0; i < 14; i++) {
+            const spMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0 });
+            const sp = new THREE.Mesh(sparkGeo, spMat);
+            sp.visible = false;
+            scene.add(sp);
+            const ang = (i / 14) * Math.PI * 2;
+            burstSparks.push({ mesh: sp, mat: spMat, vx: Math.cos(ang) * 0.14, vy: 0.08 + (i % 3) * 0.04, vz: Math.sin(ang) * 0.14 });
+        }
+        let burstLife = 0;
+        let shakeAmt = 0;
+        const triggerBurst = (bx, by, bz, hex) => {
+            burstLife = 1.0;
+            shockRing.position.set(bx, Math.max(0.06, by), bz);
+            shockRing.scale.set(1, 1, 1);
+            shockRingMat.color.setHex(hex);
+            shockRing.visible = true;
+            burstSparks.forEach(s => {
+                s.mesh.position.set(bx, by, bz);
+                s.mat.color.setHex(hex);
+                s.mesh.visible = true;
+            });
+        };
+
         // --- BENCH RIG ---
         const benchLedMeshes = [];
         const benchMotorMeshes = [];
@@ -593,7 +827,7 @@ function ThreeArenaView({
                 rotorBlurs.push(blurMat);
             });
             robot.add(droneGroup);
-        } else {
+        } else if (rigType === "bench") {
             const table = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.16, 2.6), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 }));
             table.position.y = 0.08;
             table.receiveShadow = true;
@@ -629,6 +863,83 @@ function ThreeArenaView({
                 benchServoMeshes.push({ id: sv.id, horn });
                 slotX += 0.75;
             });
+        } else if (rigType === "train") {
+            // Oval Railway Track (rx = 7.2, rz = 4.8)
+            const rx = 7.2, rz = 4.8;
+            const sleeperMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 });
+            const sleeperGeo = new THREE.BoxGeometry(1.1, 0.06, 0.16);
+            for (let i = 0; i < 48; i++) {
+                const ang = (i / 48) * Math.PI * 2;
+                const sx = Math.cos(ang) * rx;
+                const sz = Math.sin(ang) * rz;
+                const sl = new THREE.Mesh(sleeperGeo, sleeperMat);
+                sl.position.set(sx, 0.03, sz);
+                sl.rotation.y = -Math.atan2(Math.cos(ang) * rz, -Math.sin(ang) * rx) + Math.PI / 2;
+                scene.add(sl);
+            }
+            const railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 });
+            [0.34, -0.34].forEach(offset => {
+                const pts = [];
+                for (let i = 0; i <= 72; i++) {
+                    const ang = (i / 72) * Math.PI * 2;
+                    pts.push(new THREE.Vector3(Math.cos(ang) * (rx + offset), 0.08, Math.sin(ang) * (rz + offset)));
+                }
+                const rail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 96, 0.035, 6, true), railMat);
+                scene.add(rail);
+            });
+
+            // Road Crossing Strip at x = rx, z = 0
+            const road = new THREE.Mesh(
+                new THREE.BoxGeometry(4.2, 0.02, 1.8),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })
+            );
+            road.position.set(rx, 0.01, 0);
+            scene.add(road);
+
+            // Crossing Gate Post & Servo Boom Barrier
+            const gatePost = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.08, 0.1, 1.2, 12),
+                new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6 })
+            );
+            gatePost.position.set(rx + 1.15, 0.6, 1.05);
+            scene.add(gatePost);
+
+            crossingArmPivot.position.set(rx + 1.15, 0.95, 1.05);
+            const armBar = new THREE.Mesh(
+                new THREE.BoxGeometry(2.3, 0.07, 0.06),
+                new THREE.MeshStandardMaterial({ color: 0xef4444 })
+            );
+            armBar.position.x = -1.15;
+            crossingArmPivot.add(armBar);
+            scene.add(crossingArmPivot);
+
+            // Crossing Signal Lights
+            const sigRed = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), crossingLightRedMat);
+            sigRed.position.set(rx + 1.15, 1.32, 1.05);
+            const sigGreen = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), crossingLightGreenMat);
+            sigGreen.position.set(rx + 1.15, 1.56, 1.05);
+            scene.add(sigRed, sigGreen);
+
+            // Locomotive
+            const locoBody = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.65, 2.0), new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.4, roughness: 0.3 }));
+            locoBody.position.y = 0.45;
+            const locoCab = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.45, 0.7), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+            locoCab.position.set(0, 0.92, 0.55);
+            const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.35, 12), new THREE.MeshStandardMaterial({ color: 0x18181b }));
+            chimney.position.set(0, 0.9, -0.65);
+            const headLight = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+            headLight.position.set(0, 0.55, -1.02);
+            trainEngine.add(locoBody, locoCab, chimney, headLight);
+
+            // Passenger Carriage
+            const carBody = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.68, 1.9), new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.35 }));
+            carBody.position.y = 0.46;
+            const carRoof = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.08, 1.94), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+            carRoof.position.y = 0.83;
+            trainCar.add(carBody, carRoof);
+
+            trainGroup.add(trainEngine, trainCar);
+            scene.add(trainGroup);
         }
 
         // Orbit Camera Listeners
@@ -653,6 +964,9 @@ function ThreeArenaView({
 
         let posX = 0, posZ = rigType === "drone" ? 0 : 2.0, heading = 0;
         let altY = 0.22;
+        let linePhase = 0;
+        let trainPhase = 0;
+        let fireHealth = 1.0;
         let lastFeedback = 0;
         let lastBumpMs = 0;
         let lastBeepMs = 0;
@@ -806,6 +1120,22 @@ function ThreeArenaView({
                 else if (ks.s) { speedVal = -0.05; modeStr = "WASD REV"; }
                 if (ks.a) steerDeg = 55;
                 else if (ks.d) steerDeg = 125;
+
+                // Line-Following Track Visibility & Auto-Follow
+                const ec = extCtrlRef.current;
+                lineTrackGroup.visible = ec.lineTrack;
+                if (ec.lineTrack && ec.autoFollow) {
+                    linePhase = (linePhase + 0.0055) % (Math.PI * 2);
+                    const lx = Math.sin(linePhase) * 5.2;
+                    const lz = Math.cos(linePhase) * 4.4 + Math.sin(linePhase * 2) * 0.7;
+                    const nx = Math.sin(linePhase + 0.02) * 5.2;
+                    const nz = Math.cos(linePhase + 0.02) * 4.4 + Math.sin((linePhase + 0.02) * 2) * 0.7;
+                    posX = lx;
+                    posZ = lz;
+                    heading = Math.atan2(-(nx - lx), -(nz - lz));
+                    speedVal = 0.055;
+                    modeStr = "LINE FOLLOW";
+                }
 
                 const steerRad = ((steerDeg - 90) * Math.PI) / 180;
                 wFL.pivot.rotation.y = -steerRad;
@@ -1011,6 +1341,197 @@ function ThreeArenaView({
                     const st = sr?.servoStates?.[id];
                     horn.rotation.y = (((st?.angle ?? 90) - 90) * Math.PI) / 180;
                 });
+            } else if (rigType === "train") {
+                const ec = extCtrlRef.current;
+                const m0 = driveMotors[0] ? sr?.motorStates?.[driveMotors[0].id] : null;
+                const mSpd = simOn && m0 ? (m0.isSpinning ? (m0.direction === "reverse" ? -1 : 1) * ((m0.speedPct ?? 100) / 100) : 0) : (ec.trainSpeed / 100);
+                trainPhase = (trainPhase + mSpd * 0.014) % (Math.PI * 2);
+                const rx = 7.2, rz = 4.8;
+                const setOnTrack = (mesh, ph) => {
+                    const x = Math.cos(ph) * rx;
+                    const z = Math.sin(ph) * rz;
+                    const tx = -Math.sin(ph) * rx;
+                    const tz = Math.cos(ph) * rz;
+                    mesh.position.set(x, 0.08, z);
+                    mesh.rotation.y = Math.atan2(-tx, -tz);
+                };
+                setOnTrack(trainEngine, trainPhase);
+                setOnTrack(trainCar, trainPhase - 0.32);
+
+                const nearCrossing = Math.abs(Math.sin(trainPhase)) < 0.45 && Math.cos(trainPhase) > 0;
+                let gateClosed = nearCrossing;
+                if (ec.trainGate === "closed") gateClosed = true;
+                else if (ec.trainGate === "open") gateClosed = false;
+                else if (simOn && servos[0] && sr?.servoStates?.[servos[0].id]?.angle != null) {
+                    gateClosed = sr.servoStates[servos[0].id].angle < 45;
+                }
+                const targetAngle = gateClosed ? 0 : Math.PI / 2.2;
+                crossingArmPivot.rotation.z += (targetAngle - crossingArmPivot.rotation.z) * 0.12;
+                const blink = Math.sin(Date.now() * 0.012) > 0;
+                crossingLightRedMat.emissiveIntensity = gateClosed && blink ? 1.4 : 0.08;
+                crossingLightGreenMat.emissiveIntensity = !gateClosed ? 1.0 : 0.05;
+                speedVal = mSpd * 0.06;
+                modeStr = gateClosed ? "CROSSING CLOSED" : "RAILWAY CLEAR";
+            }
+
+            // 3D Fire & Water-Spray Extinguisher Animation
+            const ecFire = extCtrlRef.current;
+            fireGroup.visible = ecFire.fireActive;
+            if (ecFire.fireActive) {
+                const circuitExtinguish = simOn && (
+                    driveMotors.some(m => sr?.motorStates?.[m.id]?.isSpinning) ||
+                    servos.some(sv => (sr?.servoStates?.[sv.id]?.angle ?? 90) > 105)
+                );
+                const isSpraying = ecFire.spray || circuitExtinguish;
+                if (isSpraying) {
+                    fireHealth = Math.max(0.08, fireHealth - 0.008);
+                    modeStr = "EXTINGUISHING";
+                } else {
+                    fireHealth = Math.min(1.0, fireHealth + 0.004);
+                }
+                const tNow = Date.now() * 0.01;
+                flameCones.forEach((c, idx) => {
+                    const flicker = 0.85 + Math.sin(tNow + idx * 2.1) * 0.18;
+                    c.scale.set(fireHealth * flicker, fireHealth * (0.9 + Math.cos(tNow * 1.3 + idx) * 0.2), fireHealth * flicker);
+                });
+                fireLight.intensity = fireHealth * (1.8 + Math.sin(tNow * 1.7) * 0.5);
+                sprayDrops.forEach((d) => {
+                    d.mesh.visible = isSpraying;
+                    if (isSpraying) {
+                        d.phase = (d.phase + 0.04) % 1;
+                        d.mesh.position.set(
+                            (Math.sin(d.phase * 19) * 0.12) * d.phase,
+                            0.45 + Math.sin(d.phase * Math.PI) * 0.25,
+                            1.28 - d.phase * 1.25
+                        );
+                    }
+                });
+            }
+
+            // 3D Arena Arcade Mission Logic
+            const gs = gameStateRef.current;
+            const isBoosting = (keysRef.current.shift || gs.boostOn) && gs.boost > 2 && (rigType === "rover" || rigType === "drone");
+            if (isBoosting) {
+                gs.boost = Math.max(0, gs.boost - 0.85);
+                if (rigType === "rover" && Math.abs(speedVal) > 0.001) {
+                    const boostStep = speedVal * 0.65;
+                    const bx = Math.max(-24, Math.min(24, posX - Math.sin(heading) * boostStep));
+                    const bz = Math.max(-26, Math.min(20, posZ - Math.cos(heading) * boostStep));
+                    if (!checkBlocked(bx, bz, 0.4)) { posX = bx; posZ = bz; robot.position.set(posX, 0, posZ); }
+                    modeStr = "NITRO BOOST";
+                }
+            } else {
+                gs.boost = Math.min(100, gs.boost + 0.25);
+            }
+            const targetFov = isBoosting ? 62 : 50;
+            if (Math.abs(camera.fov - targetFov) > 0.2) {
+                camera.fov += (targetFov - camera.fov) * 0.14;
+                camera.updateProjectionMatrix();
+            }
+
+            if (burstLife > 0) {
+                burstLife = Math.max(0, burstLife - 0.04);
+                shockRingMat.opacity = burstLife * 0.85;
+                const sc = 1 + (1 - burstLife) * 6;
+                shockRing.scale.set(sc, sc, sc);
+                burstSparks.forEach(s => {
+                    s.mesh.position.x += s.vx;
+                    s.mesh.position.y += s.vy;
+                    s.mesh.position.z += s.vz;
+                    s.mat.opacity = burstLife;
+                });
+                if (burstLife === 0) {
+                    shockRing.visible = false;
+                    burstSparks.forEach(s => { s.mesh.visible = false; });
+                }
+            }
+
+            missionGroup.visible = gs.mode === "playing" && rigType !== "train" && rigType !== "bench";
+            guideArrow.visible = gs.mode === "playing" && (rigType === "rover" || rigType === "drone");
+            if (gs.mode === "playing") {
+                const wp = missionWaypoints[gs.progress % missionWaypoints.length];
+                missionGroup.position.set(wp[0], wp[1], wp[2]);
+                missionCore.rotation.y += 0.05;
+                missionRing.rotation.z += 0.025;
+                const tPulse = 1 + Math.sin(Date.now() * 0.008) * 0.08;
+                missionGroup.scale.set(tPulse, tPulse, tPulse);
+
+                if (guideArrow.visible) {
+                    guideArrow.position.set(posX, rigType === "drone" ? altY + 0.7 : 1.35, posZ);
+                    guideArrow.lookAt(wp[0], wp[1], wp[2]);
+                }
+
+                const diffMult = gs.diff === "overdrive" ? 2.2 : gs.diff === "pro" ? 1.5 : 1.0;
+
+                const awardStep = (basePts, msg, bx = wp[0], by = wp[1], bz = wp[2]) => {
+                    const nowMs = Date.now();
+                    const nextCombo = (nowMs - gs.lastScoreMs < 9000) ? Math.min(4, gs.combo + 1) : 1;
+                    gs.lastScoreMs = nowMs;
+                    gs.combo = nextCombo;
+                    setGameCombo(nextCombo);
+                    const totalPts = Math.round(basePts * nextCombo * diffMult);
+                    const nextProg = gs.progress + 1;
+                    gs.progress = nextProg;
+                    setGameScore(s => s + totalPts);
+                    setGameProgress(nextProg);
+                    setGameBanner(`${msg} (+${totalPts}${nextCombo > 1 ? ` • ${nextCombo}x COMBO!` : ""})`);
+                    triggerBurst(bx, by, bz, nextCombo >= 3 ? 0xfacc15 : 0x38bdf8);
+                    playFx(660 + nextCombo * 140, 0.14, 0.08, "triangle");
+                    if (nextProg >= gs.goal) {
+                        const bonus = Math.round(300 * diffMult);
+                        setGameScore(s => s + bonus);
+                        setGameMode("won");
+                        setGameBanner(`MISSION COMPLETE! +${bonus} CLEAR BONUS`);
+                        playFx(1046, 0.25, 0.1, "sine");
+                    }
+                };
+
+                const hitPenalty = (msg) => {
+                    const nowMs = Date.now();
+                    if (nowMs - gs.lastHitMs < 1500) return;
+                    gs.lastHitMs = nowMs;
+                    gs.combo = 1;
+                    setGameCombo(1);
+                    shakeAmt = 0.35;
+                    triggerBurst(posX, rigType === "drone" ? altY : 0.6, posZ, 0xef4444);
+                    playFx(110, 0.22, 0.11, "sawtooth");
+                    setGameBanner(msg);
+                    setGameLives(lv => {
+                        const nl = lv - 1;
+                        if (nl <= 0) setGameMode("lost");
+                        return nl;
+                    });
+                };
+
+                if (rigType === "drone" || rigType === "rover") {
+                    const dWp = Math.hypot(posX - wp[0], posZ - wp[2]);
+                    const dyWp = rigType === "drone" ? Math.abs(altY - wp[1]) : 0;
+                    if (dWp < (rigType === "drone" ? 1.65 : 1.15) && dyWp < 1.35) {
+                        awardStep(150, `CHECKPOINT ${gs.progress + 1}/${gs.goal}`);
+                    }
+                    if (rigType === "rover" && modeStr === "COLLISION!") {
+                        hitPenalty("COLLISION! -1 SHIELD (COMBO RESET)");
+                    }
+                    if (ecFire.fireActive && fireHealth <= 0.12 && Date.now() - gs.lastDropMs > 2500) {
+                        gs.lastDropMs = Date.now();
+                        awardStep(250, "FIRE EXTINGUISHED!", 0, 0.6, -2.6);
+                    }
+                } else if (rigType === "train") {
+                    const atCross = Math.cos(trainPhase) > 0.96 && Math.abs(Math.sin(trainPhase)) < 0.26;
+                    if (atCross && Date.now() - gs.lastLapMs > 2500) {
+                        gs.lastLapMs = Date.now();
+                        const isClosed = crossingArmPivot.rotation.z < 0.45;
+                        if (isClosed) awardStep(200, `SAFE CROSSING ${gs.progress + 1}/${gs.goal}`, 7.2, 0.8, 0);
+                        else hitPenalty("GATE LEFT OPEN! -1 LIFE");
+                    }
+                } else if (rigType === "arm" && targetCube) {
+                    const onPad = !isCubeGrabbed && Math.hypot(targetCube.position.x - 1.05, targetCube.position.z - 1.05) < 0.55;
+                    if (onPad && Date.now() - gs.lastDropMs > 1800) {
+                        gs.lastDropMs = Date.now();
+                        targetCube.position.set(-1.05, 0.3, 1.05);
+                        awardStep(200, `CARGO DELIVERED ${gs.progress + 1}/${gs.goal}`, 1.05, 0.4, 1.05);
+                    }
+                }
             }
 
             // Multi-Object Forward Sonar Raycast (Wall + Buildings + Trees + Roaming Cars)
@@ -1063,6 +1584,7 @@ function ThreeArenaView({
             const now = Date.now();
             if (now - lastFeedback > 85) {
                 lastFeedback = now;
+                setBoostEnergy(Math.round(gameStateRef.current.boost));
                 setArenaStats({
                     speed: +(Math.abs(speedVal) * 220).toFixed(1),
                     steer: Math.round(steerDeg),
@@ -1075,6 +1597,11 @@ function ThreeArenaView({
                 }
             }
 
+            if (shakeAmt > 0.01) {
+                camera.position.x += (Math.random() - 0.5) * shakeAmt;
+                camera.position.y += (Math.random() - 0.5) * shakeAmt;
+                shakeAmt *= 0.84;
+            }
             renderer.render(scene, camera);
         };
 
@@ -1110,6 +1637,14 @@ function ThreeArenaView({
                         <i className="ri-arrow-left-line"></i>
                         <span>Circuit</span>
                     </button>
+                    <select className="arena-select" value={rigOverride} onChange={(e) => setRigOverride(e.target.value)} title="3D Rig / Scene Mode">
+                        <option value="auto">Auto Rig</option>
+                        <option value="rover">Rover / Line Bot</option>
+                        <option value="train">Train & Crossing</option>
+                        <option value="drone">Quadcopter Drone</option>
+                        <option value="arm">Robotic Arm</option>
+                        <option value="bench">Lab Bench</option>
+                    </select>
                     <select className="arena-select" value={atmosphere} onChange={(e) => setAtmosphere(e.target.value)} title="Atmosphere & Time of Day">
                         {Object.entries(ATMOSPHERES).map(([k, v]) => (
                             <option key={k} value={k}>{v.label}</option>
@@ -1194,7 +1729,55 @@ function ThreeArenaView({
                                 <option value="BUMPER">Bumper Cam</option>
                                 <option value="ORBIT">Orbit Cam</option>
                             </select>
+                            <button
+                                type="button"
+                                className={`arena-btn ${lineTrackMode ? "active" : ""}`}
+                                onClick={() => setLineTrackMode(v => !v)}
+                                title="Toggle 3D Black-Line Track"
+                            >
+                                <span>Line Track</span>
+                            </button>
+                            {lineTrackMode && (
+                                <button
+                                    type="button"
+                                    className={`arena-btn ${autoLineFollow ? "primary" : ""}`}
+                                    onClick={() => setAutoLineFollow(v => !v)}
+                                >
+                                    <span>{autoLineFollow ? "Following" : "Auto Follow"}</span>
+                                </button>
+                            )}
                         </>
+                    )}
+                    {rigType === "train" && (
+                        <>
+                            <div className="arena-throttle-wrap">
+                                <span>TRAIN:{trainSpeed}%</span>
+                                <input type="range" min="0" max="100" value={trainSpeed} onChange={(e) => setTrainSpeed(Number(e.target.value))} style={{ width: 64 }} />
+                            </div>
+                            <select className="arena-select" value={trainGateManual} onChange={(e) => setTrainGateManual(e.target.value)}>
+                                <option value="auto">Auto Gate</option>
+                                <option value="open">Gate Open</option>
+                                <option value="closed">Gate Closed</option>
+                            </select>
+                        </>
+                    )}
+                    <button
+                        type="button"
+                        className={`arena-btn ${fireDemoActive ? "danger" : ""}`}
+                        onClick={() => setFireDemoActive(v => !v)}
+                        title="Toggle 3D Fire & Extinguisher"
+                    >
+                        <i className="ri-fire-line"></i>
+                        <span>{fireDemoActive ? "Hide Fire" : "Fire Demo"}</span>
+                    </button>
+                    {fireDemoActive && (
+                        <button
+                            type="button"
+                            className={`arena-btn ${manualSpray ? "primary" : ""}`}
+                            onClick={() => setManualSpray(v => !v)}
+                        >
+                            <span>{manualSpray ? "Spraying..." : "Spray"}</span>
+                        </button>
                     )}
                     {rigType === "arm" && (
                         <>
@@ -1249,6 +1832,42 @@ function ThreeArenaView({
                             {droneThrottle > 20 ? "Land" : "Takeoff"}
                         </button>
                     )}
+                    <select className="arena-select" value={gameDifficulty} onChange={(e) => setGameDifficulty(e.target.value)} title="Mission Difficulty">
+                        <option value="rookie">Rookie (1.0x)</option>
+                        <option value="pro">Pro (1.5x)</option>
+                        <option value="overdrive">Overdrive (2.2x)</option>
+                    </select>
+                    <button
+                        type="button"
+                        className={`arena-btn ${gameMode === "playing" ? "arm-btn armed" : "primary"}`}
+                        onClick={() => (gameMode === "playing" ? setGameMode("sandbox") : startGameMission())}
+                        title="Play 3D Robotics Mission Game"
+                    >
+                        <i className={gameMode === "playing" ? "ri-stop-circle-line" : "ri-gamepad-line"}></i>
+                        <span>{gameMode === "playing" ? "Exit Game" : "Play Mission"}</span>
+                    </button>
+                    {gameMode === "playing" && (
+                        <>
+                            <span className="arena-stat-pill game-score">PTS: {gameScore}</span>
+                            {gameCombo > 1 && <span className="arena-stat-pill game-combo">x{gameCombo} COMBO</span>}
+                            <span className={`arena-stat-pill ${gameTime <= 12 ? "danger" : ""}`}>TIME: {gameTime}s</span>
+                            <span className="arena-stat-pill">GOAL: {gameProgress}/{gameGoal}</span>
+                            <span className="arena-stat-pill game-lives">{"❤️".repeat(Math.max(0, gameLives))}</span>
+                            {(rigType === "rover" || rigType === "drone") && (
+                                <button
+                                    type="button"
+                                    className={`arena-btn ${boostActive ? "primary" : ""}`}
+                                    onPointerDown={() => setBoostActive(true)}
+                                    onPointerUp={() => setBoostActive(false)}
+                                    onPointerLeave={() => setBoostActive(false)}
+                                    title="Hold for Nitro Boost (or Shift)"
+                                >
+                                    <i className="ri-flashlight-line"></i>
+                                    <span>BOOST {boostEnergy}%</span>
+                                </button>
+                            )}
+                        </>
+                    )}
                     <button
                         type="button"
                         className={`arena-btn ${soundEnabled ? "active" : ""}`}
@@ -1265,6 +1884,35 @@ function ThreeArenaView({
             </div>
 
             <div ref={hostRef} className="arena-canvas-host" />
+
+            {gameMode === "playing" && gameBanner && (
+                <div className="arena-mission-banner">
+                    <i className="ri-flag-2-line"></i>
+                    <span>{gameBanner}</span>
+                </div>
+            )}
+
+            {(gameMode === "won" || gameMode === "lost") && (
+                <div className="arena-game-modal-backdrop">
+                    <div className={`arena-game-modal ${gameMode}`}>
+                        <div className="agm-badge">{gameMode === "won" ? "MISSION COMPLETE" : "MISSION FAILED"}</div>
+                        <h2>{gameMode === "won" ? `Rank ${gameScore >= 1400 ? "S" : gameScore >= 900 ? "A" : "B"} • Arena Cleared!` : "Out of Time / Shields"}</h2>
+                        <div className="agm-stats">
+                            <div><span>Score</span><strong>{gameScore}</strong></div>
+                            <div><span>Progress</span><strong>{gameProgress} / {gameGoal}</strong></div>
+                            <div><span>Best</span><strong>{gameBest}</strong></div>
+                        </div>
+                        <div className="agm-actions">
+                            <button type="button" className="arena-btn primary" onClick={startGameMission}>
+                                <i className="ri-restart-line"></i> Play Again
+                            </button>
+                            <button type="button" className="arena-btn" onClick={() => setGameMode("sandbox")}>
+                                Free Sandbox
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <div className="arena-bottom-hint">
                 <span>

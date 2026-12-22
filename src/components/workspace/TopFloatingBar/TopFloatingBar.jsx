@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../../context/ThemeContext";
 import { soundManager } from "../../../utils/audioManager";
 import authService from "../../../services/authService";
+import { PinoutInspectorModal } from "../../common/PinoutInspectorModal";
 
 const COMPONENT_META = {
     "resistor": { label: "Resistor", icon: "ri-pulse-line" },
@@ -43,6 +44,8 @@ const COMPONENT_META = {
     "dc-supply": { label: "Bench DC Supply", icon: "ri-battery-charge-line" },
     "sensor-dht22": { label: "DHT22 Temp/Hum", icon: "ri-temp-hot-line" },
     "sensor-mq2": { label: "MQ-2 Gas Sensor", icon: "ri-fire-line" },
+    "sensor-flame": { label: "KY-026 Flame Sensor", icon: "ri-fire-fill" },
+    "sensor-ir-line": { label: "TCRT5000 IR Line Sensor", icon: "ri-route-line" },
     "rotary-encoder": { label: "KY-040 Encoder", icon: "ri-refresh-line" },
     "rfid-rc522": { label: "RC522 RFID Reader", icon: "ri-bank-card-line" },
     "gps-neo6m": { label: "NEO-6M GPS", icon: "ri-map-pin-line" },
@@ -1481,6 +1484,7 @@ function TopFloatingBar({
     
     // Editable Project Name state
     const [isEditingName, setIsEditingName] = useState(false);
+    const [pinoutModalComp, setPinoutModalComp] = useState(null);
     const [nameInputValue, setNameInputValue] = useState(projectName || "Project - 1");
     const nameInputRef = useRef(null);
 
@@ -2540,6 +2544,18 @@ function TopFloatingBar({
                                     </div>
 
                                     <div className="inspector-quick-actions">
+                                        <button
+                                            type="button"
+                                            className="inspector-action-btn"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setPinoutModalComp(selectedComponent);
+                                            }}
+                                            title="Interactive Pinout & Datasheet"
+                                            style={{ color: "#38bdf8" }}
+                                        >
+                                            <i className="ri-cpu-line"></i>
+                                        </button>
                                         {onRotate && (
                                             <button
                                                 type="button"
@@ -3081,6 +3097,48 @@ function TopFloatingBar({
                                                 style={{ width: 95 }}
                                             />
                                             <span style={{ fontSize: 11, color: (selectedComponent.gasPpm ?? 180) > 400 ? "#ef4444" : "#22c55e", fontFamily: "monospace" }}>{selectedComponent.gasPpm ?? 180} PPM</span>
+                                        </div>
+                                    )}
+
+                                    {/* KY-026 IR Flame Sensor */}
+                                    {selectedComponent.type === "sensor-flame" && (
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>IR Flame:</span>
+                                            <input
+                                                type="range"
+                                                min="0"
+                                                max="100"
+                                                step="5"
+                                                value={selectedComponent.flameLevel ?? 15}
+                                                onChange={(e) => onUpdateComponent({ flameLevel: Number(e.target.value) })}
+                                                style={{ width: 95 }}
+                                            />
+                                            <span style={{ fontSize: 11, color: (selectedComponent.flameLevel ?? 15) >= 50 ? "#f97316" : "#22c55e", fontFamily: "monospace" }}>
+                                                {(selectedComponent.flameLevel ?? 15) >= 50 ? "FIRE!" : `${selectedComponent.flameLevel ?? 15}%`}
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    {/* TCRT5000 IR Line Sensor */}
+                                    {selectedComponent.type === "sensor-ir-line" && (
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>Surface:</span>
+                                            <button
+                                                type="button"
+                                                className={`motor-mode-btn ${!selectedComponent.onBlackLine ? "active" : ""}`}
+                                                onClick={() => onUpdateComponent({ onBlackLine: false })}
+                                                style={{ padding: "2px 8px", fontSize: 11 }}
+                                            >
+                                                White Track
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className={`motor-mode-btn ${selectedComponent.onBlackLine ? "active" : ""}`}
+                                                onClick={() => onUpdateComponent({ onBlackLine: true })}
+                                                style={{ padding: "2px 8px", fontSize: 11 }}
+                                            >
+                                                Black Line
+                                            </button>
                                         </div>
                                     )}
 
@@ -3639,6 +3697,13 @@ function TopFloatingBar({
                     </motion.div>
                 )}
             </AnimatePresence>
+
+            {pinoutModalComp && (
+                <PinoutInspectorModal
+                    component={pinoutModalComp}
+                    onClose={() => setPinoutModalComp(null)}
+                />
+            )}
         </header>
     );
 }

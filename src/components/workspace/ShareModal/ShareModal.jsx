@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import "./ShareModal.css";
 import cloudProjectService from "../../../services/cloudProjectService";
+import showcaseService from "../../../services/showcaseService";
+import TwinFileIcon from "../../common/TwinFileIcon";
 
 export default function ShareModal({ 
     isOpen, 
@@ -12,6 +14,11 @@ export default function ShareModal({
     const [copiedLink, setCopiedLink] = useState(false);
     const [copiedEmbed, setCopiedEmbed] = useState(false);
     const [showEmbedCode, setShowEmbedCode] = useState(false);
+    const [showShowcaseForm, setShowShowcaseForm] = useState(false);
+    const [showcaseDesc, setShowcaseDesc] = useState("");
+    const [showcaseThoughts, setShowcaseThoughts] = useState("");
+    const [showcaseCategory, setShowcaseCategory] = useState("ESP32");
+    const [showcasePublished, setShowcasePublished] = useState(false);
 
     // Close on Escape key
     useEffect(() => {
@@ -71,11 +78,18 @@ export default function ShareModal({
         if (!file) return;
         try {
             const text = await file.text();
-            const res = cloudProjectService.importProjectFromText(text);
-            if (!res.success) {
-                alert(res.error || "Failed to import .twin file.");
+            const parsed = cloudProjectService.parseImportedProjectText(text);
+            if (!parsed.success) {
+                alert(parsed.error || "Failed to import .twin file.");
                 return;
             }
+            const rep = parsed.project.securityReport;
+            if (rep && !rep.isSafe) {
+                const summary = rep.findings.map(f => `- ${f.label} (${f.source})`).join("\n");
+                alert(`SECURITY ALERT: Suspicious code detected in "${file.name}":\n\n${summary}\n\nImport blocked for your safety.`);
+                return;
+            }
+            cloudProjectService.saveImportedProject(parsed.project);
             onClose?.();
             window.location.hash = "workspace";
             window.location.reload();
@@ -236,6 +250,75 @@ export default function ShareModal({
                         </div>
                     ) : null}
 
+                    {/* Publish to Community Showcase Callout */}
+                    <div className="share-section-card" style={{ borderColor: "rgba(56, 189, 248, 0.28)" }}>
+                        <div className="share-section-label">
+                            <span><i className="ri-global-line" style={{ color: "#38bdf8" }} /> Public Projects</span>
+                            <button
+                                type="button"
+                                style={{ background: "none", border: "none", color: "#38bdf8", cursor: "pointer", fontSize: "12px", fontWeight: 700, padding: 0 }}
+                                onClick={() => {
+                                    setShowcasePublished(false);
+                                    setShowShowcaseForm(prev => !prev);
+                                }}
+                            >
+                                {showShowcaseForm ? "Hide Form" : "+ Publish to Public"}
+                            </button>
+                        </div>
+
+                        {showShowcaseForm && (
+                            <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "6px" }}>
+                                <select
+                                    value={showcaseCategory}
+                                    onChange={(e) => setShowcaseCategory(e.target.value)}
+                                    style={{ background: "#050914", border: "1px solid rgba(148,163,184,0.24)", borderRadius: 8, padding: "7px 10px", color: "#f8fafc", fontSize: 12 }}
+                                >
+                                    <option value="ESP32">ESP32</option>
+                                    <option value="Robotics & Drones">Robotics &amp; Drones</option>
+                                    <option value="IoT & Wi-Fi">IoT &amp; Wi-Fi</option>
+                                    <option value="Arduino">Arduino</option>
+                                    <option value="Raspberry Pi">Raspberry Pi</option>
+                                    <option value="Analog & Power">Analog &amp; Power</option>
+                                </select>
+                                <textarea
+                                    rows={2}
+                                    value={showcaseDesc}
+                                    onChange={(e) => setShowcaseDesc(e.target.value)}
+                                    placeholder="Project description (what it does & wiring)..."
+                                    style={{ background: "#050914", border: "1px solid rgba(148,163,184,0.24)", borderRadius: 8, padding: "7px 10px", color: "#f8fafc", fontSize: 12, resize: "vertical" }}
+                                />
+                                <textarea
+                                    rows={2}
+                                    value={showcaseThoughts}
+                                    onChange={(e) => setShowcaseThoughts(e.target.value)}
+                                    placeholder="Your thoughts, build notes, or tips..."
+                                    style={{ background: "#050914", border: "1px solid rgba(148,163,184,0.24)", borderRadius: 8, padding: "7px 10px", color: "#f8fafc", fontSize: 12, resize: "vertical" }}
+                                />
+                                <button
+                                    type="button"
+                                    className="share-copy-btn"
+                                    style={{ alignSelf: "flex-end", background: showcasePublished ? "#059669" : "linear-gradient(135deg, #ff8a00, #ea580c)" }}
+                                    onClick={async () => {
+                                        const res = await showcaseService.publishProject({
+                                            sourceProject: project,
+                                            title: project.name,
+                                            description: showcaseDesc,
+                                            thoughts: showcaseThoughts,
+                                            category: showcaseCategory,
+                                            tags: [project.chip || "TwinLab"]
+                                        });
+                                        if (res.success) {
+                                            setShowcasePublished(true);
+                                        }
+                                    }}
+                                >
+                                    <i className={showcasePublished ? "ri-check-line" : "ri-upload-cloud-2-line"} />
+                                    {showcasePublished ? "Published to Public!" : "Publish to Public"}
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
                     {/* Secondary Actions Grid */}
                     <div className="share-secondary-grid">
                         <button
@@ -250,7 +333,7 @@ export default function ShareModal({
                             onClick={handleExportFile}
                             title="Download project as standalone .twin file to share with another laptop"
                         >
-                            <i className="ri-download-2-line" />
+                            <TwinFileIcon size={18} />
                             <span>Export .twin</span>
                         </button>
                         <label
@@ -258,7 +341,7 @@ export default function ShareModal({
                             style={{ cursor: "pointer" }}
                             title="Open a .twin or .json project file"
                         >
-                            <i className="ri-upload-2-line" />
+                            <TwinFileIcon size={18} />
                             <span>Import .twin</span>
                             <input
                                 type="file"
