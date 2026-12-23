@@ -445,6 +445,7 @@ function RightSidebar({
     onOpenMultimeter,
     selectedComponent,
     components = [],
+    wires = [],
     onSelectComponent,
     onUpdateComponent,
     onDeleteComponent,
@@ -532,67 +533,133 @@ function RightSidebar({
                         </div>
 
                         <div className="right-panel-content" key={activeTab}>
-                            {/* 1. INSTRUMENTS TAB WITH REAL VISUAL PREVIEW IMAGES */}
-                            {activeTab === "instruments" && (
-                                <div className="instruments-gallery">
-                                    {/* Voltmeter / DMM Card */}
-                                    <div className="instrument-feature-card" onClick={() => handleOpenInst(onOpenMultimeter)}>
-                                        <div className="instrument-art-container">
-                                            <MultimeterIllustration />
-                                        </div>
-                                        <div className="instrument-card-body">
-                                            <div className="instrument-title-row">
-                                                <strong>Digital Multimeter</strong>
-                                                <span className="inst-badge badge-dmm">TL-890D</span>
-                                            </div>
-                                            <p>Precision DC Voltage, Current, Resistance & Continuity beeper.</p>
-                                            <div className="instrument-actions">
-                                                <button className="inst-action-btn primary" onClick={(e) => { e.stopPropagation(); handleOpenInst(onOpenMultimeter); }}>
-                                                    <i className="ri-dashboard-3-line"></i> Open Meter
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
+                            {/* 1. DRAGGABLE BENCH INSTRUMENTS (Tinkercad-style 2x2 Grid + Quick Tools) */}
+                            {activeTab === "instruments" && (() => {
+                                const benchInstruments = [
+                                    {
+                                        id: "multimeter",
+                                        type: "multimeter",
+                                        name: "Multimeter",
+                                        width: 112,
+                                        height: 160,
+                                        mode: "voltage",
+                                        art: (
+                                            <svg viewBox="0 0 88 56" width="84" height="54">
+                                                <rect x="20" y="4" width="48" height="48" rx="6" fill="#eab308" stroke="#a16207" strokeWidth="1.4" />
+                                                <rect x="26" y="10" width="36" height="14" rx="2" fill="#cbd5e1" stroke="#475569" strokeWidth="1" />
+                                                <text x="44" y="20" fill="#0f172a" fontSize="6.5" fontFamily="monospace" fontWeight="800" textAnchor="middle">125.0 mA</text>
+                                                <circle cx="44" cy="36" r="8" fill="#334155" stroke="#1e293b" strokeWidth="1" />
+                                                <line x1="44" y1="36" x2="44" y2="29" stroke="#facc15" strokeWidth="1.6" strokeLinecap="round" />
+                                            </svg>
+                                        )
+                                    },
+                                    {
+                                        id: "dc-supply",
+                                        type: "dc-supply",
+                                        name: "Power Supply",
+                                        width: 148,
+                                        height: 112,
+                                        voltage: 12,
+                                        currentLimit: 2,
+                                        isOn: true,
+                                        art: (
+                                            <svg viewBox="0 0 88 56" width="84" height="54">
+                                                <rect x="6" y="6" width="76" height="44" rx="5" fill="#e2e8f0" stroke="#64748b" strokeWidth="1.4" />
+                                                <rect x="12" y="12" width="38" height="14" rx="2" fill="#b8c7b8" stroke="#475569" strokeWidth="0.9" />
+                                                <text x="31" y="22" fill="#0f172a" fontSize="7" fontFamily="monospace" fontWeight="800" textAnchor="middle">12.0 V</text>
+                                                <rect x="12" y="30" width="38" height="13" rx="2" fill="#b8c7b8" stroke="#475569" strokeWidth="0.9" />
+                                                <text x="31" y="39" fill="#0f172a" fontSize="6.5" fontFamily="monospace" fontWeight="700" textAnchor="middle">2.0 A</text>
+                                                <circle cx="64" cy="19" r="5.5" fill="#475569" />
+                                                <circle cx="64" cy="36" r="5.5" fill="#475569" />
+                                            </svg>
+                                        )
+                                    },
+                                    {
+                                        id: "function-generator",
+                                        type: "function-generator",
+                                        name: "Function Generator",
+                                        width: 224,
+                                        height: 144,
+                                        frequencyHz: 1000,
+                                        amplitudeVpp: 5,
+                                        dcOffsetV: 2.5,
+                                        waveform: "sine",
+                                        isOn: true,
+                                        art: (
+                                            <svg viewBox="0 0 88 56" width="84" height="54">
+                                                <rect x="4" y="6" width="80" height="44" rx="5" fill="#e2e8f0" stroke="#64748b" strokeWidth="1.4" />
+                                                <rect x="10" y="11" width="30" height="9" rx="1.5" fill="#b8c7b8" stroke="#475569" strokeWidth="0.7" />
+                                                <rect x="10" y="23" width="30" height="9" rx="1.5" fill="#b8c7b8" stroke="#475569" strokeWidth="0.7" />
+                                                <rect x="10" y="35" width="30" height="9" rx="1.5" fill="#b8c7b8" stroke="#475569" strokeWidth="0.7" />
+                                                <circle cx="48" cy="16" r="4" fill="#475569" />
+                                                <circle cx="48" cy="28" r="4" fill="#475569" />
+                                                <circle cx="48" cy="40" r="4" fill="#475569" />
+                                                <path d="M 58 30 Q 65 18 71 30 T 80 30" fill="none" stroke="#0f172a" strokeWidth="1.6" />
+                                            </svg>
+                                        )
+                                    },
+                                    {
+                                        id: "oscilloscope-bench",
+                                        type: "oscilloscope-bench",
+                                        name: "Oscilloscope",
+                                        width: 256,
+                                        height: 168,
+                                        timeDivMs: 10,
+                                        voltsDiv: 2,
+                                        coupling: "DC",
+                                        isRunning: true,
+                                        triggerEdge: "rising",
+                                        art: (
+                                            <svg viewBox="0 0 88 56" width="84" height="54">
+                                                <rect x="8" y="4" width="52" height="48" rx="5" fill="#eab308" stroke="#a16207" strokeWidth="1.4" />
+                                                <rect x="14" y="10" width="40" height="36" rx="2" fill="#cbd5e1" stroke="#475569" strokeWidth="0.9" />
+                                                <path d="M 16 28 Q 25 14 34 28 T 52 28" fill="none" stroke="#0284c7" strokeWidth="1.8" />
+                                                <rect x="60" y="6" width="20" height="44" rx="3" fill="#1e293b" stroke="#475569" strokeWidth="1" />
+                                                <rect x="63" y="12" width="14" height="5" rx="1" fill="#22c55e" />
+                                                <rect x="63" y="21" width="14" height="4" rx="1" fill="#38bdf8" />
+                                                <rect x="63" y="29" width="14" height="4" rx="1" fill="#a78bfa" />
+                                            </svg>
+                                        )
+                                    }
+                                ];
 
-                                    {/* Oscilloscope Card */}
-                                    <div className="instrument-feature-card" onClick={() => handleOpenInst(onOpenOscilloscope)}>
-                                        <div className="instrument-art-container">
-                                            <OscilloscopeIllustration />
+                                return (
+                                    <div className="instruments-gallery">
+                                        <div className="right-inst-section-label">DRAG OR CLICK TO PLACE</div>
+                                        <div className="right-instruments-grid">
+                                            {benchInstruments.map((inst) => (
+                                                <div
+                                                    key={inst.id}
+                                                    className="right-inst-tile"
+                                                    draggable={true}
+                                                    onDragStart={(e) => {
+                                                        e.dataTransfer.setData("application/twinlab-component", JSON.stringify(inst));
+                                                        e.dataTransfer.effectAllowed = "copy";
+                                                    }}
+                                                    onDragEnd={() => setActiveTab(null)}
+                                                    onClick={() => {
+                                                        onAddComponent && onAddComponent(inst);
+                                                        setActiveTab(null);
+                                                    }}
+                                                    title={`Drag or click to add ${inst.name}`}
+                                                >
+                                                    <div className="right-inst-art">{inst.art}</div>
+                                                    <span className="right-inst-name">{inst.name}</span>
+                                                    <span className="right-inst-drag-pill">Drag</span>
+                                                </div>
+                                            ))}
                                         </div>
-                                        <div className="instrument-card-body">
-                                            <div className="instrument-title-row">
-                                                <strong>Dual-Trace Oscilloscope</strong>
-                                                <span className="inst-badge badge-cro">200 MHz</span>
-                                            </div>
-                                            <p>Real-time waveform signal analyzer with live frequency & Vpp.</p>
-                                            <div className="instrument-actions">
-                                                <button className="inst-action-btn primary" onClick={(e) => { e.stopPropagation(); handleOpenInst(onOpenOscilloscope); }}>
-                                                    <i className="ri-line-chart-line"></i> Launch Scope
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
 
-                                    {/* Serial Monitor Card */}
-                                    <div className="instrument-feature-card" onClick={() => handleOpenInst(onOpenSerial)}>
-                                        <div className="instrument-art-container">
-                                            <SerialMonitorIllustration />
-                                        </div>
-                                        <div className="instrument-card-body">
-                                            <div className="instrument-title-row">
-                                                <strong>UART Serial Monitor</strong>
-                                                <span className="inst-badge badge-uart">115200</span>
-                                            </div>
-                                            <p>Real-time hardware UART serial communication logger for MCU.</p>
-                                            <div className="instrument-actions">
-                                                <button className="inst-action-btn" onClick={(e) => { e.stopPropagation(); handleOpenInst(onOpenSerial); }}>
-                                                    <i className="ri-terminal-box-line"></i> Open Console
-                                                </button>
-                                            </div>
-                                        </div>
+                                        <div className="right-inst-section-label" style={{ marginTop: 8 }}>POPUP ANALYZERS</div>
+                                        <button type="button" className="inst-action-btn primary" onClick={() => handleOpenInst(onOpenOscilloscope)}>
+                                            <i className="ri-line-chart-line"></i> Open Full Dual-Trace Scope
+                                        </button>
+                                        <button type="button" className="inst-action-btn" onClick={() => handleOpenInst(onOpenSerial)}>
+                                            <i className="ri-terminal-box-line"></i> Open UART Serial Monitor
+                                        </button>
                                     </div>
-                                </div>
-                            )}
+                                );
+                            })()}
 
                             {/* 2. INSPECTOR TAB WITH BACK BUTTON, COMPONENT IMAGE AND LIVE STATS */}
                             {activeTab === "inspector" && (
@@ -912,11 +979,46 @@ function RightSidebar({
 
                             {/* 3. CONNECTIONS TAB */}
                             {activeTab === "connections" && (
-                                <Empty
-                                    icon="ri-node-tree"
-                                    title="Circuit Connections"
-                                    text="Live topological netlist and solder nodes appear here."
-                                />
+                                wires.length === 0 ? (
+                                    <Empty
+                                        icon="ri-node-tree"
+                                        title="Circuit Connections"
+                                        text="Draw wires between terminals to inspect live nets."
+                                    />
+                                ) : (
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                                        <div style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8" }}>
+                                            ACTIVE WIRES ({wires.length})
+                                        </div>
+                                        {wires.map((w, idx) => {
+                                            const fromC = components.find(c => c.id === w.fromComponentId);
+                                            const toC = components.find(c => c.id === w.toComponentId);
+                                            const labelA = fromC?.name || w.fromTerminal || "Node A";
+                                            const labelB = toC?.name || w.toTerminal || "Node B";
+                                            return (
+                                                <div
+                                                    key={w.id || idx}
+                                                    style={{
+                                                        display: "flex",
+                                                        alignItems: "center",
+                                                        gap: 8,
+                                                        padding: "7px 10px",
+                                                        borderRadius: 8,
+                                                        background: "rgba(15, 23, 42, 0.7)",
+                                                        border: "1px solid rgba(255, 255, 255, 0.08)",
+                                                        fontSize: 11.5,
+                                                        color: "#e2e8f0"
+                                                    }}
+                                                >
+                                                    <span style={{ width: 9, height: 9, borderRadius: "50%", background: w.color || "#10b981", flexShrink: 0 }} />
+                                                    <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                                        {labelA} → {labelB}
+                                                    </span>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )
                             )}
 
                             {/* 4. PINNED TAB */}

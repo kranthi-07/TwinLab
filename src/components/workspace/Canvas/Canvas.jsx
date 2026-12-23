@@ -323,7 +323,8 @@ function Canvas({
     onCancelPlacingComponent,
     isZoomLocked = false,
     isFocusMode = false,
-    onToggleFocusMode
+    onToggleFocusMode,
+    onOpenOscilloscope
 }) {
     const [isDragOver, setIsDragOver] = useState(false);
     const [activeWire, setActiveWire] = useState(null);
@@ -1750,7 +1751,8 @@ function Canvas({
                                     onNotifyChange && onNotifyChange();
                                 }}
                                 simState={
-                                    (comp.type?.startsWith("battery") || comp.type === "solar-panel") ? simulationResult?.batteryStates?.[comp.id] :
+                                    (comp.type?.startsWith("battery") || comp.type === "solar-panel" || comp.type === "dc-supply") ? simulationResult?.batteryStates?.[comp.id] :
+                                    comp.type === "oscilloscope-bench" ? simulationResult?.oscilloscopeStates?.[comp.id] :
                                     comp.type === "resistor" ? simulationResult?.resistorStates?.[comp.id] :
                                     comp.type?.startsWith("capacitor") ? simulationResult?.capacitorStates?.[comp.id] :
                                     comp.type === "buzzer" ? simulationResult?.buzzerStates?.[comp.id] :
@@ -1772,6 +1774,7 @@ function Canvas({
                                     onDeactivateWireMode && onDeactivateWireMode();
                                 }}
                                 onDelete={onDeleteComponent}
+                                onOpenOscilloscope={onOpenOscilloscope}
                                 onRotate={(id) => {
                                     if (onRotateComponent) {
                                         onRotateComponent(id);

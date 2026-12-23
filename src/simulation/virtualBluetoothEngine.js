@@ -121,13 +121,13 @@ class VirtualBluetoothEngine {
         // Respond to AT commands when unpaired or explicitly testing AT
         const upper = text.trim().toUpperCase();
         if (upper === "AT") {
-            setTimeout(() => this.addLog("TX", "OK"), 60);
+            setTimeout(() => { this.addLog("TX", "OK"); this.notify(); }, 60);
         } else if (upper === "AT+NAME?") {
-            setTimeout(() => this.addLog("TX", `+NAME:${this.deviceName}`), 60);
+            setTimeout(() => { this.addLog("TX", `+NAME:${this.deviceName}`); this.notify(); }, 60);
         } else if (upper === "AT+VERSION?") {
-            setTimeout(() => this.addLog("TX", "+VERSION:HC-05-TwinLab-v4.0"), 60);
+            setTimeout(() => { this.addLog("TX", "+VERSION:HC-05-TwinLab-v4.0"); this.notify(); }, 60);
         } else if (upper === "AT+UART?") {
-            setTimeout(() => this.addLog("TX", `+UART:${this.baudRate},0,0`), 60);
+            setTimeout(() => { this.addLog("TX", `+UART:${this.baudRate},0,0`); this.notify(); }, 60);
         }
     }
 

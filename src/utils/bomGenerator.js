@@ -30,7 +30,9 @@ export function generateBom(components = [], wires = []) {
             packageType = "5mm Radial Through-Hole";
             estUnitPrice = 0.35;
         } else if (type.startsWith("led")) {
-            const color = comp.color || (type.includes("green") ? "Green" : type.includes("blue") ? "Blue" : type.includes("yellow") ? "Yellow" : "Red");
+            const rawColor = (comp.color || "").toLowerCase();
+            const hexMap = { "#ef4444": "Red", "#22c55e": "Green", "#10b981": "Green", "#3b82f6": "Blue", "#eab308": "Yellow", "#facc15": "Yellow", "#ffffff": "White", "#f97316": "Orange" };
+            const color = hexMap[rawColor] || (rawColor && !rawColor.startsWith("#") ? comp.color : (type.includes("green") ? "Green" : type.includes("blue") ? "Blue" : type.includes("yellow") ? "Yellow" : "Red"));
             partName = `${color} Diffused LED`;
             category = "Optoelectronics";
             spec = `${color} 5mm, Vf = 2.0V - 3.2V, 20mA max`;
@@ -40,14 +42,15 @@ export function generateBom(components = [], wires = []) {
             const cap = comp.capacitance || "100nF";
             partName = "Ceramic Disc Capacitor";
             category = "Passive Components";
-            spec = `${cap}, 50V Rating, ±10%`;
+            spec = `${cap}, ${comp.voltageRating || 50}V Rating, ±10%`;
             packageType = "Radial Disc (0.1\" pitch)";
             estUnitPrice = 0.08;
         } else if (type === "capacitor-electrolytic" || type === "capacitor-elec") {
             const cap = comp.capacitance || "100μF";
+            const vRating = comp.voltageRating || 50;
             partName = "Aluminum Electrolytic Capacitor";
             category = "Passive Components";
-            spec = `${cap}, 16V - 25V Rating`;
+            spec = `${cap}, ${vRating}V Rating`;
             packageType = "Radial Can (2.5mm pitch)";
             estUnitPrice = 0.15;
         } else if (type === "potentiometer") {
@@ -106,14 +109,16 @@ export function generateBom(components = [], wires = []) {
             packageType = "Standard 130-Size Chassis";
             estUnitPrice = 1.60;
         } else if (type === "battery-9v") {
-            partName = "9V Alkaline Battery (PP3)";
+            const v = comp.voltage != null ? Number(comp.voltage) : 9;
+            partName = v === 9 ? "9V Alkaline Battery (PP3)" : `${v}V DC Battery`;
             category = "Power";
-            spec = "9.0V Nominal, 550mAh, 6LR61";
+            spec = `${v.toFixed(1)}V Nominal, DC Supply`;
             packageType = "Snap Terminal Block";
             estUnitPrice = 2.50;
         } else if (type === "battery-aa" || type === "battery-aaa") {
             const count = comp.cells || 2;
-            partName = `${count}x AA Battery Pack`;
+            const cellLabel = type === "battery-aaa" ? "AAA" : "AA";
+            partName = `${count}x ${cellLabel} Battery Pack`;
             category = "Power";
             spec = `${(count * 1.5).toFixed(1)}V DC Total (${count}x 1.5V Alkaline)`;
             packageType = "Battery Holder with Flying Leads";
@@ -180,9 +185,30 @@ export function generateBom(components = [], wires = []) {
             spec = "8-Bit RISC, 8KB Flash, 20MHz max, 6 I/O Pins";
             packageType = "DIP-8";
             estUnitPrice = 1.75;
-        } else if (type === "multimeter" || type === "oscilloscope") {
-            // Virtual instrument - skip from physical parts or note as virtual test equipment
-            return;
+        } else if (type === "multimeter") {
+            partName = "Digital Multimeter (TL-890D)";
+            category = "Test & Lab Instruments";
+            spec = "Auto-Range V / mA / Ω / Continuity";
+            packageType = "Bench / Handheld Meter";
+            estUnitPrice = 18.00;
+        } else if (type === "oscilloscope" || type === "oscilloscope-bench") {
+            partName = "Bench Oscilloscope";
+            category = "Test & Lab Instruments";
+            spec = "Timebase 100µs–500ms/div, AC/DC/GND";
+            packageType = "Bench Instrument";
+            estUnitPrice = 45.00;
+        } else if (type === "function-generator") {
+            partName = "Function Generator";
+            category = "Test & Lab Instruments";
+            spec = `${comp.frequencyHz ?? 1000}Hz ${(comp.waveform || "sine").toUpperCase()}, ${comp.amplitudeVpp ?? 5}Vpp`;
+            packageType = "Bench Instrument";
+            estUnitPrice = 35.00;
+        } else if (type === "dc-supply") {
+            partName = "Variable Bench DC Power Supply";
+            category = "Power";
+            spec = `0–30V (${Number(comp.voltage ?? 12).toFixed(1)}V), ${Number(comp.currentLimit ?? 2).toFixed(1)}A Limit`;
+            packageType = "Bench Instrument";
+            estUnitPrice = 32.00;
         }
 
         const designator = comp.designator || comp.name || `${type.toUpperCase()}-${idx + 1}`;

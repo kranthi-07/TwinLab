@@ -1,0 +1,85 @@
+/* ============================================================
+   GLOBAL SMOOTH ANIMATIONS & TACTILE FEEDBACK (ALL DEVICES)
+============================================================ */
+
+html,
+body,
+.page,
+.sc-half-comments-scroll,
+.pinout-modal-body,
+.hw-bridge-body {
+    scroll-behavior: smooth;
+}
+
+button,
+[role="button"],
+.nav-item,
+.mode-btn,
+.layout-btn,
+.arena-btn,
+.hw-btn,
+.pinout-pin-btn,
+.pinout-filter-pill,
+.topbar-cat-card,
+.voltage-filter-pill,
+.sc-action-icon-btn,
+.sc-btn-remix,
+.card-btn-test,
+.card-btn-use {
+    transition:
+        transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        color 0.18s ease,
+        box-shadow 0.2s ease,
+        opacity 0.18s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled):active,
+[role="button"]:active,
+.nav-item:active,
+.mode-btn:active,
+.layout-btn:active,
+.arena-btn:active,
+.hw-btn:active,
+.pinout-pin-btn:active,
+.topbar-cat-card:active,
+.sc-action-icon-btn:active,
+.sc-btn-remix:active,
+.card-btn-test:active,
+.card-btn-use:active {
+    transform: scale(0.96);
+}
+
+.component-library-card,
+.showcase-card,
+.class-card,
+.project-card,
+.starter-card {
+    transition:
+        transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.24s ease,
+        border-color 0.2s ease,
+        background-color 0.2s ease;
+}
+
+@media (hover: hover) {
+    .component-library-card:hover,
+    .class-card:hover,
+    .project-card:hover,
+    .starter-card:hover {
+        transform: translateY(-3px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

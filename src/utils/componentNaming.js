@@ -70,6 +70,8 @@ export const DESIGNATOR_PREFIXES = {
     "diode-1n4007": "D",
     "diode-1n4148": "D",
     "dc-supply": "PSU",
+    "function-generator": "FG",
+    "oscilloscope-bench": "OSC",
     "sensor-dht22": "DHT",
     "sensor-mq2": "MQ",
     "rotary-encoder": "ENC",

@@ -87,32 +87,15 @@
         gap: 0 !important;
     }
 
-    /* Full-width scrollable page with clearance for floating topbar & bottom dock */
-    .page {
-        padding-top: 72px !important;
-        padding-bottom: 20px !important;
-    }
-
     .dashboard {
         padding: 4px 2px 24px !important;
         gap: 16px !important;
     }
 
-    /* Components, Learn, Classrooms, Settings pages */
-    .components-page-root,
+    /* Learn & Settings pages */
     .learn-page-container,
-    .classrooms-page-container,
     .settings-page-container {
         padding: 12px 10px 32px !important;
-    }
-
-    .components-global-header {
-        gap: 12px !important;
-    }
-
-    .components-search-box {
-        min-width: 0 !important;
-        width: 100% !important;
     }
 
     /* Workspace Left & Right Sidebars */

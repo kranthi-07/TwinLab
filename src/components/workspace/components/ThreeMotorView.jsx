@@ -234,6 +234,25 @@ export default function ThreeMotorView({
                 }
 
                 shaftGroup.add(propGroup);
+            } else if (accessory === "wheel") {
+                const wheelGroup = new THREE.Group();
+                wheelGroup.position.set(0, 0, 1.15);
+                const tireGeo = new THREE.CylinderGeometry(1.15, 1.15, 0.48, 28);
+                const tireMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85, metalness: 0.05 });
+                const tireMesh = new THREE.Mesh(tireGeo, tireMat);
+                tireMesh.rotation.x = Math.PI / 2;
+                wheelGroup.add(tireMesh);
+                const rimGeo = new THREE.CylinderGeometry(0.76, 0.76, 0.5, 20);
+                const rimMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.15 });
+                const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+                rimMesh.rotation.x = Math.PI / 2;
+                wheelGroup.add(rimMesh);
+                for (let i = 0; i < 5; i++) {
+                    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.35, 0.52), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 }));
+                    spoke.rotation.z = (i * Math.PI) / 5;
+                    wheelGroup.add(spoke);
+                }
+                shaftGroup.add(wheelGroup);
             }
 
             modelGroup.add(shaftGroup);
@@ -363,6 +382,44 @@ export default function ThreeMotorView({
             const tipDot = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.12, 12), tipMat);
             tipDot.rotation.x = Math.PI / 2;
             tipDot.position.set(0.58, 0, 0.72);
+            shaftGroup.add(tipDot);
+
+            if (accessory === "wheel") {
+                const wheelGroup = new THREE.Group();
+                wheelGroup.position.set(0, 0, 0.88);
+                const tireGeo = new THREE.CylinderGeometry(1.42, 1.42, 0.56, 32);
+                const tireMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.88, metalness: 0.05 });
+                const tireMesh = new THREE.Mesh(tireGeo, tireMat);
+                tireMesh.rotation.x = Math.PI / 2;
+                wheelGroup.add(tireMesh);
+                const rimGeo = new THREE.CylinderGeometry(0.92, 0.92, 0.58, 24);
+                const rimMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3, metalness: 0.15 });
+                const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+                rimMesh.rotation.x = Math.PI / 2;
+                wheelGroup.add(rimMesh);
+                for (let i = 0; i < 5; i++) {
+                    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.65, 0.6), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45 }));
+                    spoke.rotation.z = (i * Math.PI) / 5;
+                    wheelGroup.add(spoke);
+                }
+                const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.64, 16), nylonShaftMaterial);
+                hub.rotation.x = Math.PI / 2;
+                wheelGroup.add(hub);
+                shaftGroup.add(wheelGroup);
+            } else if (accessory === "propeller") {
+                const propGroup = new THREE.Group();
+                propGroup.position.set(0, 0, 0.92);
+                const propMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.15 });
+                for (let i = 0; i < 3; i++) {
+                    const ang = (i * Math.PI * 2) / 3;
+                    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.3, 0.06), propMat);
+                    blade.position.set(Math.cos(ang) * 0.68, Math.sin(ang) * 0.68, 0);
+                    blade.rotation.z = ang + 0.25;
+                    blade.rotation.y = 0.3;
+                    propGroup.add(blade);
+                }
+                shaftGroup.add(propGroup);
+            }
             shaftGroup.add(tipDot);
 
             // Central mounting hub screw

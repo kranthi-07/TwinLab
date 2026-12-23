@@ -17,6 +17,7 @@ import CollaborationOverlay from "../../components/workspace/Collaboration/Colla
 import collaborationService from "../../services/collaborationService";
 import WorkspaceLoader from "../../components/workspace/WorkspaceLoader";
 import ConfirmDeleteModal from "../../components/common/ConfirmDeleteModal";
+import { ErrorBoundary } from "../../components/common/ErrorBoundary";
 import { LoginModal } from "../../components/auth/LoginModal";
 import { McuExecutionSession, DEFAULT_SKETCHES } from "../../simulation/mcuRuntime";
 import cloudProjectService from "../../services/cloudProjectService";
@@ -792,25 +793,27 @@ function Workspace({ onBackToHome }) {
         }
     }, [activeTargetBoard, targetMcuId]);
 
-    // User Firmware Sketch Code: persisted across code window toggles, project saves, and sessions
+    // User Firmware Sketch Code: check active project first so new projects never inherit stale code from previous ones
     const [userCode, setUserCode] = useState(() => {
         try {
+            const draft = sessionStorage.getItem(DRAFT_KEY);
+            if (draft) {
+                const parsedDraft = JSON.parse(draft);
+                if (typeof parsedDraft.firmwareCode === "string") return parsedDraft.firmwareCode;
+            }
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (typeof parsed.firmwareCode === "string") return parsed.firmwareCode;
+                // Fresh project/template without custom firmwareCode: use board/blank default, not stale code
+                return DEFAULT_SKETCHES?.blank || `// Clean Arduino Sketch\nvoid setup() {\n  // put your setup code here, to run once:\n\n}\n\nvoid loop() {\n  // put your main code here, to run repeatedly:\n\n}`;
+            }
+
             const activeCode = localStorage.getItem("twinlab_active_code");
             if (activeCode && activeCode.trim().length > 0) return activeCode;
 
             const persistentUserCode = localStorage.getItem("twinlab_user_code");
             if (persistentUserCode && persistentUserCode.trim().length > 0) return persistentUserCode;
-
-            const draft = sessionStorage.getItem(DRAFT_KEY);
-            if (draft) {
-                const parsedDraft = JSON.parse(draft);
-                if (parsedDraft.firmwareCode) return parsedDraft.firmwareCode;
-            }
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                if (parsed.firmwareCode) return parsed.firmwareCode;
-            }
         } catch (e) {
             console.error("Code load error:", e);
         }
@@ -1615,6 +1618,20 @@ function Workspace({ onBackToHome }) {
         }
     }, [selectedComponent, selectedWireId, selectedId, components, wires, recordSnapshot]);
 
+    const getNextUniqueIndexedName = useCallback((label, takenNames) => {
+        const base = String(label || "Part").trim();
+        const m = base.match(/^(.*?)(\d+)$/);
+        const prefix = m ? m[1] : `${base} `;
+        let num = m ? Number(m[2]) + 1 : 2;
+        let candidate = `${prefix}${num}`;
+        while (takenNames.has(candidate)) {
+            num += 1;
+            candidate = `${prefix}${num}`;
+        }
+        takenNames.add(candidate);
+        return candidate;
+    }, []);
+
     // Paste action (Ctrl+V)
     const handlePaste = useCallback(() => {
         if (!clipboardRef.current) {
@@ -1624,11 +1641,14 @@ function Workspace({ onBackToHome }) {
         }
         recordSnapshot();
         const offset = 32;
+        const takenNames = new Set(components.flatMap(c => [c.name, c.designator].filter(Boolean)));
         if (clipboardRef.current.type === "all") {
             const data = clipboardRef.current.data;
             const pastedComps = (data.components || []).map(c => ({
                 ...c,
                 id: `${c.type}-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+                name: getNextUniqueIndexedName(c.name, takenNames),
+                designator: c.designator ? getNextUniqueIndexedName(c.designator, takenNames) : undefined,
                 x: (c.x || 100) + offset,
                 y: (c.y || 100) + offset
             }));
@@ -1652,6 +1672,8 @@ function Workspace({ onBackToHome }) {
             const pastedComps = data.map((c, idx) => ({
                 ...c,
                 id: `${c.type}-${now}-${idx}`,
+                name: getNextUniqueIndexedName(c.name, takenNames),
+                designator: c.designator ? getNextUniqueIndexedName(c.designator, takenNames) : undefined,
                 x: (c.x || 100) + offset,
                 y: (c.y || 100) + offset
             }));
@@ -1668,6 +1690,8 @@ function Workspace({ onBackToHome }) {
             const newComp = {
                 ...original,
                 id: newId,
+                name: getNextUniqueIndexedName(original.name, takenNames),
+                designator: original.designator ? getNextUniqueIndexedName(original.designator, takenNames) : undefined,
                 x: (original.x || 320) + offset,
                 y: (original.y || 112) + offset
             };
@@ -1690,10 +1714,11 @@ function Workspace({ onBackToHome }) {
             setToastMessage("📋 Pasted Wire (Ctrl+V)");
             setTimeout(() => setToastMessage(""), 1800);
         }
-    }, [recordSnapshot]);
+    }, [recordSnapshot, components, getNextUniqueIndexedName]);
 
     // Duplicate action (Ctrl+D)
     const handleDuplicate = useCallback(() => {
+        const takenNames = new Set(components.flatMap(c => [c.name, c.designator].filter(Boolean)));
         if (Array.isArray(selectedId) && selectedId.length > 0) {
             recordSnapshot();
             const offset = 32;
@@ -1702,6 +1727,8 @@ function Workspace({ onBackToHome }) {
             const newComps = selectedComps.map((c, idx) => ({
                 ...c,
                 id: `${c.type}-${now}-${idx}`,
+                name: getNextUniqueIndexedName(c.name, takenNames),
+                designator: c.designator ? getNextUniqueIndexedName(c.designator, takenNames) : undefined,
                 x: (c.x || 320) + offset,
                 y: (c.y || 112) + offset
             }));
@@ -1719,6 +1746,8 @@ function Workspace({ onBackToHome }) {
             const cloned = {
                 ...selectedComponent,
                 id: newId,
+                name: getNextUniqueIndexedName(selectedComponent.name, takenNames),
+                designator: selectedComponent.designator ? getNextUniqueIndexedName(selectedComponent.designator, takenNames) : undefined,
                 x: (selectedComponent.x || 320) + offset,
                 y: (selectedComponent.y || 112) + offset
             };
@@ -1914,22 +1943,6 @@ function Workspace({ onBackToHome }) {
                     setTimeout(() => setToastMessage(""), 1600);
                     return;
                 }
-                if (selectedId) {
-                    e.preventDefault();
-                    recordSnapshot();
-                    if (Array.isArray(selectedId)) {
-                        setComponents(prev => prev.filter(c => !selectedId.includes(c.id)));
-                        setWires(prev => prev.filter(w => !selectedId.includes(w.fromComponentId) && !selectedId.includes(w.toComponentId)));
-                        setToastMessage(`Deleted ${selectedId.length} Components (Del)`);
-                    } else {
-                        setComponents(prev => prev.filter(c => c.id !== selectedId));
-                        setToastMessage("Deleted Component (Del)");
-                    }
-                    setSelectedId(null);
-                    setIsUnsaved(true);
-                    setTimeout(() => setToastMessage(""), 1600);
-                    return;
-                }
                 if (selectedWireId) {
                     e.preventDefault();
                     recordSnapshot();
@@ -1938,6 +1951,32 @@ function Workspace({ onBackToHome }) {
                     setIsUnsaved(true);
                     setToastMessage("Deleted Wire (Del)");
                     setTimeout(() => setToastMessage(""), 1600);
+                    return;
+                }
+                if (selectedId) {
+                    e.preventDefault();
+                    if (Array.isArray(selectedId)) {
+                        recordSnapshot();
+                        setComponents(prev => prev.filter(c => !selectedId.includes(c.id)));
+                        setWires(prev => prev.filter(w => !selectedId.includes(w.fromComponentId) && !selectedId.includes(w.toComponentId)));
+                        setSelectedId(null);
+                        setIsUnsaved(true);
+                        setToastMessage(`Deleted ${selectedId.length} Components (Del)`);
+                        setTimeout(() => setToastMessage(""), 1600);
+                    } else {
+                        const targetComp = components.find(c => c.id === selectedId);
+                        const isBoard = targetComp && /^(arduino|esp|rpi|stm32|teensy)/i.test(targetComp.type || "");
+                        if (isBoard) {
+                            handleDeleteComponent(selectedId);
+                        } else {
+                            recordSnapshot();
+                            setComponents(prev => prev.filter(c => c.id !== selectedId));
+                            setSelectedId(null);
+                            setIsUnsaved(true);
+                            setToastMessage("Deleted Component (Del)");
+                            setTimeout(() => setToastMessage(""), 1600);
+                        }
+                    }
                     return;
                 }
             }
@@ -2760,6 +2799,7 @@ function Workspace({ onBackToHome }) {
                     isZoomLocked={isZoomLocked}
                     isFocusMode={isFocusMode}
                     onToggleFocusMode={() => setIsFocusMode(!isFocusMode)}
+                    onOpenOscilloscope={() => setIsOscilloscopeOpen(true)}
                 />
             </div>
 
@@ -2912,6 +2952,7 @@ function Workspace({ onBackToHome }) {
                 onOpenMultimeter={handleOpenMultimeter}
                 selectedComponent={viewMode === "schematic" ? null : selectedComponent}
                 components={components}
+                wires={wires}
                 onSelectComponent={handleSelectComponent}
                 onUpdateComponent={handleUpdateComponent}
                 onDeleteComponent={handleDeleteComponent}
@@ -2959,6 +3000,7 @@ function Workspace({ onBackToHome }) {
                         <CodeEditor
                         isOpen={isCodeEditorOpen}
                         onClose={() => setIsCodeEditorOpen(false)}
+                        onSaveProject={handleSaveProject}
                         code={userCode}
                         onCodeChange={handleCodeChange}
                         targetBoard={activeTargetBoard}
@@ -3016,14 +3058,18 @@ function Workspace({ onBackToHome }) {
             {/* Dual-Trace Digital Oscilloscope Virtual Instrument */}
             <AnimatePresence>
                 {isOscilloscopeOpen && (
-                    <Oscilloscope
-                        isOpen={isOscilloscopeOpen}
-                        onClose={() => setIsOscilloscopeOpen(false)}
-                        isSimulating={isSimulating}
-                        mcuStates={mcuRuntimeStates}
-                        components={components}
-                        simulationResult={simulationResult}
-                    />
+                    <ErrorBoundary>
+                        <Suspense fallback={null}>
+                            <Oscilloscope
+                                isOpen={isOscilloscopeOpen}
+                                onClose={() => setIsOscilloscopeOpen(false)}
+                                isSimulating={isSimulating}
+                                mcuStates={mcuRuntimeStates}
+                                components={components}
+                                simulationResult={simulationResult}
+                            />
+                        </Suspense>
+                    </ErrorBoundary>
                 )}
             </AnimatePresence>
 

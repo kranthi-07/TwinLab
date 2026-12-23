@@ -353,7 +353,10 @@ export function getSchematicTerminalOffset(compType, termKey) {
 
     // 13. Arduino Uno MCU
     if (compType === "arduino-uno") {
-        const k = String(termKey || "").replace(/^ard_/, "");
+        let k = String(termKey || "").replace(/^ard_/, "").trim();
+        if (/^~?D\d+$/i.test(k)) k = k.replace(/^~?D/i, "");
+        if (/^GND/i.test(k)) k = k.toUpperCase().includes("DIGITAL") ? "GND_DIGITAL" : "GND";
+        if (/^3V3$/i.test(k)) k = "3.3V";
         const leftPins = {
             "VIN": { x: -14, y: 44 },
             "5V": { x: -14, y: 68 },
@@ -555,12 +558,22 @@ export function mapWiresToSchematicNets(components, wires, schematicPositions, s
 
     const findClosestTerminal = (wx, wy) => {
         let best = null;
-        let minDist = 40;
+        let minDist = 18;
         for (const t of realisticTerminals) {
             const dist = Math.hypot(wx - t.x, wy - t.y);
             if (dist < minDist) {
                 minDist = dist;
                 best = t;
+            }
+        }
+        if (!best) {
+            let fallbackDist = 40;
+            for (const t of realisticTerminals) {
+                const dist = Math.hypot(wx - t.x, wy - t.y);
+                if (dist < fallbackDist) {
+                    fallbackDist = dist;
+                    best = t;
+                }
             }
         }
         return best;

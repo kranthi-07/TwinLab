@@ -2,6 +2,7 @@ import "./ThreeArenaView.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { soundManager } from "../../../utils/audioManager";
+import { hapticError, hapticSuccess } from "../../../utils/haptics";
 
 const ATMOSPHERES = {
     sunset: {
@@ -828,12 +829,27 @@ function ThreeArenaView({
             });
             robot.add(droneGroup);
         } else if (rigType === "bench") {
-            const table = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.16, 2.6), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 }));
+            const table = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.16, 2.8), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 }));
             table.position.y = 0.08;
             table.receiveShadow = true;
             robot.add(table);
 
-            let slotX = -1.6;
+            // Render 3D MCU Board (Arduino / ESP32 / Pico) on the Lab Bench
+            const mcuBoard = (components || []).find(c => /^(arduino|esp|rpi|stm32|teensy)/i.test(c?.type || ""));
+            if (mcuBoard) {
+                const isEsp = /^esp/i.test(mcuBoard.type || "");
+                const isPico = /^rpi/i.test(mcuBoard.type || "");
+                const pcbColor = isEsp ? 0x1e293b : isPico ? 0x15803d : 0x008184;
+                const pcb = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.06, 0.85), new THREE.MeshStandardMaterial({ color: pcbColor, roughness: 0.45 }));
+                pcb.position.set(-1.65, 0.19, -0.35);
+                const usb = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.28), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8 }));
+                usb.position.set(-2.15, 0.25, -0.35);
+                const chip = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.22), new THREE.MeshStandardMaterial({ color: 0x09090b }));
+                chip.position.set(-1.55, 0.24, -0.35);
+                robot.add(pcb, usb, chip);
+            }
+
+            let slotX = -0.7;
             leds.forEach((led) => {
                 const col = new THREE.Color(led.color || "#ef4444");
                 const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.05, roughness: 0.25 });
@@ -1476,6 +1492,7 @@ function ThreeArenaView({
                     setGameProgress(nextProg);
                     setGameBanner(`${msg} (+${totalPts}${nextCombo > 1 ? ` • ${nextCombo}x COMBO!` : ""})`);
                     triggerBurst(bx, by, bz, nextCombo >= 3 ? 0xfacc15 : 0x38bdf8);
+                    hapticSuccess();
                     playFx(660 + nextCombo * 140, 0.14, 0.08, "triangle");
                     if (nextProg >= gs.goal) {
                         const bonus = Math.round(300 * diffMult);
@@ -1494,6 +1511,7 @@ function ThreeArenaView({
                     setGameCombo(1);
                     shakeAmt = 0.35;
                     triggerBurst(posX, rigType === "drone" ? altY : 0.6, posZ, 0xef4444);
+                    hapticError();
                     playFx(110, 0.22, 0.11, "sawtooth");
                     setGameBanner(msg);
                     setGameLives(lv => {

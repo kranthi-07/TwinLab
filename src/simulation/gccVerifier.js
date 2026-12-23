@@ -11,7 +11,7 @@ function getBoardPreamble(boardType = "arduino-uno") {
     const extraPins = isStm
         ? "static const int PC13=45, PC6=38, PC8=40, PC9=41, PA5=13, PB0=14, D2=2, D3=3, D4=4, D5=5, D13=13, A0=14, A1=15;"
         : isEsp
-            ? "static const int D2=2, D4=4, D5=5, D12=12, D13=13, D14=14, D15=15, D18=18, D19=19, D21=21, D22=22, D23=23, A0=36;"
+            ? "static const int D0=16, D1=5, D2=2, D3=0, D4=4, D5=5, D6=12, D7=13, D8=15, D12=12, D13=13, D14=14, D15=15, D18=18, D19=19, D21=21, D22=22, D23=23, A0=36;"
             : "static const int D2=2, D3=3, D4=4, D5=5, D6=6, D7=7, D8=8, D9=9, D10=10, D11=11, D12=12, D13=13, A0=14, A1=15, A2=16, A3=17, A4=18, A5=19;";
 
     return `#include <stdint.h>
@@ -24,7 +24,19 @@ function getBoardPreamble(boardType = "arduino-uno") {
 #define OUTPUT 1
 #define INPUT_PULLUP 2
 #define LED_BUILTIN 13
-using String = std::string;
+#define WL_CONNECTED 3
+#define WIFI_STA 1
+#define WIFI_AP 2
+class TwinLabString : public std::string {
+public:
+  using std::string::string;
+  TwinLabString(const std::string& s) : std::string(s) {}
+  TwinLabString(const char* s) : std::string(s ? s : "") {}
+  TwinLabString(int v) : std::string(std::to_string(v)) {}
+  TwinLabString(long v) : std::string(std::to_string(v)) {}
+  TwinLabString(double v) : std::string(std::to_string(v)) {}
+};
+using String = TwinLabString;
 ${extraPins}
 inline void pinMode(int, int) {}
 inline void digitalWrite(int, int) {}
@@ -48,6 +60,36 @@ struct HardwareSerialShim {
   void println() {}
 };
 static HardwareSerialShim Serial;
+struct Servo {
+  int attach(int, int = 544, int = 2400) { return 1; }
+  void write(int) {}
+  void detach() {}
+  int read() { return 0; }
+};
+struct IPAddress {
+  String toString() const { return String("192.168.4.1"); }
+};
+struct WiFiShim {
+  void mode(int) {}
+  void begin(const char*, const char* = nullptr) {}
+  void softAP(const char*, const char* = nullptr) {}
+  int status() { return WL_CONNECTED; }
+  IPAddress localIP() { return IPAddress(); }
+  IPAddress softAPIP() { return IPAddress(); }
+};
+static WiFiShim WiFi;
+struct WebServerShim {
+  WebServerShim(int = 80) {}
+  template<typename F> void on(const char*, F) {}
+  void begin() {}
+  void handleClient() {}
+  void send(int, const char*, const String& = String("")) {}
+  void sendHeader(const char*, const char*, bool = false) {}
+  bool hasArg(const char*) { return false; }
+  String arg(const char*) { return String(""); }
+};
+using ESP8266WebServer = WebServerShim;
+using WebServer = WebServerShim;
 #line 1 "sketch.ino"
 `;
 }

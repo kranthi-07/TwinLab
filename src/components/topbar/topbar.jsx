@@ -5,7 +5,6 @@ import { useTheme } from "../../context/ThemeContext";
 import { TwinLabLogo } from "../common/TwinLabLogo";
 import { ThemeSelector } from "../common/ThemeSelector";
 import { LoginModal } from "../auth/LoginModal";
-import { ProfileModal } from "../profile/ProfileModal";
 import { NotificationsModal, SESSION_UPDATES } from "../common/NotificationsModal";
 import { ComponentAvatar, useComponentAvatar } from "../profile/ComponentAvatar";
 import authService from "../../services/authService";
@@ -15,7 +14,6 @@ function Topbar({ onOpenWorkspace }) {
     const [user, setUser] = useState(authService.getCurrentUser());
     const componentAvatarId = useComponentAvatar();
     const [showLoginModal, setShowLoginModal] = useState(false);
-    const [showProfileModal, setShowProfileModal] = useState(false);
     const [showProfileMenu, setShowProfileMenu] = useState(false);
     const [showNotifModal, setShowNotifModal] = useState(false);
     const [unreadNotifCount, setUnreadNotifCount] = useState(() => {
@@ -216,14 +214,6 @@ function Topbar({ onOpenWorkspace }) {
                 isOpen={showLoginModal} 
                 onClose={() => setShowLoginModal(false)}
                 onLoginSuccess={(u) => setUser(u)}
-            />
-
-            {/* User Profile & Data Interface Modal */}
-            <ProfileModal 
-                isOpen={showProfileModal} 
-                onClose={() => setShowProfileModal(false)}
-                onOpenLogin={() => setShowLoginModal(true)}
-                onOpenWorkspace={onOpenWorkspace}
             />
         </header>
     );

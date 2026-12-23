@@ -497,6 +497,20 @@ export function getComponentTerminalPoints(c) {
             toWorld(132, 98, "neg")
         );
     }
+    // 26I2. Function Generator
+    else if (c.type === "function-generator") {
+        pts.push(
+            toWorld(104, 134, "pos"),
+            toWorld(120, 134, "neg")
+        );
+    }
+    // 26I3. Bench Oscilloscope
+    else if (c.type === "oscilloscope-bench") {
+        pts.push(
+            toWorld(80, 158, "pos"),
+            toWorld(96, 158, "neg")
+        );
+    }
     // 26J. DHT22 Temp & Humidity Sensor (VCC, DATA, GND)
     else if (c.type === "sensor-dht22") {
         pts.push(

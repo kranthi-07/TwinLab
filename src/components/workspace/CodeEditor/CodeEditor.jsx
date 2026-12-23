@@ -166,7 +166,8 @@ function CodeEditor({
     onClearSerialLogs,
     onSendSerialInput,
     baudRate = 9600,
-    onChangeBaudRate
+    onChangeBaudRate,
+    onSaveProject
 }) {
     // -------------------------------------------------------------
     // 1. ACTIVE CODE & PERSISTENCE
@@ -692,6 +693,17 @@ function CodeEditor({
         }
     }, [isExecuting]);
 
+    useEffect(() => {
+        if (!onChangeBaudRate || !code) return;
+        const match = code.match(/Serial\.begin\s*\(\s*(\d+)\s*\)/);
+        if (match) {
+            const parsed = Number(match[1]);
+            if (Number.isFinite(parsed) && parsed > 0) {
+                onChangeBaudRate(parsed);
+            }
+        }
+    }, [code, onChangeBaudRate]);
+
     // -------------------------------------------------------------
     // 5. EDITOR REFS & SCROLL SYNC
     // -------------------------------------------------------------
@@ -744,8 +756,13 @@ function CodeEditor({
     const handleKeyDown = (e) => {
         if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) {
             e.preventDefault();
-            setSaveFileNameInput(activeFileName);
-            setIsSaveModalOpen(true);
+            if (onSaveProject) {
+                onSaveProject();
+                showToast("Project & Sketch Saved!");
+            } else {
+                setSaveFileNameInput(activeFileName);
+                setIsSaveModalOpen(true);
+            }
             return;
         }
 

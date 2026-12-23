@@ -119,6 +119,7 @@ function getBreadboardNodeAt(breadboard, wx, wy) {
  * Solves circuit connectivity and component operating points
  */
 export function solveCircuit({ components = [], wires = [], isSimulating = false, mcuStates = {} }) {
+    const simLogs = [];
     const dsu = new DisjointSet();
     const pointToNode = (pt) => {
         const key = `pt_${Math.round(pt.x / 4) * 4}_${Math.round(pt.y / 4) * 4}`;
@@ -730,23 +731,21 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         const negWorldX = c.x + negLocalX * cos - negLocalY * sin;
         const negWorldY = c.y + negLocalX * sin + negLocalY * cos;
 
-        // Auto-link wire endpoints directly on terminals (precise snap <= 18px)
+        dsu.union(getElectricalNode(Math.round(posWorldX), Math.round(posWorldY)), dsu.find(`POWER_SOURCE_POS_${c.id}`));
+        dsu.union(getElectricalNode(Math.round(negWorldX), Math.round(negWorldY)), dsu.find(`POWER_SOURCE_GND_${c.id}`));
+
+        // Auto-link wire endpoints directly on terminals (snap strictly to closer terminal so 16px-spaced jacks never cross-short)
         wires.forEach(w => {
             if (!w.points || w.points.length < 2) return;
-            const p1 = w.points[0];
-            const p2 = w.points[w.points.length - 1];
-            if (Math.hypot(p1.x - posWorldX, p1.y - posWorldY) <= 18) {
-                dsu.union(getElectricalNode(p1.x, p1.y), dsu.find(`POWER_SOURCE_POS_${c.id}`));
-            }
-            if (Math.hypot(p2.x - posWorldX, p2.y - posWorldY) <= 18) {
-                dsu.union(getElectricalNode(p2.x, p2.y), dsu.find(`POWER_SOURCE_POS_${c.id}`));
-            }
-            if (Math.hypot(p1.x - negWorldX, p1.y - negWorldY) <= 18) {
-                dsu.union(getElectricalNode(p1.x, p1.y), dsu.find(`POWER_SOURCE_GND_${c.id}`));
-            }
-            if (Math.hypot(p2.x - negWorldX, p2.y - negWorldY) <= 18) {
-                dsu.union(getElectricalNode(p2.x, p2.y), dsu.find(`POWER_SOURCE_GND_${c.id}`));
-            }
+            [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                const dPos = Math.hypot(p.x - posWorldX, p.y - posWorldY);
+                const dNeg = Math.hypot(p.x - negWorldX, p.y - negWorldY);
+                if (dPos <= 18 && dPos < dNeg) {
+                    dsu.union(getElectricalNode(p.x, p.y), dsu.find(`POWER_SOURCE_POS_${c.id}`));
+                } else if (dNeg <= 18 && dNeg < dPos) {
+                    dsu.union(getElectricalNode(p.x, p.y), dsu.find(`POWER_SOURCE_GND_${c.id}`));
+                }
+            });
         });
 
         const posNode = dsu.find(`POWER_SOURCE_POS_${c.id}`);
@@ -775,6 +774,8 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         let isSwitchOn = true;
         if (c.hasSwitch) {
             isSwitchOn = c.switchState !== false && c.isOn !== false;
+        } else if (c.type === "dc-supply" && c.isOn === false) {
+            isSwitchOn = false;
         }
         if (!isSwitchOn) {
             v = 0;
@@ -789,6 +790,57 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             gndNode,
             voltage: v,
             isSwitchOn
+        });
+    });
+
+    // 2b. Map Function Generators as signal & voltage sources
+    components.filter(c => c.type === "function-generator").forEach((c) => {
+        const rotRad = ((c.rotation || 0) * Math.PI) / 180;
+        const cos = Math.cos(rotRad);
+        const sin = Math.sin(rotRad);
+        const posWorldX = c.x + 104 * cos - 134 * sin;
+        const posWorldY = c.y + 104 * sin + 134 * cos;
+        const negWorldX = c.x + 120 * cos - 134 * sin;
+        const negWorldY = c.y + 120 * sin + 134 * cos;
+
+        dsu.union(getElectricalNode(Math.round(posWorldX), Math.round(posWorldY)), dsu.find(`FGEN_POS_${c.id}`));
+        dsu.union(getElectricalNode(Math.round(negWorldX), Math.round(negWorldY)), dsu.find(`FGEN_GND_${c.id}`));
+
+        wires.forEach(w => {
+            if (!w.points || w.points.length < 2) return;
+            [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                const dPos = Math.hypot(p.x - posWorldX, p.y - posWorldY);
+                const dNeg = Math.hypot(p.x - negWorldX, p.y - negWorldY);
+                if (dPos <= 18 && dPos < dNeg) dsu.union(getElectricalNode(p.x, p.y), dsu.find(`FGEN_POS_${c.id}`));
+                else if (dNeg <= 18 && dNeg < dPos) dsu.union(getElectricalNode(p.x, p.y), dsu.find(`FGEN_GND_${c.id}`));
+            });
+        });
+
+        const posNode = dsu.find(`FGEN_POS_${c.id}`);
+        const gndNode = dsu.find(`FGEN_GND_${c.id}`);
+        posNodes.push(posNode);
+        gndNodes.push(gndNode);
+
+        const isOn = c.isOn !== false;
+        const amplitudeVpp = Number(c.amplitudeVpp ?? 5);
+        const dcOffsetV = Number(c.dcOffsetV ?? 2.5);
+        const frequencyHz = Number(c.frequencyHz ?? 1000);
+        const waveform = c.waveform || "sine";
+        const peakV = isOn ? Math.max(0, dcOffsetV + amplitudeVpp / 2) : 0;
+
+        powerSources.push({
+            id: `fgen_${c.id}`,
+            sourceType: "function-generator",
+            sourceId: c.id,
+            name: c.name || "Function Generator",
+            posNode,
+            gndNode,
+            voltage: peakV,
+            amplitudeVpp: isOn ? amplitudeVpp : 0,
+            dcOffsetV: isOn ? dcOffsetV : 0,
+            frequencyHz,
+            waveform,
+            isSwitchOn: isOn
         });
     });
 
@@ -1528,6 +1580,8 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         return resolved;
     }
 
+    const shortWarnedSources = new Set();
+
     // Helper to find any active power source forming a closed circuit across nodeA and nodeB
     function findActivePowerSourceForLoad(nodeA, nodeB) {
         const rootA = dsu.find(nodeA);
@@ -1541,7 +1595,16 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             if (!ps.voltage || ps.voltage <= 0) continue;
             const pPos = dsu.find(ps.posNode);
             const pGnd = dsu.find(ps.gndNode);
-            if (pPos === pGnd) continue; // dead shorted source
+            if (pPos === pGnd) {
+                if (!shortWarnedSources.has(ps.id)) {
+                    shortWarnedSources.add(ps.id);
+                    simLogs.push({
+                        type: "warning",
+                        text: `⚠️ [SHORT CIRCUIT] ${ps.name || "Power Rail"} (${ps.voltage}V) is directly shorted to GND! Disconnect the short immediately.`
+                    });
+                }
+                continue; // dead shorted source
+            }
 
             // Forward polarity: (+) connected to nodeA, (-) connected to nodeB
             const pathFwdPos = findPathToNode(pPos, rootA);
@@ -1977,7 +2040,9 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
                     const outNode = dsu.find(pinNodes8[3]);
                     const rstNode = dsu.find(pinNodes8[4]);
                     const rstLow = rstNode === dsu.find(gnd8) || gndNodes.some(gn => dsu.find(gn) === rstNode);
-                    if (!rstLow) {
+                    const freqHz = Math.max(0.5, Number(c.frequencyHz ?? 2));
+                    const phaseHigh = !isSimulating || Math.floor((Date.now() / 1000) * freqHz * 2) % 2 === 0;
+                    if (!rstLow && phaseHigh) {
                         outputs[3] = 1;
                         powerSources.push({ id: `ic555_out_${c.id}`, sourceType: "ic-output", sourceId: c.id, name: `${c.name || "NE555"} OUT`, posNode: outNode, gndNode: dsu.find(gnd8), voltage: Math.max(3.3, pwr.voltage - 1.2) });
                         posNodes.push(outNode);
@@ -2561,7 +2626,6 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
     // 4. Solve LEDs
     const leds = [];
     const ledStates = {};
-    const simLogs = [];
 
     simLogs.push({ time: "0.01s", type: "info", text: "Simulation running: Real-time SPICE engine active." });
 
@@ -3466,6 +3530,36 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             }
         }
 
+        // MAX7219 8x8 LED Matrix: VCC (32,128), GND (48,128)
+        if (c.type === "led-matrix-max7219") {
+            const pVcc = { x: Math.round(c.x + 32 * cos - 128 * sin), y: Math.round(c.y + 32 * sin + 128 * cos) };
+            const pGnd = { x: Math.round(c.x + 48 * cos - 128 * sin), y: Math.round(c.y + 48 * sin + 128 * cos) };
+            let vccNode = getElectricalNode(pVcc.x, pVcc.y);
+            let gndNode = getElectricalNode(pGnd.x, pGnd.y);
+
+            wires.forEach(w => {
+                if (!w.points || w.points.length < 2) return;
+                [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                    const dV = Math.hypot(p.x - pVcc.x, p.y - pVcc.y);
+                    const dG = Math.hypot(p.x - pGnd.x, p.y - pGnd.y);
+                    if (dV <= 12 && dV < dG) dsu.union(getElectricalNode(p.x, p.y), vccNode);
+                    else if (dG <= 12 && dG < dV) dsu.union(getElectricalNode(p.x, p.y), gndNode);
+                });
+            });
+
+            vccNode = dsu.find(vccNode);
+            gndNode = dsu.find(gndNode);
+            const powerConn = vccNode !== gndNode ? findActivePowerSourceForLoad(vccNode, gndNode) : null;
+            if (powerConn && powerConn.polarity === "forward" && powerConn.voltage >= 3.0) {
+                lcdStates[c.id] = { isPowered: true, voltage: powerConn.voltage, currentMa: 45, powerSourceId: powerConn.powerSource.id };
+            } else {
+                const isDriven = Boolean(Array.isArray(c.matrixRows));
+                lcdStates[c.id] = isDriven
+                    ? { isPowered: true, voltage: 5.0, currentMa: 45, powerSourceId: "mcu_auto" }
+                    : { isPowered: false, voltage: 0, currentMa: 0 };
+            }
+        }
+
         // 4-Digit 7-Segment Display (TM1637): CLK (48,0), DIO (64,0), VCC (80,0), GND (96,0)
         if (c.type === "seven-seg-4digit") {
             const pVcc = { x: Math.round(c.x + 80 * cos), y: Math.round(c.y + 80 * sin) };
@@ -3667,27 +3761,34 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             let nodeRed = getElectricalNode(probeRed.x, probeRed.y);
             let nodeBlack = getElectricalNode(probeBlack.x, probeBlack.y);
 
-            // Connect nearby wire endpoints if any wire terminates at probe tips (20px snap)
+            // Connect each probe strictly to its single closest wire endpoint (<= 20px) and closest terminal (<= 24px)
+            let bestWireRed = { d: 20.001, pt: null };
+            let bestWireBlack = { d: 20.001, pt: null };
             wires.forEach(w => {
                 if (!w.points || w.points.length < 2) return;
                 [w.points[0], w.points[w.points.length - 1]].forEach(p => {
-                    if (Math.hypot(p.x - probeRed.x, p.y - probeRed.y) <= 20) dsu.union(getElectricalNode(p.x, p.y), nodeRed);
-                    if (Math.hypot(p.x - probeBlack.x, p.y - probeBlack.y) <= 20) dsu.union(getElectricalNode(p.x, p.y), nodeBlack);
+                    const dr = Math.hypot(p.x - probeRed.x, p.y - probeRed.y);
+                    const db = Math.hypot(p.x - probeBlack.x, p.y - probeBlack.y);
+                    if (dr < bestWireRed.d) bestWireRed = { d: dr, pt: p };
+                    if (db < bestWireBlack.d) bestWireBlack = { d: db, pt: p };
                 });
             });
+            if (bestWireRed.pt) dsu.union(getElectricalNode(bestWireRed.pt.x, bestWireRed.pt.y), nodeRed);
+            if (bestWireBlack.pt) dsu.union(getElectricalNode(bestWireBlack.pt.x, bestWireBlack.pt.y), nodeBlack);
 
-            // Connect directly to component terminal leads within 24px
+            let bestTermRed = { d: 24.001, pt: null };
+            let bestTermBlack = { d: 24.001, pt: null };
             components.forEach(comp => {
                 const terminals = getComponentTerminalPoints(comp);
                 terminals.forEach(term => {
-                    if (Math.hypot(term.x - probeRed.x, term.y - probeRed.y) <= 24) {
-                        dsu.union(getElectricalNode(term.x, term.y), nodeRed);
-                    }
-                    if (Math.hypot(term.x - probeBlack.x, term.y - probeBlack.y) <= 24) {
-                        dsu.union(getElectricalNode(term.x, term.y), nodeBlack);
-                    }
+                    const dr = Math.hypot(term.x - probeRed.x, term.y - probeRed.y);
+                    const db = Math.hypot(term.x - probeBlack.x, term.y - probeBlack.y);
+                    if (dr < bestTermRed.d) bestTermRed = { d: dr, pt: term };
+                    if (db < bestTermBlack.d) bestTermBlack = { d: db, pt: term };
                 });
             });
+            if (bestTermRed.pt) dsu.union(getElectricalNode(bestTermRed.pt.x, bestTermRed.pt.y), nodeRed);
+            if (bestTermBlack.pt) dsu.union(getElectricalNode(bestTermBlack.pt.x, bestTermBlack.pt.y), nodeBlack);
 
             nodeRed = dsu.find(nodeRed);
             nodeBlack = dsu.find(nodeBlack);
@@ -4844,6 +4945,23 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         };
     });
 
+    // F0. Modified Nodal Analysis (MNA) Node Voltages & Branch Currents (used by resistors & diagnostics)
+    let mnaSolution = { nodeVoltages: {}, sourceCurrents: {} };
+    try {
+        if (powerSources.length > 0 && (resistors.length > 0 || components.some(c => c.type?.startsWith("diode-")))) {
+            const mnaGnd = dsu.find(powerSources[0].gndNode || gndNodes[0] || "0");
+            const mnaRes = resistors
+                .filter(r => r && r.node1 && r.node2)
+                .map(r => ({ node1: dsu.find(r.node1), node2: dsu.find(r.node2), resistance: r.resistance || 220 }));
+            const mnaSources = powerSources
+                .filter(ps => ps && ps.posNode && ps.gndNode && dsu.find(ps.posNode) !== dsu.find(ps.gndNode))
+                .map(ps => ({ id: ps.id, posNode: dsu.find(ps.posNode), gndNode: dsu.find(ps.gndNode), voltage: ps.voltage || 0 }));
+            if (mnaSources.length > 0) {
+                mnaSolution = solveMnaDc({ groundNode: mnaGnd, resistors: mnaRes, voltageSources: mnaSources });
+            }
+        }
+    } catch (_) {}
+
     // F. Solve Resistor Operating States (Thermal Glow & Current Sensing)
     const resistorStates = {};
     components.filter(c => c.type === "resistor").forEach(c => {
@@ -4858,11 +4976,25 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         let currentMa = 0;
         let isConducting = false;
 
-        const powerConn = findActivePowerSourceForLoad(rN1, rN2);
-        if (powerConn && powerConn.voltage > 0 && rN1 !== rN2) {
-            const totalR = Math.max(resEntry.resistance, 1) + (powerConn.seriesR || 0);
-            currentMa = (powerConn.voltage / totalR) * 1000;
-            isConducting = currentMa > 0.05;
+        // 1. Prefer exact MNA branch voltage drop when available (handles series, parallel, dividers, MCUs, PSU, FGen)
+        const v1 = mnaSolution?.nodeVoltages?.[rN1];
+        const v2 = mnaSolution?.nodeVoltages?.[rN2];
+        if (v1 != null && v2 != null && rN1 !== rN2) {
+            const vDrop = Math.abs(v1 - v2);
+            if (vDrop > 0.01) {
+                currentMa = (vDrop / Math.max(resEntry.resistance, 1)) * 1000;
+                isConducting = currentMa > 0.05;
+            }
+        }
+
+        // 2. Fallback to direct power-source path check
+        if (!isConducting) {
+            const powerConn = findActivePowerSourceForLoad(rN1, rN2);
+            if (powerConn && powerConn.voltage > 0 && rN1 !== rN2) {
+                const totalR = Math.max(resEntry.resistance, 1) + (powerConn.seriesR || 0);
+                currentMa = (powerConn.voltage / totalR) * 1000;
+                isConducting = currentMa > 0.05;
+            }
         }
 
         if (!isConducting) {
@@ -4888,11 +5020,32 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
             currentMa = 10;
         }
 
+        const currentA = isConducting ? currentMa / 1000 : 0;
+        const voltageDrop = isConducting ? currentA * resEntry.resistance : 0;
+        const powerW = isConducting ? currentA * currentA * Math.max(resEntry.resistance, 1) : 0;
+        const ratedWatts = Number(c.wattage ?? 0.25);
+        const overloadRatio = ratedWatts > 0 ? powerW / ratedWatts : 0;
+        const isOverheated = isConducting && overloadRatio > 1.05;
+        const isBurning = isConducting && overloadRatio > 1.15;
+
+        if (isSimulating && isBurning) {
+            simLogs.push({
+                id: `res_burn_${c.id}_${Date.now()}`,
+                type: "error",
+                text: `🔥 [THERMAL OVERLOAD] ${c.name || "Resistor"} (${resEntry.resistance}Ω) dissipating ${powerW.toFixed(2)}W (> ${ratedWatts}W rating) — overheating & burning!`
+            });
+        }
+
         resistorStates[c.id] = {
             isPowered: isConducting,
             isConducting: isConducting,
             current: isConducting ? currentMa : 0,
-            voltage: isConducting ? (currentMa * resEntry.resistance) / 1000 : 0
+            voltage: voltageDrop,
+            powerW: Math.round(powerW * 1000) / 1000,
+            ratedWatts,
+            overloadRatio: Math.round(overloadRatio * 100) / 100,
+            isOverheated,
+            isBurning
         };
     });
 
@@ -4922,16 +5075,34 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         if (n1 !== n2) {
             const powerConn = findActivePowerSourceForLoad(n1, n2);
             if (powerConn && powerConn.voltage > 0) {
+                const ratedVoltage = Number(c.voltageRating || 50);
+                const isReversed = c.type === "capacitor-electrolytic" && powerConn.polarity === "reverse";
+                const isOvervoltage = powerConn.voltage > ratedVoltage;
+                const isOverloaded = isReversed || isOvervoltage;
+
+                if (isSimulating && isOverloaded) {
+                    simLogs.push({
+                        id: `cap_burn_${c.id}_${Date.now()}`,
+                        type: "error",
+                        text: isReversed
+                            ? `💥 [CAPACITOR RUPTURE] ${c.name || "Electrolytic Cap"} wired in REVERSE polarity (${powerConn.voltage.toFixed(1)}V)!`
+                            : `💥 [CAPACITOR OVERVOLTAGE] ${c.name || "Capacitor"} (${ratedVoltage}V max) exposed to ${powerConn.voltage.toFixed(1)}V!`
+                    });
+                }
+
                 capacitorStates[c.id] = {
                     isPowered: true,
                     isDischarging: false,
-                    voltage: powerConn.voltage
+                    voltage: powerConn.voltage,
+                    ratedVoltage,
+                    isReversed,
+                    isOverloaded
                 };
             } else {
-                capacitorStates[c.id] = { isPowered: false, voltage: 0 };
+                capacitorStates[c.id] = { isPowered: false, voltage: 0, isOverloaded: false };
             }
         } else {
-            capacitorStates[c.id] = { isPowered: false, voltage: 0 };
+            capacitorStates[c.id] = { isPowered: false, voltage: 0, isOverloaded: false };
         }
     });
 
@@ -4939,22 +5110,71 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         ? powerSources[0].voltage 
         : (batteries.length > 0 && batteries[0].voltage != null ? Number(batteries[0].voltage) : 5.0);
 
-    // H. Modified Nodal Analysis (MNA) Node Voltages & Branch Currents
-    let mnaSolution = { nodeVoltages: {}, sourceCurrents: {} };
-    try {
-        if (powerSources.length > 0 && (resistors.length > 0 || components.some(c => c.type?.startsWith("diode-")))) {
-            const mnaGnd = dsu.find(powerSources[0].gndNode || gndNodes[0] || "0");
-            const mnaRes = resistors
-                .filter(r => r && r.node1 && r.node2)
-                .map(r => ({ node1: dsu.find(r.node1), node2: dsu.find(r.node2), resistance: r.resistance || 220 }));
-            const mnaSources = powerSources
-                .filter(ps => ps && ps.posNode && ps.gndNode && dsu.find(ps.posNode) !== dsu.find(ps.gndNode))
-                .map(ps => ({ id: ps.id, posNode: dsu.find(ps.posNode), gndNode: dsu.find(ps.gndNode), voltage: ps.voltage || 0 }));
-            if (mnaSources.length > 0) {
-                mnaSolution = solveMnaDc({ groundNode: mnaGnd, resistors: mnaRes, voltageSources: mnaSources });
-            }
+    // H. Solve Bench Oscilloscope States
+    const oscilloscopeStates = {};
+    components.filter(c => c.type === "oscilloscope-bench").forEach(c => {
+        const rotRad = ((c.rotation || 0) * Math.PI) / 180;
+        const cos = Math.cos(rotRad);
+        const sin = Math.sin(rotRad);
+        const posWorldX = c.x + 80 * cos - 158 * sin;
+        const posWorldY = c.y + 80 * sin + 158 * cos;
+        const negWorldX = c.x + 96 * cos - 158 * sin;
+        const negWorldY = c.y + 96 * sin + 158 * cos;
+        let posNode = getElectricalNode(Math.round(posWorldX), Math.round(posWorldY));
+        let negNode = getElectricalNode(Math.round(negWorldX), Math.round(negWorldY));
+
+        wires.forEach(w => {
+            if (!w.points || w.points.length < 2) return;
+            [w.points[0], w.points[w.points.length - 1]].forEach(p => {
+                const dPos = Math.hypot(p.x - posWorldX, p.y - posWorldY);
+                const dNeg = Math.hypot(p.x - negWorldX, p.y - negWorldY);
+                if (dPos <= 18 && dPos < dNeg) dsu.union(getElectricalNode(p.x, p.y), posNode);
+                else if (dNeg <= 18 && dNeg < dPos) dsu.union(getElectricalNode(p.x, p.y), negNode);
+            });
+        });
+
+        posNode = dsu.find(posNode);
+        negNode = dsu.find(negNode);
+
+        const conn = (posNode !== negNode) ? findActivePowerSourceForLoad(posNode, negNode) : null;
+        if (!conn) {
+            oscilloscopeStates[c.id] = { isConnected: false, voltage: 0, vpp: 0, frequencyHz: 0, waveform: "flat", dcOffsetV: 0 };
+            return;
         }
-    } catch (_) {}
+        const matchedSource = conn.powerSource;
+        if (matchedSource?.sourceType === "function-generator") {
+            oscilloscopeStates[c.id] = {
+                isConnected: true,
+                voltage: matchedSource.voltage,
+                vpp: matchedSource.amplitudeVpp ?? 5,
+                dcOffsetV: matchedSource.dcOffsetV ?? 2.5,
+                frequencyHz: matchedSource.frequencyHz ?? 1000,
+                waveform: matchedSource.waveform || "sine"
+            };
+            return;
+        }
+        // Check if connected to NE555 output
+        const ic555 = components.find(ic => ic.type === "ic-555" && matchedSource?.id === `ic555_out_${ic.id}`);
+        if (ic555) {
+            oscilloscopeStates[c.id] = {
+                isConnected: true,
+                voltage: conn.voltage,
+                vpp: conn.voltage,
+                dcOffsetV: conn.voltage / 2,
+                frequencyHz: Number(ic555.frequencyHz ?? 2),
+                waveform: "square"
+            };
+            return;
+        }
+        oscilloscopeStates[c.id] = {
+            isConnected: true,
+            voltage: conn.polarity === "reverse" ? -conn.voltage : conn.voltage,
+            vpp: 0,
+            dcOffsetV: conn.polarity === "reverse" ? -conn.voltage : conn.voltage,
+            frequencyHz: 0,
+            waveform: "dc"
+        };
+    });
 
     return {
         isSimulating: true,
@@ -4970,6 +5190,7 @@ export function solveCircuit({ components = [], wires = [], isSimulating = false
         lcdStates,
         servoStates,
         dmmStates,
+        oscilloscopeStates,
         wireStates,
         mcuStates: resolvedMcuStates,
         mnaSolution,

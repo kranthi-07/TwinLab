@@ -784,8 +784,16 @@ function LeftSidebar({ onAddComponent, onCloseInspector }) {
         } catch {}
     };
 
-    // Filter out wire tool (drawn interactively) and multimeter (per user request)
-    const EXCLUDED_TYPES = new Set(["wire", "wire-tool", "multimeter", "digital-multimeter"]);
+    // Filter out wire tool and bench instruments (all 4 bench instruments live in RightSidebar -> Instruments)
+    const EXCLUDED_TYPES = new Set([
+        "wire",
+        "wire-tool",
+        "multimeter",
+        "digital-multimeter",
+        "dc-supply",
+        "function-generator",
+        "oscilloscope-bench"
+    ]);
 
     const isStarterComp = (comp) => Boolean(
         comp.isStarter ||

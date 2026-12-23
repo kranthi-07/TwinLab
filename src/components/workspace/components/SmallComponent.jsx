@@ -172,6 +172,7 @@ function SmallComponent({
     onSelect,
     onDelete,
     onRotate,
+    onOpenOscilloscope,
     onMouseDown,
     simState,
     isSimulating = false,
@@ -221,6 +222,15 @@ function SmallComponent({
     onUpdate
 }) {
     const [hoveredTerminal, setHoveredTerminal] = useState(null);
+    const [scopeTick, setScopeTick] = useState(0);
+
+    useEffect(() => {
+        if (type !== "oscilloscope-bench" || !isSimulating || component?.isRunning === false || !simState?.isConnected || simState?.waveform === "dc") {
+            return;
+        }
+        const timer = setInterval(() => setScopeTick((t) => (t + 1) % 10000), 60);
+        return () => clearInterval(timer);
+    }, [type, isSimulating, component?.isRunning, simState?.isConnected, simState?.waveform]);
     const [ballAngle, setBallAngle] = useState(targetAngle || 0);
     const [isDraggingBall, setIsDraggingBall] = useState(false);
     const [isDraggingPirBall, setIsDraggingPirBall] = useState(false);
@@ -589,9 +599,11 @@ function SmallComponent({
                         ? `${+(curResistance / 1e3).toFixed(2)}kΩ` 
                         : `${curResistance}Ω`;
                 const isConducting = Boolean(isSimulating && (simState?.isPowered || simState?.isDischarging || simState?.current > 0));
+                const isBurning = Boolean(isSimulating && (simState?.isOverheated || simState?.isBurning));
+                const isSevereBurn = Boolean(isSimulating && (simState?.overloadRatio >= 3));
 
                 return (
-                    <div className={`resistor-container ${isConducting ? "is-conducting" : ""}`}>
+                    <div className={`resistor-container ${isConducting ? "is-conducting" : ""} ${isBurning ? "is-burning" : ""} ${isSevereBurn ? "is-severe-burn" : ""}`}>
                         {/* Continuous Shiny Metallic Silver Wire Track ("branches") linking Pin 1 (0,0) and Pin 2 (64,0) to Ceramic Body */}
                         <div className="resistor-wire-track"></div>
                         <div className="resistor-hole-lead lead-left"></div>
@@ -615,13 +627,23 @@ function SmallComponent({
                         )}
 
                         {/* Ceramic Body */}
-                        <div className={`resistor-ceramic-body ${isConducting ? "active-conducting" : ""}`}>
+                        <div className={`resistor-ceramic-body ${isConducting ? "active-conducting" : ""} ${isBurning ? "active-burning" : ""}`}>
                             <span className="band" style={{ backgroundColor: bands[0] }}></span>
                             <span className="band" style={{ backgroundColor: bands[1] }}></span>
                             <span className="band" style={{ backgroundColor: bands[2] }}></span>
                             <span className="band" style={{ backgroundColor: bands[3] }}></span>
-                            {isConducting && <div className="resistor-thermal-glow"></div>}
+                            {isConducting && !isBurning && <div className="resistor-thermal-glow"></div>}
+                            {isBurning && <div className="resistor-char-overlay"></div>}
                         </div>
+
+                        {/* Slow-burn rising smoke wisps when power exceeds wattage rating */}
+                        {isBurning && (
+                            <div className="resistor-smoke-plume" aria-hidden="true">
+                                <span className="smoke-wisp w1"></span>
+                                <span className="smoke-wisp w2"></span>
+                                <span className="smoke-wisp w3"></span>
+                            </div>
+                        )}
 
                         {/* Terminal Pin 2 at (64, 0) */}
                         <span 
@@ -659,6 +681,13 @@ function SmallComponent({
                             "--led-brightness": brightness
                         }}
                     >
+                        {isBurned && (
+                            <div className="comp-smoke-plume" style={{ left: 8, top: -36 }} aria-hidden="true">
+                                <span className="smoke-wisp w1"></span>
+                                <span className="smoke-wisp w2"></span>
+                                <span className="smoke-wisp w3"></span>
+                            </div>
+                        )}
                         {/* Clickable Hit-Box covering entire 5mm LED dome & body to open properties */}
                         <div 
                             className="led-hitbox"
@@ -865,18 +894,26 @@ function SmallComponent({
 
             {/* CERAMIC CAPACITOR: 16px span. Pins at (0, 0) and (16, 0) */}
             {type === "capacitor-ceramic" && (() => {
-                const isCharged = Boolean(isSimulating && (simState?.isPowered || simState?.isDischarging));
+                const isOverloaded = Boolean(isSimulating && simState?.isOverloaded);
+                const isCharged = Boolean(isSimulating && !isOverloaded && (simState?.isPowered || simState?.isDischarging));
                 return (
-                    <div className={`capacitor-container ${isCharged ? "is-charged" : ""}`}>
+                    <div className={`capacitor-container ${isCharged ? "is-charged" : ""} ${isOverloaded ? "is-overloaded" : ""}`}>
                         {/* Metallic Wire Leads extending from Disc base to Pins (0, 0) and (16, 0) */}
                         <svg className="cap-leads-svg" viewBox="-4 -30 24 32" width="24" height="32" style={{ position: "absolute", top: -30, left: -4, pointerEvents: "none" }}>
                             <line x1="0" y1="0" x2="4" y2="-12" stroke="#cbd5e1" strokeWidth="2.2" strokeLinecap="round" />
                             <line x1="16" y1="0" x2="12" y2="-12" stroke="#cbd5e1" strokeWidth="2.2" strokeLinecap="round" />
                         </svg>
-                        <div className={`ceramic-disc ${isCharged ? "active-dielectric" : ""}`}>
+                        <div className={`ceramic-disc ${isCharged ? "active-dielectric" : ""} ${isOverloaded ? "is-overloaded" : ""}`}>
                             <span>104</span>
                             {isCharged && <div className="cap-charge-glow"></div>}
                         </div>
+                        {isOverloaded && (
+                            <div className="comp-smoke-plume" style={{ left: 8, top: -28 }} aria-hidden="true">
+                                <span className="smoke-wisp w1"></span>
+                                <span className="smoke-wisp w2"></span>
+                                <span className="smoke-wisp w3"></span>
+                            </div>
+                        )}
                         <span 
                             className={`terminal-pin pin-1 ${hoveredTerminal === "cap1" ? "targeted" : ""}`}
                             style={{ left: 0, top: 0 }}
@@ -2316,7 +2353,7 @@ function SmallComponent({
                             {/* Smoked Acrylic Display Module */}
                             <rect x="14" y="20" width="132" height="48" rx="3" fill="#050507" stroke="#27272a" strokeWidth="1.2" />
                             {/* Unlit Ghost Segments */}
-                            <text x="80" y="54" fill="#2a0a0a" fontSize="29" fontFamily="monospace" fontWeight="900" textAnchor="middle" letterSpacing="3">
+                            <text x="80" y="54" fill="rgba(255, 45, 45, 0.04)" fontSize="29" fontFamily="monospace" fontWeight="900" textAnchor="middle" letterSpacing="3">
                                 88:88
                             </text>
                             {/* Active Glowing Red LED Digits */}
@@ -3540,10 +3577,18 @@ function SmallComponent({
 
             {/* ELECTROLYTIC CAPACITOR (REALISTIC CYLINDRICAL CAN): Anode (0, 0), Cathode (16, 0) */}
             {type === "capacitor-electrolytic" && (() => {
-                const isCharged = Boolean(isSimulating && (simState?.isPowered || simState?.isDischarging));
+                const isOverloaded = Boolean(isSimulating && simState?.isOverloaded);
+                const isCharged = Boolean(isSimulating && !isOverloaded && (simState?.isPowered || simState?.isDischarging));
                 const capVal = capacitance || "10µF";
                 return (
-                    <div className={`elec-cap-container ${isCharged ? "is-charged" : ""}`}>
+                    <div className={`elec-cap-container ${isCharged ? "is-charged" : ""} ${isOverloaded ? "is-overloaded" : ""}`}>
+                        {isOverloaded && (
+                            <div className="comp-smoke-plume" style={{ left: 8, top: -48 }} aria-hidden="true">
+                                <span className="smoke-wisp w1"></span>
+                                <span className="smoke-wisp w2"></span>
+                                <span className="smoke-wisp w3"></span>
+                            </div>
+                        )}
                         {/* High-Fidelity SVG Aluminum Can Body + Polarity Negative Stripe + Two Vertical Wire Leads */}
                         <svg className="elec-realistic-svg" viewBox="-12 -54 40 58" width="40" height="58" style={{ position: "absolute", top: -54, left: -12, pointerEvents: "auto", cursor: "move" }}>
                             <defs>
@@ -3754,7 +3799,7 @@ function SmallComponent({
                                         pitch3D={currentPitch}
                                         isSpinning={isSpinning}
                                         rpm={actualRpm}
-                                        accessory={accessory}
+                                        accessory={activeMount}
                                         direction={actualDir}
                                     />
                                 </Suspense>
@@ -4052,6 +4097,7 @@ function SmallComponent({
                                         rpm={actualRpm}
                                         direction={actualDir}
                                         gearRatio={currentRatio}
+                                        accessory={component?.attachment || component?.accessory || "axle"}
                                     />
                                 </Suspense>
                             </div>
@@ -4206,6 +4252,14 @@ function SmallComponent({
                                             <circle cx="0" cy="0" r="5.5" fill={`url(#nylon-dshaft-grad-${id})`} stroke="#94a3b8" strokeWidth="0.8" />
                                             <path d="M -2.5 -4.8 L 2.5 -4.8 L 4.8 -1.8 L 4.8 1.8 L 2.5 4.8 L -2.5 4.8 L -4.8 1.8 L -4.8 -1.8 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="0.5" />
                                             <circle cx="0" cy="0" r="1.5" fill="#64748b" />
+                                            {(!component?.attachment || component?.attachment === "axle") && (
+                                                <g>
+                                                    {/* Protruding Bare Steel / White Nylon D-Shaft Axle */}
+                                                    <rect x="-4" y="-22" width="8" height="22" rx="2.5" fill="#f8fafc" stroke="#64748b" strokeWidth="1" />
+                                                    <rect x="-2" y="-20" width="4" height="18" rx="1" fill="#e2e8f0" />
+                                                    <circle cx="0" cy="0" r="6" fill="#ffffff" stroke="#475569" strokeWidth="1.2" />
+                                                </g>
+                                            )}
                                             {component?.attachment === "wheel" && (
                                                 <g>
                                                     {/* Large 65mm TT Robot Wheel (124px diameter - much larger than BO motor) */}
@@ -4406,7 +4460,7 @@ function SmallComponent({
 
 
             {/* TINKERCAD DIP-14 LOGIC GATES (74HC08 AND, 74HC00 NAND, 74HC32 OR, 74HC04 NOT, 74HC02 NOR, 74HC86 XOR, 74HC132) */}
-            {type?.startsWith("ic-") && (() => {
+            {(type?.startsWith("ic-74hc") || type?.includes("l293")) && (() => {
                 const icCode = (modelNumber || propIcCode || component?.modelNumber || component?.icCode || type?.replace("ic-", "") || "74HC08").toUpperCase();
                 const icTitles = {
                     "74HC08": "Quad 2-Input AND Gate",
@@ -7283,41 +7337,387 @@ function SmallComponent({
                 );
             })()}
 
-            {/* VARIABLE BENCH DC POWER SUPPLY (148x112) */}
+            {/* VARIABLE BENCH DC POWER SUPPLY (148x112) — Tinkercad-style Realistic Bench PSU */}
             {type === "dc-supply" && (() => {
                 const volts = Number(component?.voltage ?? 12);
                 const ampsLimit = Number(component?.currentLimit ?? 2.0);
+                const isOn = component?.isOn !== false;
+                const liveMa = isSimulating && isOn ? Number(simState?.currentMa ?? 0) : 0;
+                const rawAmps = liveMa / 1000;
+                const isCurrentLimited = isSimulating && isOn && rawAmps > ampsLimit;
+                const liveAmps = Math.min(ampsLimit, rawAmps).toFixed(2);
                 const pins = [
-                    { id: "pos", name: `POS (+${volts.toFixed(1)}V)`, x: 116, y: 98 },
+                    { id: "pos", name: `POS (+${isOn ? volts.toFixed(1) : "0.0"}V)`, x: 116, y: 98 },
                     { id: "neg", name: "NEG (GND)", x: 132, y: 98 }
                 ];
                 return (
                     <div style={{ width: 148, height: 112, position: "relative", userSelect: "none" }}>
-                        <svg viewBox="0 0 148 112" width="148" height="112" style={{ display: "block" }}>
-                            <rect x="0" y="0" width="148" height="112" rx="8" fill="#1e293b" stroke="#475569" strokeWidth="1.8" />
-                            <rect x="10" y="12" width="84" height="44" rx="4" fill="#020617" stroke="#0f766e" strokeWidth="1.2" />
-                            <text x="52" y="31" fill="#22d3ee" fontSize="13" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{volts.toFixed(1)}V</text>
-                            <text x="52" y="47" fill="#34d399" fontSize="9.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">{ampsLimit.toFixed(1)}A MAX</text>
-                            <text x="14" y="72" fill="#94a3b8" fontSize="6" fontFamily="monospace" fontWeight="bold">BENCH DC PSU</text>
-                            <circle cx="116" cy="98" r="5" fill="#ef4444" stroke="#fca5a5" strokeWidth="1" />
-                            <circle cx="132" cy="98" r="5" fill="#09090b" stroke="#94a3b8" strokeWidth="1" />
-                            <text x="116" y="88" fill="#fca5a5" fontSize="6" fontWeight="bold" textAnchor="middle">+</text>
-                            <text x="132" y="88" fill="#94a3b8" fontSize="6" fontWeight="bold" textAnchor="middle">−</text>
+                        <svg viewBox="0 0 148 112" width="148" height="112" style={{ display: "block", filter: "drop-shadow(0 4px 10px rgba(0,0,0,0.45))" }}>
+                            {/* Metallic Instrument Chassis */}
+                            <rect x="0" y="0" width="148" height="112" rx="7" fill="#e2e8f0" stroke="#64748b" strokeWidth="1.6" />
+                            <rect x="4" y="4" width="140" height="104" rx="5" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="0.8" />
+                            {/* Dual Recessed LCD Displays */}
+                            <rect x="10" y="10" width="76" height="28" rx="3" fill="#b8c7b8" stroke="#475569" strokeWidth="1.2" />
+                            <text x="48" y="29" fill={isOn ? "#0f172a" : "#64748b"} fontSize="13" fontFamily="monospace" fontWeight="800" textAnchor="middle">
+                                {isOn ? `${volts.toFixed(1)} V` : "OFF"}
+                            </text>
+                            <rect x="10" y="44" width="76" height="26" rx="3" fill="#b8c7b8" stroke="#475569" strokeWidth="1.2" />
+                            <text x="48" y="61" fill={isCurrentLimited ? "#dc2626" : (isOn ? "#0f172a" : "#64748b")} fontSize="11" fontFamily="monospace" fontWeight="700" textAnchor="middle">
+                                {isOn ? `${liveAmps}/${ampsLimit.toFixed(1)}A${isCurrentLimited ? " CC" : ""}` : "0.00 A"}
+                            </text>
+                            {/* Rotary Control Knobs */}
+                            <circle cx="116" cy="24" r="11" fill="#475569" stroke="#1e293b" strokeWidth="1.5" />
+                            <circle cx="116" cy="24" r="7.5" fill="#94a3b8" />
+                            <line x1="116" y1="24" x2={116 + Math.cos(((volts / 30) * 240 - 210) * Math.PI / 180) * 7} y2={24 + Math.sin(((volts / 30) * 240 - 210) * Math.PI / 180) * 7} stroke="#0f172a" strokeWidth="1.8" strokeLinecap="round" />
+                            <text x="134" y="27" fill="#334155" fontSize="6" fontFamily="sans-serif" fontWeight="700">V</text>
+
+                            <circle cx="116" cy="57" r="11" fill="#475569" stroke="#1e293b" strokeWidth="1.5" />
+                            <circle cx="116" cy="57" r="7.5" fill="#94a3b8" />
+                            <line x1="116" y1="57" x2={116 + Math.cos(((ampsLimit / 5) * 240 - 210) * Math.PI / 180) * 7} y2={57 + Math.sin(((ampsLimit / 5) * 240 - 210) * Math.PI / 180) * 7} stroke="#0f172a" strokeWidth="1.8" strokeLinecap="round" />
+                            <text x="134" y="60" fill="#334155" fontSize="6" fontFamily="sans-serif" fontWeight="700">A</text>
+
+                            {/* Banana Jacks */}
+                            <circle cx="116" cy="98" r="5.5" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1.2" />
+                            <circle cx="132" cy="98" r="5.5" fill="#18181b" stroke="#3f3f46" strokeWidth="1.2" />
+                            <text x="116" y="88" fill="#dc2626" fontSize="7" fontWeight="800" textAnchor="middle">+</text>
+                            <text x="132" y="88" fill="#18181b" fontSize="7" fontWeight="800" textAnchor="middle">−</text>
+                            <text x="12" y="82" fill="#475569" fontSize="5.5" fontFamily="sans-serif" fontWeight="700">POWER SUPPLY</text>
                         </svg>
-                        <div style={{ position: "absolute", left: 10, bottom: 10, display: "flex", gap: 4 }}>
+                        {/* Power Switch & Quick +/- Controls */}
+                        <div style={{ position: "absolute", left: 10, bottom: 9, display: "flex", gap: 4, alignItems: "center" }}>
                             <button
                                 type="button"
-                                onClick={(e) => { e.stopPropagation(); onUpdate && onUpdate(id, { voltage: Math.max(0, +(volts - 1).toFixed(1)) }); }}
-                                style={{ width: 22, height: 20, borderRadius: 4, border: "1px solid #475569", background: "#0f172a", color: "#e2e8f0", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+                                onClick={(e) => { e.stopPropagation(); onUpdate && onUpdate({ isOn: !isOn }); }}
+                                style={{
+                                    padding: "2px 6px", height: 18, borderRadius: 4, border: "1px solid #334155",
+                                    background: isOn ? "#16a34a" : "#334155", color: "#fff", fontSize: 9, fontWeight: 800, cursor: "pointer"
+                                }}
+                                title="Toggle Power Supply Output"
+                            >{isOn ? "ON" : "OFF"}</button>
+                            <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); onUpdate && onUpdate({ voltage: Math.max(0, +(volts - 1).toFixed(1)) }); }}
+                                style={{ width: 18, height: 18, borderRadius: 4, border: "1px solid #64748b", background: "#1e293b", color: "#e2e8f0", fontSize: 10, fontWeight: 700, cursor: "pointer" }}
                                 title="Decrease Voltage (-1V)"
                             >−</button>
                             <button
                                 type="button"
-                                onClick={(e) => { e.stopPropagation(); onUpdate && onUpdate(id, { voltage: Math.min(30, +(volts + 1).toFixed(1)) }); }}
-                                style={{ width: 22, height: 20, borderRadius: 4, border: "1px solid #475569", background: "#0f172a", color: "#22d3ee", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+                                onClick={(e) => { e.stopPropagation(); onUpdate && onUpdate({ voltage: Math.min(30, +(volts + 1).toFixed(1)) }); }}
+                                style={{ width: 18, height: 18, borderRadius: 4, border: "1px solid #64748b", background: "#1e293b", color: "#38bdf8", fontSize: 10, fontWeight: 700, cursor: "pointer" }}
                                 title="Increase Voltage (+1V)"
                             >+</button>
                         </div>
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* FUNCTION GENERATOR (224x144) — Tinkercad-style Realistic Bench Signal Generator */}
+            {type === "function-generator" && (() => {
+                const freqHz = Number(component?.frequencyHz ?? 1000);
+                const ampVpp = Number(component?.amplitudeVpp ?? 5);
+                const offsetV = Number(component?.dcOffsetV ?? 2.5);
+                const waveform = component?.waveform || "sine";
+                const isOn = component?.isOn !== false;
+                const freqLabel = freqHz >= 1000 ? `${+(freqHz / 1000).toFixed(2)} kHz` : `${freqHz} Hz`;
+                const pins = [
+                    { id: "pos", name: `SIGNAL OUT (${waveform.toUpperCase()} ${ampVpp}Vpp)`, x: 104, y: 134 },
+                    { id: "neg", name: "NEG (GND)", x: 120, y: 134 }
+                ];
+                return (
+                    <div style={{ width: 224, height: 144, position: "relative", userSelect: "none" }}>
+                        <svg viewBox="0 0 224 144" width="224" height="144" style={{ display: "block", filter: "drop-shadow(0 4px 10px rgba(0,0,0,0.45))" }}>
+                            <rect x="0" y="0" width="224" height="144" rx="7" fill="#e2e8f0" stroke="#64748b" strokeWidth="1.6" />
+                            <rect x="4" y="4" width="216" height="136" rx="5" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="0.8" />
+                            {/* 3 LCD Displays: Freq, Amp, DC Offset */}
+                            <rect x="10" y="10" width="84" height="28" rx="3" fill="#b8c7b8" stroke="#475569" strokeWidth="1.2" />
+                            <text x="52" y="28" fill={isOn ? "#0f172a" : "#64748b"} fontSize="11.5" fontFamily="monospace" fontWeight="800" textAnchor="middle">{isOn ? freqLabel : "OFF"}</text>
+
+                            <rect x="10" y="44" width="84" height="28" rx="3" fill="#b8c7b8" stroke="#475569" strokeWidth="1.2" />
+                            <text x="52" y="62" fill={isOn ? "#0f172a" : "#64748b"} fontSize="11.5" fontFamily="monospace" fontWeight="800" textAnchor="middle">{ampVpp.toFixed(1)} Vpp</text>
+
+                            <rect x="10" y="78" width="84" height="28" rx="3" fill="#b8c7b8" stroke="#475569" strokeWidth="1.2" />
+                            <text x="52" y="96" fill={isOn ? "#0f172a" : "#64748b"} fontSize="11" fontFamily="monospace" fontWeight="700" textAnchor="middle">{offsetV >= 0 ? "+" : ""}{offsetV.toFixed(1)} Vdc</text>
+
+                            {/* 3 Rotary Knobs */}
+                            <circle cx="114" cy="24" r="11" fill="#475569" stroke="#1e293b" strokeWidth="1.5" />
+                            <circle cx="114" cy="24" r="7" fill="#94a3b8" />
+                            <line x1="114" y1="24" x2="119" y2="18" stroke="#0f172a" strokeWidth="1.8" strokeLinecap="round" />
+
+                            <circle cx="114" cy="58" r="11" fill="#475569" stroke="#1e293b" strokeWidth="1.5" />
+                            <circle cx="114" cy="58" r="7" fill="#94a3b8" />
+                            <line x1="114" y1="58" x2="120" y2="54" stroke="#0f172a" strokeWidth="1.8" strokeLinecap="round" />
+
+                            <circle cx="114" cy="92" r="11" fill="#475569" stroke="#1e293b" strokeWidth="1.5" />
+                            <circle cx="114" cy="92" r="7" fill="#94a3b8" />
+                            <line x1="114" y1="92" x2="114" y2="85" stroke="#0f172a" strokeWidth="1.8" strokeLinecap="round" />
+
+                            {/* Waveform Preview Diagram on Right */}
+                            <text x="174" y="47" fill="#334155" fontSize="6" fontFamily="sans-serif" fontWeight="700" textAnchor="middle">WAVEFORM: {waveform.toUpperCase()}</text>
+                            <path
+                                d={
+                                    waveform === "square"
+                                        ? "M 142 84 L 142 58 L 162 58 L 162 84 L 182 84 L 182 58 L 202 58 L 202 84"
+                                        : waveform === "triangle"
+                                            ? "M 142 71 L 157 56 L 187 86 L 202 71"
+                                            : "M 142 71 Q 157 50 172 71 T 202 71"
+                                }
+                                fill="none"
+                                stroke={isOn ? "#0f172a" : "#64748b"}
+                                strokeWidth="2.2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            />
+                            <line x1="138" y1="71" x2="206" y2="71" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2 2" />
+
+                            {/* Output Banana Jacks */}
+                            <circle cx="104" cy="134" r="5.5" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1.2" />
+                            <circle cx="120" cy="134" r="5.5" fill="#18181b" stroke="#3f3f46" strokeWidth="1.2" />
+                            <text x="104" y="124" fill="#dc2626" fontSize="7" fontWeight="800" textAnchor="middle">+</text>
+                            <text x="120" y="124" fill="#18181b" fontSize="7" fontWeight="800" textAnchor="middle">−</text>
+                            <text x="212" y="132" fill="#475569" fontSize="5.5" fontFamily="sans-serif" fontWeight="700" textAnchor="end">FUNCTION GEN</text>
+                        </svg>
+
+                        {/* Interactive Waveform Selector Buttons */}
+                        <div style={{ position: "absolute", right: 12, top: 10, display: "flex", gap: 4 }}>
+                            {[
+                                { id: "square", title: "Square Wave", d: "M2 10 L2 4 L8 4 L8 10 L14 10 L14 4" },
+                                { id: "sine", title: "Sine Wave", d: "M2 7 Q5 2 8 7 T14 7" },
+                                { id: "triangle", title: "Triangle Wave", d: "M2 7 L5 3 L11 11 L14 7" }
+                            ].map((wf) => (
+                                <button
+                                    key={wf.id}
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); onUpdate && onUpdate({ waveform: wf.id }); }}
+                                    title={wf.title}
+                                    style={{
+                                        width: 24, height: 22, borderRadius: 4,
+                                        border: waveform === wf.id ? "1.5px solid #0284c7" : "1px solid #64748b",
+                                        background: waveform === wf.id ? "#e0f2fe" : "#e2e8f0",
+                                        display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0
+                                    }}
+                                >
+                                    <svg width="16" height="14" viewBox="0 0 16 14">
+                                        <path d={wf.d} fill="none" stroke={waveform === wf.id ? "#0369a1" : "#334155"} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                                    </svg>
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Power Switch */}
+                        <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); onUpdate && onUpdate({ isOn: !isOn }); }}
+                            style={{
+                                position: "absolute", left: 10, bottom: 10,
+                                padding: "2px 8px", height: 18, borderRadius: 4, border: "1px solid #334155",
+                                background: isOn ? "#16a34a" : "#334155", color: "#fff", fontSize: 9, fontWeight: 800, cursor: "pointer"
+                            }}
+                            title="Toggle Output"
+                        >{isOn ? "ON" : "OFF"}</button>
+
+                        {pins.map(p => (
+                            <React.Fragment key={p.id}>
+                                <span
+                                    className={`terminal-pin ${hoveredTerminal === p.id ? "targeted" : ""}`}
+                                    style={{ left: p.x, top: p.y, zIndex: 50 }}
+                                    onMouseEnter={() => setHoveredTerminal(p.id)}
+                                    onMouseLeave={() => setHoveredTerminal(null)}
+                                    onMouseDown={(e) => handleTerminalMouseDown(e, p.id, p.x, p.y)}
+                                    onMouseUp={(e) => handleTerminalMouseUp(e, p.x, p.y)}
+                                    onDoubleClick={(e) => { e.stopPropagation(); handleTerminalAction(e, p.x, p.y); }}
+                                    onClick={(e) => handleTerminalPress(e, p.id, p.x, p.y)}
+                                />
+                                {hoveredTerminal === p.id && (
+                                    <div className="terminal-hover-tooltip" style={{ left: p.x, top: p.y, transform: `translate(-50%, 8px) rotate(${-(rotation || 0)}deg)`, zIndex: 60 }}>
+                                        {p.name}
+                                    </div>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </div>
+                );
+            })()}
+
+            {/* BENCH OSCILLOSCOPE (256x168) — Tinkercad Yellow-Bezel Scope + Attached Side Function Pod */}
+            {type === "oscilloscope-bench" && (() => {
+                const timeDivMs = Number(component?.timeDivMs ?? 10);
+                const voltsDiv = Number(component?.voltsDiv ?? 2);
+                const coupling = component?.coupling || "DC";
+                const isRunning = component?.isRunning !== false;
+                const triggerEdge = component?.triggerEdge || "rising";
+                const isConnected = Boolean(isSimulating && simState?.isConnected);
+                const wf = simState?.waveform || "flat";
+                const vpp = Number(simState?.vpp ?? 0);
+                const dcOff = coupling === "AC" ? 0 : Number(simState?.dcOffsetV ?? simState?.voltage ?? 0);
+                const freqHz = Number(simState?.frequencyHz ?? 0);
+
+                // Generate live SVG waveform inside the 144x132 scope screen (x: 14..158, y: 12..144, center Y = 78)
+                const screenX0 = 14;
+                const screenW = 144;
+                const centerY = 78;
+                const pxPerVolt = 13.2 / Math.max(0.2, voltsDiv); // 10 vertical divs -> 13.2px/div
+                const totalWindowSec = (timeDivMs / 1000) * 10;
+                const rawCycles = freqHz * totalWindowSec;
+                const cycles = freqHz > 0 ? Math.max(0.25, Math.min(36, rawCycles)) : 0;
+                const timeDivLabel = timeDivMs < 1 ? `${Math.round(timeDivMs * 1000)}µs` : `${timeDivMs}ms`;
+
+                let tracePath = `M ${screenX0} ${centerY} L ${screenX0 + screenW} ${centerY}`;
+                if (isConnected && coupling !== "GND") {
+                    const pts = [];
+                    const steps = Math.min(720, Math.max(240, Math.ceil(cycles * 20)));
+                    const trigOffset = triggerEdge === "falling" ? Math.PI : 0;
+                    let prevPy = null;
+                    for (let i = 0; i <= steps; i++) {
+                        const frac = i / steps;
+                        const px = screenX0 + frac * screenW;
+                        const phase = frac * cycles * 2 * Math.PI + trigOffset + (isRunning ? (scopeTick * 0.35) : 0);
+                        let vInst = dcOff;
+                        if (wf === "sine") {
+                            vInst += (vpp / 2) * Math.sin(phase);
+                        } else if (wf === "square") {
+                            vInst += (vpp / 2) * (Math.sin(phase) >= 0 ? 1 : -1);
+                        } else if (wf === "triangle") {
+                            const norm = ((phase / (2 * Math.PI)) % 1 + 1) % 1;
+                            const tri = norm < 0.25 ? norm * 4 : norm < 0.75 ? 2 - norm * 4 : norm * 4 - 4;
+                            vInst += (vpp / 2) * tri;
+                        }
+                        const py = Math.max(15, Math.min(141, centerY - vInst * pxPerVolt));
+                        if (wf === "square" && prevPy !== null && Math.abs(py - prevPy) > 0.5) {
+                            pts.push(`L ${px.toFixed(1)} ${prevPy.toFixed(1)}`);
+                        }
+                        pts.push(`${i === 0 ? "M" : "L"} ${px.toFixed(1)} ${py.toFixed(1)}`);
+                        prevPy = py;
+                    }
+                    tracePath = pts.join(" ");
+                }
+
+                const pins = [
+                    { id: "pos", name: "CH1 PROBE (+)", x: 80, y: 158 },
+                    { id: "neg", name: "GND REF (−)", x: 96, y: 158 }
+                ];
+                return (
+                    <div style={{ width: 256, height: 168, position: "relative", userSelect: "none", display: "flex", alignItems: "center" }}>
+                        {/* Left: Yellow-Bezel Tinkercad Oscilloscope (176x168) */}
+                        <svg viewBox="0 0 176 168" width="176" height="168" style={{ display: "block", filter: "drop-shadow(0 4px 12px rgba(0,0,0,0.45))" }}>
+                            {/* Yellow Outer Instrument Case */}
+                            <rect x="0" y="0" width="176" height="168" rx="8" fill="#eab308" stroke="#a16207" strokeWidth="1.8" />
+                            {/* Recessed Graticule Screen */}
+                            <rect x="14" y="12" width="144" height="132" rx="3" fill="#cbd5e1" stroke="#475569" strokeWidth="1.4" />
+                            {/* 10x10 Graticule Grid */}
+                            {[1,2,3,4,5,6,7,8,9].map(i => (
+                                <g key={i}>
+                                    <line x1={14 + i * 14.4} y1="12" x2={14 + i * 14.4} y2="144" stroke={i === 5 ? "#64748b" : "#94a3b8"} strokeWidth={i === 5 ? "1" : "0.6"} />
+                                    <line x1="14" y1={12 + i * 13.2} x2="158" y2={12 + i * 13.2} stroke={i === 5 ? "#64748b" : "#94a3b8"} strokeWidth={i === 5 ? "1" : "0.6"} />
+                                </g>
+                            ))}
+                            {/* Live Signal Trace */}
+                            <path d={tracePath} fill="none" stroke="#0284c7" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                            {/* Axis Labels */}
+                            <text x="86" y="153" fill="#422006" fontSize="6.5" fontFamily="sans-serif" fontWeight="800" textAnchor="middle">Time ({timeDivLabel}/div)</text>
+                            <text x="166" y="78" fill="#422006" fontSize="6.5" fontFamily="sans-serif" fontWeight="800" textAnchor="middle" transform="rotate(90 166 78)">Voltage ({voltsDiv}V/div)</text>
+                            {/* Bottom Probe Terminals */}
+                            <circle cx="80" cy="158" r="5" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1.2" />
+                            <circle cx="96" cy="158" r="5" fill="#18181b" stroke="#3f3f46" strokeWidth="1.2" />
+                            <text x="72" y="161" fill="#991b1b" fontSize="8" fontWeight="900" textAnchor="middle">+</text>
+                            <text x="104" y="161" fill="#18181b" fontSize="8" fontWeight="900" textAnchor="middle">−</text>
+                        </svg>
+
+                        {/* Right: Attached Side Function Box (80x154) */}
+                        <div
+                            style={{
+                                width: 80, height: 154, marginLeft: -2,
+                                background: "linear-gradient(180deg, #1e293b 0%, #0f172a 100%)",
+                                border: "1.5px solid #475569", borderLeft: "2px solid #a16207",
+                                borderRadius: "0 8px 8px 0", padding: "6px 6px",
+                                display: "flex", flexDirection: "column", justifyContent: "space-between",
+                                boxShadow: "4px 4px 12px rgba(0,0,0,0.4)", boxSizing: "border-box"
+                            }}
+                            onMouseDown={(e) => e.stopPropagation()}
+                        >
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                                <span style={{ fontSize: 8, fontWeight: 800, color: "#facc15", letterSpacing: "0.4px" }}>SCOPE</span>
+                                <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); onOpenOscilloscope && onOpenOscilloscope(); }}
+                                    title="Open Full Oscilloscope"
+                                    style={{ background: "rgba(56,189,248,0.16)", border: "1px solid #38bdf8", color: "#38bdf8", borderRadius: 4, fontSize: 8.5, padding: "1px 4px", cursor: "pointer", fontWeight: 700 }}
+                                >↗</button>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); onUpdate && onUpdate({ isRunning: !isRunning }); }}
+                                style={{
+                                    width: "100%", padding: "3px 0", borderRadius: 4, fontSize: 8.5, fontWeight: 800, cursor: "pointer",
+                                    border: "1px solid " + (isRunning ? "#22c55e" : "#f59e0b"),
+                                    background: isRunning ? "rgba(34,197,94,0.18)" : "rgba(245,158,11,0.18)",
+                                    color: isRunning ? "#4ade80" : "#fbbf24"
+                                }}
+                            >{isRunning ? "● RUN" : "❚❚ HOLD"}</button>
+
+                            <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 50, 100, 500];
+                                        const idx = steps.indexOf(timeDivMs);
+                                        const next = steps[(idx === -1 ? 0 : idx + 1) % steps.length];
+                                        onUpdate && onUpdate({ timeDivMs: next });
+                                    }}
+                                    style={{ width: "100%", padding: "2px 4px", borderRadius: 4, border: "1px solid #334155", background: "#020617", color: "#e2e8f0", fontSize: 8, fontFamily: "monospace", cursor: "pointer", textAlign: "left" }}
+                                    title="Cycle Time/Div"
+                                >T: {timeDivLabel}</button>
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        const steps = [0.5, 1, 2, 5, 10];
+                                        const next = steps[(steps.indexOf(voltsDiv) + 1) % steps.length];
+                                        onUpdate && onUpdate({ voltsDiv: next });
+                                    }}
+                                    style={{ width: "100%", padding: "2px 4px", borderRadius: 4, border: "1px solid #334155", background: "#020617", color: "#38bdf8", fontSize: 8, fontFamily: "monospace", cursor: "pointer", textAlign: "left" }}
+                                    title="Cycle Volts/Div"
+                                >V: {voltsDiv}V</button>
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        const modes = ["DC", "AC", "GND"];
+                                        const next = modes[(modes.indexOf(coupling) + 1) % modes.length];
+                                        onUpdate && onUpdate({ coupling: next });
+                                    }}
+                                    style={{ width: "100%", padding: "2px 4px", borderRadius: 4, border: "1px solid #334155", background: "#020617", color: "#a78bfa", fontSize: 8, fontFamily: "monospace", cursor: "pointer", textAlign: "left" }}
+                                    title="Cycle Coupling (DC / AC / GND)"
+                                >CPL: {coupling}</button>
+                                <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); onUpdate && onUpdate({ triggerEdge: triggerEdge === "rising" ? "falling" : "rising" }); }}
+                                    style={{ width: "100%", padding: "2px 4px", borderRadius: 4, border: "1px solid #334155", background: "#020617", color: "#facc15", fontSize: 8, fontFamily: "monospace", cursor: "pointer", textAlign: "left" }}
+                                    title="Toggle Trigger Edge"
+                                >TRG: {triggerEdge === "rising" ? "↑" : "↓"}</button>
+                            </div>
+                        </div>
+
                         {pins.map(p => (
                             <React.Fragment key={p.id}>
                                 <span

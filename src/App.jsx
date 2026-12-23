@@ -1,9 +1,10 @@
 import { useState, useEffect, Suspense } from "react";
 import { lazyWithRetry } from "./utils/lazyWithRetry";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import IntroLoadingAnimation from "./components/common/IntroLoadingAnimation";
 import WelcomeOverlay from "./components/common/WelcomeOverlay";
+import { installGlobalHaptics } from "./utils/haptics";
 
 const WorkspaceLayout = lazyWithRetry(() => import("./layouts/WorkspaceLayout"));
 const HomepageLayout = lazyWithRetry(() => import("./layouts/HomepageLayout"));
@@ -36,6 +37,10 @@ function App() {
         setShowMobilePcNotice(false);
         try { sessionStorage.setItem("twinlab_pc_notice_dismissed", "1"); } catch {}
     };
+
+    useEffect(() => {
+        return installGlobalHaptics();
+    }, []);
 
     // Stay in workspace on page reload (/workspace or #workspace), but load Dashboard on fresh open/reopen
     const [view, setView] = useState(() => {
@@ -157,6 +162,7 @@ function App() {
     }
 
     return (
+        <MotionConfig reducedMotion="user">
         <ErrorBoundary>
             {showIntro && (
                 <IntroLoadingAnimation onComplete={() => setShowIntro(false)} />
@@ -259,6 +265,7 @@ function App() {
                 </AnimatePresence>
             </Suspense>
         </ErrorBoundary>
+        </MotionConfig>
     );
 }
 

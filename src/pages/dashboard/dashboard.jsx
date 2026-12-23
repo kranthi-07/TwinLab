@@ -273,7 +273,14 @@ function getInitialProjects() {
         if (saved !== null) {
             const parsed = JSON.parse(saved);
             if (Array.isArray(parsed)) {
-                return sortProjectsByRecent(parsed);
+                const unique = [];
+                const seenIds = new Set();
+                for (const item of sortProjectsByRecent(parsed)) {
+                    if (!item || (item.id && seenIds.has(item.id))) continue;
+                    if (item.id) seenIds.add(item.id);
+                    unique.push(item);
+                }
+                return unique;
             }
         }
     } catch (e) {
@@ -1383,10 +1390,15 @@ function Dashboard({ onOpenWorkspace }) {
                 const draft = JSON.parse(draftRaw);
                 if (draft && ((draft.components && draft.components.length > 0) || (draft.wires && draft.wires.length > 0))) {
                     const savedDraft = draft.id ? projects.find(p => p.id === draft.id) : null;
+                    const draftComps = draft.components || [];
+                    const mcu = draftComps.find(c => /(arduino|esp|pico|stm32|teensy|attiny)/i.test(c?.type || ""));
+                    const inferredChip = mcu
+                        ? (mcu.type.includes("arduino") ? "ATmega328P" : mcu.type.includes("pico") ? "RP2040" : mcu.type.includes("stm32") ? "STM32" : mcu.type.toUpperCase())
+                        : "Clean Workspace";
                     return savedDraft || {
                         id: draft.id || "draft-proj",
                         name: draft.name || (projects[0]?.name) || "Recent Circuit",
-                        chip: draft.chip || (projects[0]?.chip) || "ESP32-S3",
+                        chip: draft.chip || inferredChip,
                         accent: draft.accent || (projects[0]?.accent) || "#FF8A00",
                         icon: "ri-cpu-line",
                         lastEdited: "Just now",
@@ -1425,6 +1437,8 @@ function Dashboard({ onOpenWorkspace }) {
         try {
             localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(updated));
             localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(newProject));
+            localStorage.removeItem("twinlab_active_code");
+            localStorage.removeItem("twinlab_user_code");
             sessionStorage.removeItem(DRAFT_STORAGE_KEY);
             window.dispatchEvent(new CustomEvent("twinlab:project_saved", { detail: newProject }));
         } catch (e) {}

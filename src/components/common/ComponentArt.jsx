@@ -1727,12 +1727,47 @@ export function ComponentArt({ type, color = "#ef4444", className = "", size: _s
     if (t === "dc-supply") {
         return (
             <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
-                <rect x="12" y="10" width="76" height="48" rx="5" fill="#1e293b" stroke="#475569" strokeWidth="1.5" />
-                <rect x="18" y="16" width="44" height="18" rx="2" fill="#020617" stroke="#0f766e" strokeWidth="1" />
-                <text x="40" y="28" fill="#22d3ee" fontSize="8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">12.0V</text>
-                <circle cx="74" cy="24" r="6" fill="#334155" stroke="#64748b" strokeWidth="1" />
-                <circle cx="68" cy="48" r="4" fill="#ef4444" />
-                <circle cx="80" cy="48" r="4" fill="#0f172a" stroke="#94a3b8" strokeWidth="1" />
+                <rect x="10" y="8" width="80" height="52" rx="5" fill="#e2e8f0" stroke="#64748b" strokeWidth="1.5" />
+                <rect x="16" y="14" width="40" height="16" rx="2" fill="#b8c7b8" stroke="#475569" strokeWidth="1" />
+                <text x="36" y="25" fill="#0f172a" fontSize="8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">12.0 V</text>
+                <rect x="16" y="34" width="40" height="15" rx="2" fill="#b8c7b8" stroke="#475569" strokeWidth="1" />
+                <text x="36" y="44" fill="#0f172a" fontSize="7.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">2.0 A</text>
+                <circle cx="72" cy="22" r="6" fill="#475569" stroke="#1e293b" strokeWidth="1" />
+                <circle cx="72" cy="40" r="6" fill="#475569" stroke="#1e293b" strokeWidth="1" />
+                <circle cx="68" cy="54" r="3.5" fill="#dc2626" />
+                <circle cx="79" cy="54" r="3.5" fill="#18181b" />
+            </svg>
+        );
+    }
+
+    if (t === "function-generator") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="6" y="8" width="88" height="52" rx="5" fill="#e2e8f0" stroke="#64748b" strokeWidth="1.5" />
+                <rect x="12" y="13" width="32" height="11" rx="1.5" fill="#b8c7b8" stroke="#475569" strokeWidth="0.8" />
+                <rect x="12" y="27" width="32" height="11" rx="1.5" fill="#b8c7b8" stroke="#475569" strokeWidth="0.8" />
+                <rect x="12" y="41" width="32" height="11" rx="1.5" fill="#b8c7b8" stroke="#475569" strokeWidth="0.8" />
+                <circle cx="54" cy="18.5" r="4.5" fill="#475569" />
+                <circle cx="54" cy="32.5" r="4.5" fill="#475569" />
+                <circle cx="54" cy="46.5" r="4.5" fill="#475569" />
+                <path d="M 65 34 Q 72 20 79 34 T 90 34" fill="none" stroke="#0f172a" strokeWidth="1.8" />
+                <circle cx="69" cy="54" r="3.2" fill="#dc2626" />
+                <circle cx="79" cy="54" r="3.2" fill="#18181b" />
+            </svg>
+        );
+    }
+
+    if (t === "oscilloscope-bench") {
+        return (
+            <svg viewBox="0 0 100 68" className={`comp-art-svg ${className}`}>
+                <rect x="8" y="6" width="60" height="54" rx="5" fill="#eab308" stroke="#a16207" strokeWidth="1.5" />
+                <rect x="14" y="12" width="46" height="40" rx="2" fill="#cbd5e1" stroke="#475569" strokeWidth="1" />
+                <path d="M 16 32 Q 26 16 36 32 T 58 32" fill="none" stroke="#0284c7" strokeWidth="2" />
+                <rect x="68" y="8" width="24" height="50" rx="3" fill="#1e293b" stroke="#475569" strokeWidth="1.2" />
+                <rect x="72" y="14" width="16" height="6" rx="1.5" fill="#22c55e" />
+                <rect x="72" y="24" width="16" height="5" rx="1.5" fill="#38bdf8" />
+                <rect x="72" y="33" width="16" height="5" rx="1.5" fill="#a78bfa" />
+                <rect x="72" y="42" width="16" height="5" rx="1.5" fill="#facc15" />
             </svg>
         );
     }

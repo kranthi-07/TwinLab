@@ -2,6 +2,7 @@ import "./ComponentSearchModal.css";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ComponentArt } from "../../common/ComponentArt";
+import { COMPONENTS_CATALOG } from "../../../data/componentsCatalog";
 
 // Comprehensive catalog of all TwinLab components and virtual instruments
 export const SEARCH_CATALOG = [
@@ -392,24 +393,44 @@ function ComponentSearchModal({
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [isOpen, onClose]);
 
-    // Filter results live as user types or changes category
+    // Filter results live as user types or changes category across ALL catalog parts
+    const fullCatalog = useMemo(() => {
+        const seen = new Set(SEARCH_CATALOG.map((i) => i.id));
+        const extra = (COMPONENTS_CATALOG || [])
+            .filter((c) => c && !c.isStarter && !seen.has(c.id))
+            .map((c) => ({
+                id: c.id,
+                type: c.type || c.id,
+                name: c.name,
+                designator: c.tag || "PART",
+                category: c.category === "mcu" ? "mcu" : c.category === "devices" ? "sensors" : "passives",
+                categoryLabel: c.tag || "Part",
+                badge: c.tag || "Hardware",
+                specs: c.desc || "",
+                keywords: [c.id, c.name, c.desc || "", c.tag || ""].map((s) => s.toLowerCase()),
+                defaultProps: { type: c.type || c.id, name: c.name }
+            }));
+        return [...SEARCH_CATALOG, ...extra];
+    }, []);
+
     const filteredResults = useMemo(() => {
         const q = searchQuery.toLowerCase().trim();
-        return SEARCH_CATALOG.filter(item => {
-            // Category match
-            if (selectedCategory !== "all" && item.category !== selectedCategory) {
+        return fullCatalog.filter(item => {
+            // Category match (skip category filter when user types a search query so global search finds everything!)
+            if (!q && selectedCategory !== "all" && item.category !== selectedCategory) {
                 return false;
             }
             if (!q) return true;
-            // Match name, categoryLabel, specs, or keywords
+            // Match name, id, categoryLabel, specs, or keywords
             return (
                 item.name.toLowerCase().includes(q) ||
+                item.id.toLowerCase().includes(q) ||
                 item.categoryLabel.toLowerCase().includes(q) ||
                 item.specs.toLowerCase().includes(q) ||
                 (item.keywords && item.keywords.some(k => k.includes(q)))
             );
         });
-    }, [searchQuery, selectedCategory]);
+    }, [fullCatalog, searchQuery, selectedCategory]);
 
     const handleSelectComponent = (item) => {
         if (item.isInstrument) {
@@ -444,7 +465,7 @@ function ComponentSearchModal({
                             className="search-modal-input"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Search 20+ components, MCUs, sensors, instruments... (e.g. ESP32, LED, Resistor)"
+                            placeholder="Search all 90+ components, MCUs, sensors, instruments... (e.g. OLED, RFID, ESP32)"
                             spellCheck={false}
                         />
                         {searchQuery && (

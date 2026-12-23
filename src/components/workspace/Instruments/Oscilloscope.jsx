@@ -55,26 +55,30 @@ function Oscilloscope({
         ];
 
         // 1. MCU Boards & Output Pins
-        components.filter(c => 
-            c.type.startsWith("arduino") || 
-            c.type.startsWith("esp") || 
-            c.type.startsWith("rpi") || 
-            c.type.startsWith("stm32") || 
-            c.type.startsWith("teensy") || 
-            c.type.startsWith("attiny")
-        ).forEach(mcu => {
-            const bName = mcu.name || (mcu.type.toUpperCase());
-            const is3V3 = mcu.type.startsWith("esp") || mcu.type.startsWith("rpi") || mcu.type.startsWith("stm32") || mcu.type.startsWith("teensy");
+        (components || []).filter(c => {
+            const t = c?.type || "";
+            return (
+                t.startsWith("arduino") ||
+                t.startsWith("esp") ||
+                t.startsWith("rpi") ||
+                t.startsWith("stm32") ||
+                t.startsWith("teensy") ||
+                t.startsWith("attiny")
+            );
+        }).forEach(mcu => {
+            const t = mcu.type || "";
+            const bName = mcu.name || t.toUpperCase();
+            const is3V3 = t.startsWith("esp") || t.startsWith("rpi") || t.startsWith("stm32") || t.startsWith("teensy");
             const vHigh = is3V3 ? 3.3 : 5.0;
 
-            if (mcu.type.startsWith("arduino")) {
+            if (t.startsWith("arduino")) {
                 list.push({ id: `mcu_d13`, label: `${bName}: Pin D13 (Built-in LED / Blink)`, mcuId: mcu.id, pin: "D13", type: "mcu_pulse", vHigh, defaultFreq: 1.0 });
                 list.push({ id: `mcu_${mcu.id}_d11`, label: `${bName}: Pin D11 (PWM / 490Hz)`, mcuId: mcu.id, pin: "D11", type: "mcu_pwm", vHigh, defaultFreq: 490 });
                 list.push({ id: `mcu_${mcu.id}_a0`, label: `${bName}: Pin A0 (Analog Sensor Channel)`, mcuId: mcu.id, pin: "A0", type: "mcu_analog", vHigh });
-            } else if (mcu.type.startsWith("esp")) {
+            } else if (t.startsWith("esp")) {
                 list.push({ id: `mcu_${mcu.id}_d2`, label: `${bName}: GPIO 2 (Status LED / PWM)`, mcuId: mcu.id, pin: "D2", type: "mcu_pulse", vHigh, defaultFreq: 2.0 });
                 list.push({ id: `mcu_${mcu.id}_d4`, label: `${bName}: GPIO 4 (PWM Output)`, mcuId: mcu.id, pin: "D4", type: "mcu_pwm", vHigh, defaultFreq: 1000 });
-            } else if (mcu.type.startsWith("rpi")) {
+            } else if (t.startsWith("rpi")) {
                 list.push({ id: `mcu_${mcu.id}_gp25`, label: `${bName}: GP25 (Onboard LED)`, mcuId: mcu.id, pin: "GP25", type: "mcu_pulse", vHigh, defaultFreq: 1.0 });
             } else if (mcu.type.startsWith("stm32")) {
                 list.push({ id: `mcu_${mcu.id}_pa5`, label: `${bName}: PA5 (User LED / PWM)`, mcuId: mcu.id, pin: "PA5", type: "mcu_pulse", vHigh, defaultFreq: 1.0 });
@@ -354,6 +358,13 @@ function Oscilloscope({
         simulationResult,
         components
     ]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e) => { if (e.key === "Escape" && onClose) onClose(); };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [isOpen, onClose]);
 
     if (!isOpen) return null;
 

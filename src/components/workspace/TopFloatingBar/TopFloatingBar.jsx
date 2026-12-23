@@ -1,5 +1,6 @@
 import "./TopFloatingBar.css";
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../../context/ThemeContext";
 import { soundManager } from "../../../utils/audioManager";
@@ -41,7 +42,9 @@ const COMPONENT_META = {
     "diode-1n4148": { label: "1N4148 Signal Diode", icon: "ri-arrow-right-circle-line" },
     "ic-555": { label: "NE555 Timer IC", icon: "ri-timer-flash-line" },
     "ic-lm358": { label: "LM358 Dual Op-Amp", icon: "ri-pulse-line" },
-    "dc-supply": { label: "Bench DC Supply", icon: "ri-battery-charge-line" },
+    "dc-supply": { label: "Bench Power Supply", icon: "ri-battery-charge-line" },
+    "function-generator": { label: "Function Generator", icon: "ri-pulse-line" },
+    "oscilloscope-bench": { label: "Oscilloscope", icon: "ri-line-chart-line" },
     "sensor-dht22": { label: "DHT22 Temp/Hum", icon: "ri-temp-hot-line" },
     "sensor-mq2": { label: "MQ-2 Gas Sensor", icon: "ri-fire-line" },
     "sensor-flame": { label: "KY-026 Flame Sensor", icon: "ri-fire-fill" },
@@ -160,73 +163,129 @@ function StudioValueUnitControl({
     subtext = ""
 }) {
     const [localVal, setLocalVal] = useState(String(numericValue));
+    const [isPresetsOpen, setIsPresetsOpen] = useState(false);
+    const [popoverPos, setPopoverPos] = useState({ top: 0, left: 0 });
+    const wrapRef = useRef(null);
+    const btnRef = useRef(null);
+    const popoverRef = useRef(null);
 
     useEffect(() => {
         setLocalVal(String(numericValue));
     }, [numericValue]);
 
+    useEffect(() => {
+        if (!isPresetsOpen) return;
+        if (btnRef.current) {
+            const rect = btnRef.current.getBoundingClientRect();
+            setPopoverPos({
+                top: rect.bottom + 6,
+                left: Math.max(8, Math.min(rect.left, window.innerWidth - 230))
+            });
+        }
+        const onDocDown = (e) => {
+            if (
+                wrapRef.current && !wrapRef.current.contains(e.target) &&
+                (!popoverRef.current || !popoverRef.current.contains(e.target))
+            ) {
+                setIsPresetsOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", onDocDown);
+        return () => document.removeEventListener("mousedown", onDocDown);
+    }, [isPresetsOpen]);
+
+    const currentCompact = `${numericValue}${unit}`;
+
     return (
-        <div className="studio-val-unit-control">
-            <span className="studio-control-label">{label}</span>
-            <div className="studio-control-cluster">
-                {/* Manual Number Typing Input */}
-                <input
-                    type="number"
-                    step="any"
-                    className="studio-manual-number-input"
-                    value={localVal}
-                    onChange={(e) => {
-                        const val = e.target.value;
-                        setLocalVal(val);
-                        onNumericChange(val);
-                    }}
-                    onKeyDown={(e) => {
-                        e.stopPropagation();
-                        if (e.key === "Enter") e.target.blur();
-                    }}
-                    placeholder="Val"
-                    title="Type custom numerical value"
-                />
+        <div className="premium-param-bar" ref={wrapRef}>
+            <span className="premium-param-label">{label}</span>
 
-                {/* Preset Values Dropdown */}
-                {presets && presets.length > 0 && (
-                    <select
-                        className="studio-custom-select preset-select"
-                        value=""
+            <div className="premium-param-controls">
+                {/* Unified Numeric Input + Segmented Unit Pill */}
+                <div className="premium-input-group">
+                    <input
+                        type="number"
+                        step="any"
+                        className="premium-number-input"
+                        value={localVal}
                         onChange={(e) => {
-                            if (e.target.value) {
-                                onPresetSelect(e.target.value);
-                                e.target.value = "";
-                            }
+                            const val = e.target.value;
+                            setLocalVal(val);
+                            onNumericChange(val);
                         }}
-                        title="Quick preset values"
-                    >
-                        <option value="" disabled>Standard ▾</option>
-                        {presets.map((p) => (
-                            <option key={p} value={p}>
-                                {p}
-                            </option>
-                        ))}
-                    </select>
+                        onKeyDown={(e) => {
+                            e.stopPropagation();
+                            if (e.key === "Enter") e.target.blur();
+                        }}
+                        placeholder="Val"
+                        title="Type custom numerical value"
+                    />
+
+                    {units && units.length > 0 && (
+                        <div className="premium-unit-segmented" role="group" aria-label={`${label} unit`}>
+                            {units.map((u) => (
+                                <button
+                                    key={u}
+                                    type="button"
+                                    className={`premium-unit-btn ${unit === u ? "active" : ""}`}
+                                    onClick={() => onUnitChange(u)}
+                                >
+                                    {u}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                {/* Custom Presets Popover */}
+                {presets && presets.length > 0 && (
+                    <div className="premium-presets-wrap">
+                        <button
+                            ref={btnRef}
+                            type="button"
+                            className={`premium-presets-btn ${isPresetsOpen ? "open" : ""}`}
+                            onClick={() => setIsPresetsOpen((p) => !p)}
+                            title="Quick standard presets"
+                        >
+                            <span>Presets</span>
+                            <i className={`ri-arrow-${isPresetsOpen ? "up" : "down"}-s-line`}></i>
+                        </button>
+
+                        {isPresetsOpen && createPortal(
+                            <div
+                                ref={popoverRef}
+                                className="premium-presets-popover"
+                                style={{
+                                    position: "fixed",
+                                    top: popoverPos.top,
+                                    left: popoverPos.left,
+                                    zIndex: 9999
+                                }}
+                                onMouseDown={(e) => e.stopPropagation()}
+                            >
+                                <div className="premium-presets-grid">
+                                    {presets.map((p) => (
+                                        <button
+                                            key={p}
+                                            type="button"
+                                            className={`premium-preset-chip ${currentCompact === p ? "active" : ""}`}
+                                            onClick={() => {
+                                                onPresetSelect(p);
+                                                setIsPresetsOpen(false);
+                                            }}
+                                        >
+                                            {p}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>,
+                            document.body
+                        )}
+                    </div>
                 )}
 
-                {/* Unit Dropdown */}
-                {units && units.length > 0 && (
-                    <select
-                        className="studio-custom-select unit-select"
-                        value={unit}
-                        onChange={(e) => onUnitChange(e.target.value)}
-                        title="Unit"
-                    >
-                        {units.map((u) => (
-                            <option key={u} value={u}>
-                                {u}
-                            </option>
-                        ))}
-                    </select>
-                )}
+                {subtext && <span className="premium-spec-chip">{subtext}</span>}
             </div>
-            {subtext && <span className="specs-subtext">{subtext}</span>}
         </div>
     );
 }
@@ -1062,92 +1121,130 @@ function MotorValueControl({ component, onUpdate, onJoystickDragChange }) {
     const thumbX = Math.cos(angleRad) * thumbDist;
     const thumbY = Math.sin(angleRad) * thumbDist;
 
+    const activeMount = component.attachment || component.accessory || (isGeared ? "axle" : "propeller");
     return (
-        <div className="inspector-motor-controls">
-            {/* ROW 1: Renderer Mode (2D / 3D) & Direction Toggle */}
-            <div className="motor-controls-row">
-                <div className="inspector-field-group">
-                    <span className="studio-control-label">Renderer</span>
-                    <div className="motor-mode-toggle-group">
-                        <button
-                            type="button"
-                            className={`motor-mode-btn ${!is3D ? "active" : ""}`}
-                            onClick={() => onUpdate && onUpdate(component.id, { is3D: false, viewMode: "2d" })}
-                            title="2D Top-Down Schematic View"
-                        >
-                            <span>2D Canvas</span>
-                        </button>
-                        <button
-                            type="button"
-                            className={`motor-mode-btn ${is3D ? "active" : ""}`}
-                            onClick={() => onUpdate && onUpdate(component.id, { is3D: true, viewMode: "3d" })}
-                            title="3D Ultra-Realistic Three.js WebGL Engine"
-                        >
-                            <span>3D Three.js</span>
-                        </button>
-                    </div>
+        <div className="inspector-motor-controls" style={{ display: "flex", flexDirection: "column", gap: 6, width: "100%" }}>
+            {/* ROW 1: Compact Futuristic Controls (View, Dir, Ratio/Mount Dropdowns) */}
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <div className="motor-mode-toggle-group">
+                    <button
+                        type="button"
+                        className={`motor-mode-btn ${!is3D ? "active" : ""}`}
+                        onClick={() => onUpdate && onUpdate(component.id, { is3D: false, viewMode: "2d" })}
+                    >2D</button>
+                    <button
+                        type="button"
+                        className={`motor-mode-btn ${is3D ? "active" : ""}`}
+                        onClick={() => onUpdate && onUpdate(component.id, { is3D: true, viewMode: "3d" })}
+                    >3D</button>
                 </div>
 
-                <div className="inspector-field-group">
-                    <span className="studio-control-label">Direction</span>
-                    <div className="motor-mode-toggle-group">
-                        <button
-                            type="button"
-                            className={`motor-mode-btn ${direction === "cw" ? "active" : ""}`}
-                            onClick={() => onUpdate && onUpdate(component.id, { direction: "cw" })}
-                            title="Clockwise Rotation"
-                        >
-                            <span>CW ↻</span>
-                        </button>
-                        <button
-                            type="button"
-                            className={`motor-mode-btn ${direction === "ccw" ? "active" : ""}`}
-                            onClick={() => onUpdate && onUpdate(component.id, { direction: "ccw" })}
-                            title="Counter-Clockwise Rotation"
-                        >
-                            <span>CCW ↺</span>
-                        </button>
-                    </div>
+                <div className="motor-mode-toggle-group">
+                    <button
+                        type="button"
+                        className={`motor-mode-btn ${direction === "cw" ? "active" : ""}`}
+                        onClick={() => onUpdate && onUpdate(component.id, { direction: "cw" })}
+                    >CW ↻</button>
+                    <button
+                        type="button"
+                        className={`motor-mode-btn ${direction === "ccw" ? "active" : ""}`}
+                        onClick={() => onUpdate && onUpdate(component.id, { direction: "ccw" })}
+                    >CCW ↺</button>
                 </div>
+
+                {isGeared && (
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "rgba(9, 13, 22, 0.85)", border: "1px solid rgba(56, 189, 248, 0.25)", borderRadius: 8, padding: "2px 6px" }}>
+                        <span style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase" }}>Gear</span>
+                        <select
+                            value={gearRatio}
+                            onChange={(e) => onUpdate && onUpdate(component.id, { gearRatio: e.target.value })}
+                            style={{ background: "transparent", color: "#38bdf8", border: "none", fontSize: 11, fontWeight: 800, fontFamily: "monospace", outline: "none", cursor: "pointer" }}
+                        >
+                            {["1:48", "1:120", "1:220"].map(r => (
+                                <option key={r} value={r} style={{ background: "#0f172a", color: "#e2e8f0" }}>{r}</option>
+                            ))}
+                        </select>
+                    </label>
+                )}
+
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "rgba(9, 13, 22, 0.85)", border: "1px solid rgba(167, 139, 250, 0.3)", borderRadius: 8, padding: "2px 6px" }}>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase" }}>Mount</span>
+                    <select
+                        value={activeMount}
+                        onChange={(e) => onUpdate && onUpdate(component.id, { attachment: e.target.value, accessory: e.target.value })}
+                        style={{ background: "transparent", color: "#c4b5fd", border: "none", fontSize: 11, fontWeight: 800, outline: "none", cursor: "pointer" }}
+                    >
+                        <option value="axle" style={{ background: "#0f172a", color: "#e2e8f0" }}>Axle</option>
+                        <option value="propeller" style={{ background: "#0f172a", color: "#e2e8f0" }}>Propeller</option>
+                        <option value="wheel" style={{ background: "#0f172a", color: "#e2e8f0" }}>Wheel</option>
+                    </select>
+                </label>
             </div>
 
-            {/* ROW 2 (If 3D): 360° Circular Analog Joystick & Quick Snaps */}
-            {is3D && (
-                <div className="motor-controls-row" style={{ background: "rgba(0, 0, 0, 0.35)", padding: "4px 8px", borderRadius: 8, border: "1px solid rgba(255, 255, 255, 0.08)" }}>
-                    <div className="joystick-control-cluster" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", justifyContent: "space-between" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            {/* Interactive Gimbal Pad */}
-                            <div
-                                ref={joystickRef}
-                                className={`motor-joystick-pad ${isDraggingJoystick ? "active-drag" : ""}`}
-                                onPointerDown={handlePointerDown}
-                                onPointerMove={handlePointerMove}
-                                onPointerUp={handlePointerUp}
-                                onPointerCancel={handlePointerUp}
-                                title="Drag or click to rotate 3D Motor 360°"
-                            >
-                                <div className="joystick-crosshair-h"></div>
-                                <div className="joystick-crosshair-v"></div>
-                                <div className="joystick-center-well"></div>
-                                <div
-                                    className="motor-joystick-thumb"
-                                    style={{
-                                        transform: `translate(calc(-50% + ${thumbX}px), calc(-50% + ${thumbY}px))`
-                                    }}
-                                >
-                                    <span className="thumb-led-dot"></span>
-                                </div>
-                            </div>
-                            <span className="joystick-angle-badge" style={{ fontSize: "10px", fontWeight: 800 }}>{rot3D}°</span>
-                        </div>
+            {/* ROW 2: Compact Telemetry RPM Meter + 3D Orbit Gimbal */}
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <div
+                    style={{
+                        display: "inline-flex", alignItems: "center", gap: 7,
+                        background: "linear-gradient(135deg, rgba(2, 6, 23, 0.9), rgba(15, 23, 42, 0.8))",
+                        padding: "4px 9px", borderRadius: 9,
+                        border: "1px solid rgba(56, 189, 248, 0.28)"
+                    }}
+                >
+                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: speed > 0 ? "#22c55e" : "#64748b", boxShadow: speed > 0 ? "0 0 8px #22c55e" : "none", flexShrink: 0 }}></span>
+                    <span style={{ fontSize: 10, fontWeight: 800, color: "#94a3b8" }}>RPM</span>
+                    <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={speed}
+                        onChange={(e) => onUpdate && onUpdate(component.id, { speed: Number(e.target.value) })}
+                        style={{ width: 88 }}
+                    />
+                    <span style={{ fontFamily: "monospace", color: "#38bdf8", fontWeight: 800, fontSize: "11px", whiteSpace: "nowrap" }}>
+                        {speed > 0
+                            ? (isGeared
+                                ? `${Math.round((speed / 100) * (gearRatio === "1:220" ? 45 : gearRatio === "1:120" ? 90 : 220))}`
+                                : `${Math.round((speed / 100) * 12500).toLocaleString()}`)
+                            : "0"} ({speed}%)
+                    </span>
+                </div>
 
-                        {/* Quick Snap Preset Orbit Angles */}
-                        <div style={{ display: "flex", gap: 4 }}>
+                {is3D && (
+                    <div
+                        style={{
+                            display: "inline-flex", alignItems: "center", gap: 6,
+                            background: "rgba(9, 13, 22, 0.82)", padding: "3px 8px", borderRadius: 9,
+                            border: "1px solid rgba(255, 255, 255, 0.1)"
+                        }}
+                    >
+                        <div
+                            ref={joystickRef}
+                            className={`motor-joystick-pad ${isDraggingJoystick ? "active-drag" : ""}`}
+                            onPointerDown={handlePointerDown}
+                            onPointerMove={handlePointerMove}
+                            onPointerUp={handlePointerUp}
+                            onPointerCancel={handlePointerUp}
+                            title="Drag or click to rotate 3D Motor 360°"
+                            style={{ transform: "scale(0.8)", margin: "-3px" }}
+                        >
+                            <div className="joystick-crosshair-h"></div>
+                            <div className="joystick-crosshair-v"></div>
+                            <div className="joystick-center-well"></div>
+                            <div
+                                className="motor-joystick-thumb"
+                                style={{ transform: `translate(calc(-50% + ${thumbX}px), calc(-50% + ${thumbY}px))` }}
+                            >
+                                <span className="thumb-led-dot"></span>
+                            </div>
+                        </div>
+                        <span className="joystick-angle-badge" style={{ fontSize: "10px", fontWeight: 800 }}>{rot3D}°</span>
+                        <div style={{ display: "flex", gap: 3 }}>
                             {[
-                                { label: "0° Front", rot: 0, pitch: 20 },
-                                { label: "45° Iso", rot: 45, pitch: 25 },
-                                { label: "90° Side", rot: 90, pitch: 20 },
-                                { label: "180° Rear", rot: 180, pitch: 20 }
+                                { label: "0°", rot: 0, pitch: 20 },
+                                { label: "45°", rot: 45, pitch: 25 },
+                                { label: "90°", rot: 90, pitch: 20 },
+                                { label: "180°", rot: 180, pitch: 20 }
                             ].map(p => (
                                 <button
                                     key={p.rot}
@@ -1155,85 +1252,11 @@ function MotorValueControl({ component, onUpdate, onJoystickDragChange }) {
                                     className={`joystick-snap-btn ${rot3D === p.rot ? "snap-active" : ""}`}
                                     onClick={() => onUpdate && onUpdate(component.id, { rot3D: p.rot, pitch3D: p.pitch })}
                                     style={{ fontSize: "10px", padding: "2px 6px" }}
-                                >
-                                    {p.label}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* ROW 3: Customization Options (Gear Ratio or Shaft Accessory) */}
-            <div className="motor-controls-row">
-                {!isGeared ? (
-                    <div className="inspector-field-group">
-                        <span className="studio-control-label">Shaft Accessory</span>
-                        <div className="motor-mode-toggle-group">
-                            <button
-                                type="button"
-                                className={`motor-mode-btn ${accessory === "propeller" ? "active" : ""}`}
-                                onClick={() => onUpdate && onUpdate(component.id, { accessory: "propeller" })}
-                                title="Mount 3-Blade Aviation Propeller Fan"
-                            >
-                                <span>🌀 Propeller</span>
-                            </button>
-                            <button
-                                type="button"
-                                className={`motor-mode-btn ${accessory === "axle" ? "active" : ""}`}
-                                onClick={() => onUpdate && onUpdate(component.id, { accessory: "axle" })}
-                                title="Bare Hardened Steel Axle Shaft"
-                            >
-                                <span>🔩 Bare Axle</span>
-                            </button>
-                        </div>
-                    </div>
-                ) : (
-                    <div className="inspector-field-group">
-                        <span className="studio-control-label">Gear Ratio</span>
-                        <div className="motor-mode-toggle-group">
-                            {["1:48", "1:120", "1:220"].map(ratio => (
-                                <button
-                                    key={ratio}
-                                    type="button"
-                                    className={`motor-mode-btn ${gearRatio === ratio ? "active" : ""}`}
-                                    onClick={() => onUpdate && onUpdate(component.id, { gearRatio: ratio })}
-                                    title={`Internal Gearbox Ratio ${ratio}`}
-                                >
-                                    <span>{ratio}</span>
-                                </button>
+                                >{p.label}</button>
                             ))}
                         </div>
                     </div>
                 )}
-            </div>
-
-            {/* ROW 4: Live Tachometer Telemetry Card */}
-            <div className="inspector-field-group" style={{ background: "rgba(2, 6, 23, 0.65)", padding: "4px 8px", borderRadius: 8, border: "1px solid rgba(56, 189, 248, 0.25)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                        <span style={{ width: 6, height: 6, borderRadius: "50%", background: speed > 0 ? "#22c55e" : "#64748b", boxShadow: speed > 0 ? "0 0 8px #22c55e" : "none" }}></span>
-                        <span className="studio-control-label" style={{ margin: 0 }}>Tachometer</span>
-                    </div>
-                    <span style={{ fontFamily: "monospace", color: "#38bdf8", fontWeight: 900, fontSize: "11px" }}>
-                        {speed > 0 
-                            ? (isGeared 
-                                ? `${Math.round((speed / 100) * (gearRatio === "1:220" ? 45 : gearRatio === "1:120" ? 90 : 220))} RPM` 
-                                : `${Math.round((speed / 100) * 12500).toLocaleString()} RPM`)
-                            : "0 RPM"}
-                    </span>
-                </div>
-                <div className="slider-with-val" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
-                    <input 
-                        type="range"
-                        min="0"
-                        max="100"
-                        value={speed}
-                        onChange={(e) => onUpdate && onUpdate(component.id, { speed: Number(e.target.value) })}
-                        className="studio-manual-number-input"
-                    />
-                    <span className="specs-subtext" style={{ minWidth: 36, fontWeight: 700 }}>{speed}%</span>
-                </div>
             </div>
         </div>
     );
@@ -2017,7 +2040,7 @@ function TopFloatingBar({
                 {/* ------------------------------------------------------------
                     2. CENTER TOP BAR: Simulation Controls, History & Zoom
                 ------------------------------------------------------------ */}
-                <div className="topbar-section center-section">
+                <div className={`topbar-section center-section ${isSimulating ? "is-simulating" : ""}`}>
                     <div className="sim-controls-pill">
                         {/* Undo & Redo History */}
                         <button 
@@ -2905,34 +2928,11 @@ function TopFloatingBar({
 
                                             {/* DC Motor & Yellow Geared Motor */}
                                             {(selectedComponent.type === "motor-dc" || selectedComponent.type === "motor-geared") && (
-                                                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                                                    <MotorValueControl 
-                                                        component={selectedComponent}
-                                                        onUpdate={onUpdateComponent}
-                                                        onJoystickDragChange={setIsJoystickDragging}
-                                                    />
-                                                    <div className="inspector-label-inline">Mount</div>
-                                                    <div className="motor-mode-toggle-group">
-                                                        {[
-                                                            { id: "axle", label: "Axle" },
-                                                            { id: "propeller", label: "Propeller" },
-                                                            { id: "wheel", label: "Wheel" }
-                                                        ].map(mt => {
-                                                            const cur = selectedComponent.attachment || selectedComponent.accessory || (selectedComponent.type === "motor-dc" ? "propeller" : "axle");
-                                                            return (
-                                                                <button
-                                                                    key={mt.id}
-                                                                    type="button"
-                                                                    className={`motor-mode-btn ${cur === mt.id ? "active" : ""}`}
-                                                                    onClick={() => onUpdateComponent && onUpdateComponent(selectedComponent.id, { attachment: mt.id, accessory: mt.id })}
-                                                                    style={{ padding: "2px 6px", fontSize: 10 }}
-                                                                >
-                                                                    {mt.label}
-                                                                </button>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                </div>
+                                                <MotorValueControl 
+                                                    component={selectedComponent}
+                                                    onUpdate={onUpdateComponent}
+                                                    onJoystickDragChange={setIsJoystickDragging}
+                                                />
                                             )}
 
                                     {/* Micro Servo SG90 */}
@@ -2989,7 +2989,7 @@ function TopFloatingBar({
                                             <div className="inspector-label-inline" style={{ fontSize: 11, color: "#94a3b8" }}>5V Jumper:</div>
                                             <button
                                                 className={`motor-mode-btn ${selectedComponent.jumper5v !== false ? "active" : ""}`}
-                                                onClick={() => onUpdateComponent({ jumper5v: selectedComponent.jumper5v === false })}
+                                                onClick={() => onUpdateComponent(selectedComponent.id, { jumper5v: selectedComponent.jumper5v === false })}
                                                 style={{ padding: "2px 8px", fontSize: 11 }}
                                             >
                                                 {selectedComponent.jumper5v !== false ? "Enabled (+5V Out)" : "Disabled (External 5V)"}
@@ -3022,16 +3022,26 @@ function TopFloatingBar({
                                                 min="1"
                                                 max="50"
                                                 value={selectedComponent.frequencyHz ?? 2}
-                                                onChange={(e) => onUpdateComponent({ frequencyHz: Number(e.target.value) })}
+                                                onChange={(e) => onUpdateComponent(selectedComponent.id, { frequencyHz: Number(e.target.value) })}
                                                 style={{ width: 85 }}
                                             />
                                             <span style={{ fontSize: 11, color: "#38bdf8", fontFamily: "monospace" }}>{selectedComponent.frequencyHz ?? 2} Hz</span>
                                         </div>
                                     )}
 
-                                    {/* Variable Bench DC Power Supply */}
+                                    {/* Variable Bench DC Power Supply — All Functions */}
                                     {selectedComponent.type === "dc-supply" && (
-                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                                            <button
+                                                type="button"
+                                                onClick={() => onUpdateComponent(selectedComponent.id, { isOn: selectedComponent.isOn === false })}
+                                                style={{
+                                                    padding: "3px 8px", borderRadius: 6, fontSize: 11, fontWeight: 700, cursor: "pointer",
+                                                    border: "1px solid " + (selectedComponent.isOn !== false ? "#22c55e" : "#64748b"),
+                                                    background: selectedComponent.isOn !== false ? "rgba(34,197,94,0.18)" : "rgba(100,116,139,0.2)",
+                                                    color: selectedComponent.isOn !== false ? "#4ade80" : "#cbd5e1"
+                                                }}
+                                            >{selectedComponent.isOn !== false ? "ON" : "OFF"}</button>
                                             <span style={{ fontSize: 11, color: "#94a3b8" }}>V:</span>
                                             <input
                                                 type="range"
@@ -3039,8 +3049,8 @@ function TopFloatingBar({
                                                 max="30"
                                                 step="0.5"
                                                 value={selectedComponent.voltage ?? 12}
-                                                onChange={(e) => onUpdateComponent({ voltage: Number(e.target.value) })}
-                                                style={{ width: 80 }}
+                                                onChange={(e) => onUpdateComponent(selectedComponent.id, { voltage: Number(e.target.value) })}
+                                                style={{ width: 78 }}
                                             />
                                             <span style={{ fontSize: 11, color: "#22d3ee", fontFamily: "monospace" }}>{Number(selectedComponent.voltage ?? 12).toFixed(1)}V</span>
                                             <span style={{ fontSize: 11, color: "#94a3b8" }}>I-Lim:</span>
@@ -3050,10 +3060,124 @@ function TopFloatingBar({
                                                 max="5"
                                                 step="0.1"
                                                 value={selectedComponent.currentLimit ?? 2}
-                                                onChange={(e) => onUpdateComponent({ currentLimit: Number(e.target.value) })}
-                                                style={{ width: 65 }}
+                                                onChange={(e) => onUpdateComponent(selectedComponent.id, { currentLimit: Number(e.target.value) })}
+                                                style={{ width: 64 }}
                                             />
                                             <span style={{ fontSize: 11, color: "#34d399", fontFamily: "monospace" }}>{Number(selectedComponent.currentLimit ?? 2).toFixed(1)}A</span>
+                                        </div>
+                                    )}
+
+                                    {/* Function Generator — All Functions */}
+                                    {selectedComponent.type === "function-generator" && (
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                                            <button
+                                                type="button"
+                                                onClick={() => onUpdateComponent(selectedComponent.id, { isOn: selectedComponent.isOn === false })}
+                                                style={{
+                                                    padding: "3px 8px", borderRadius: 6, fontSize: 11, fontWeight: 700, cursor: "pointer",
+                                                    border: "1px solid " + (selectedComponent.isOn !== false ? "#22c55e" : "#64748b"),
+                                                    background: selectedComponent.isOn !== false ? "rgba(34,197,94,0.18)" : "rgba(100,116,139,0.2)",
+                                                    color: selectedComponent.isOn !== false ? "#4ade80" : "#cbd5e1"
+                                                }}
+                                            >{selectedComponent.isOn !== false ? "ON" : "OFF"}</button>
+                                            {["square", "sine", "triangle"].map(wf => (
+                                                <button
+                                                    key={wf}
+                                                    type="button"
+                                                    onClick={() => onUpdateComponent(selectedComponent.id, { waveform: wf })}
+                                                    style={{
+                                                        padding: "3px 7px", borderRadius: 6, fontSize: 10.5, fontWeight: 700, cursor: "pointer", textTransform: "capitalize",
+                                                        border: "1px solid " + ((selectedComponent.waveform || "sine") === wf ? "#38bdf8" : "#475569"),
+                                                        background: (selectedComponent.waveform || "sine") === wf ? "rgba(56,189,248,0.2)" : "transparent",
+                                                        color: (selectedComponent.waveform || "sine") === wf ? "#38bdf8" : "#cbd5e1"
+                                                    }}
+                                                >{wf}</button>
+                                            ))}
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>Freq:</span>
+                                            <input
+                                                type="range"
+                                                min="1"
+                                                max="5000"
+                                                step="10"
+                                                value={selectedComponent.frequencyHz ?? 1000}
+                                                onChange={(e) => onUpdateComponent(selectedComponent.id, { frequencyHz: Number(e.target.value) })}
+                                                style={{ width: 68 }}
+                                            />
+                                            <span style={{ fontSize: 11, color: "#facc15", fontFamily: "monospace" }}>{selectedComponent.frequencyHz ?? 1000}Hz</span>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>Vpp:</span>
+                                            <input
+                                                type="range"
+                                                min="0.5"
+                                                max="20"
+                                                step="0.5"
+                                                value={selectedComponent.amplitudeVpp ?? 5}
+                                                onChange={(e) => onUpdateComponent(selectedComponent.id, { amplitudeVpp: Number(e.target.value) })}
+                                                style={{ width: 55 }}
+                                            />
+                                            <span style={{ fontSize: 11, color: "#22d3ee", fontFamily: "monospace" }}>{Number(selectedComponent.amplitudeVpp ?? 5).toFixed(1)}V</span>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>Off:</span>
+                                            <input
+                                                type="range"
+                                                min="-10"
+                                                max="10"
+                                                step="0.5"
+                                                value={selectedComponent.dcOffsetV ?? 2.5}
+                                                onChange={(e) => onUpdateComponent(selectedComponent.id, { dcOffsetV: Number(e.target.value) })}
+                                                style={{ width: 55 }}
+                                            />
+                                            <span style={{ fontSize: 11, color: "#34d399", fontFamily: "monospace" }}>{Number(selectedComponent.dcOffsetV ?? 2.5).toFixed(1)}V</span>
+                                        </div>
+                                    )}
+
+                                    {/* Bench Oscilloscope — All Functions */}
+                                    {selectedComponent.type === "oscilloscope-bench" && (
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                                            <button
+                                                type="button"
+                                                onClick={() => onUpdateComponent(selectedComponent.id, { isRunning: selectedComponent.isRunning === false })}
+                                                style={{
+                                                    padding: "3px 8px", borderRadius: 6, fontSize: 11, fontWeight: 700, cursor: "pointer",
+                                                    border: "1px solid " + (selectedComponent.isRunning !== false ? "#22c55e" : "#f59e0b"),
+                                                    background: selectedComponent.isRunning !== false ? "rgba(34,197,94,0.18)" : "rgba(245,158,11,0.18)",
+                                                    color: selectedComponent.isRunning !== false ? "#4ade80" : "#fbbf24"
+                                                }}
+                                            >{selectedComponent.isRunning !== false ? "● RUN" : "❚❚ HOLD"}</button>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>Time/Div:</span>
+                                            <select
+                                                value={selectedComponent.timeDivMs ?? 10}
+                                                onChange={(e) => onUpdateComponent(selectedComponent.id, { timeDivMs: Number(e.target.value) })}
+                                                style={{ background: "#0f172a", color: "#e2e8f0", border: "1px solid #475569", borderRadius: 6, padding: "2px 6px", fontSize: 11 }}
+                                            >
+                                                {[0.1, 0.2, 0.5, 1, 2, 5, 10, 50, 100, 500].map(t => (
+                                                    <option key={t} value={t}>{t < 1 ? `${Math.round(t * 1000)} µs` : `${t} ms`}</option>
+                                                ))}
+                                            </select>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>V/Div:</span>
+                                            <select
+                                                value={selectedComponent.voltsDiv ?? 2}
+                                                onChange={(e) => onUpdateComponent(selectedComponent.id, { voltsDiv: Number(e.target.value) })}
+                                                style={{ background: "#0f172a", color: "#38bdf8", border: "1px solid #475569", borderRadius: 6, padding: "2px 6px", fontSize: 11 }}
+                                            >
+                                                {[0.5, 1, 2, 5, 10].map(v => <option key={v} value={v}>{v} V</option>)}
+                                            </select>
+                                            {["DC", "AC", "GND"].map(cpl => (
+                                                <button
+                                                    key={cpl}
+                                                    type="button"
+                                                    onClick={() => onUpdateComponent(selectedComponent.id, { coupling: cpl })}
+                                                    style={{
+                                                        padding: "3px 6px", borderRadius: 6, fontSize: 10.5, fontWeight: 700, cursor: "pointer",
+                                                        border: "1px solid " + ((selectedComponent.coupling || "DC") === cpl ? "#a78bfa" : "#475569"),
+                                                        background: (selectedComponent.coupling || "DC") === cpl ? "rgba(167,139,250,0.2)" : "transparent",
+                                                        color: (selectedComponent.coupling || "DC") === cpl ? "#c4b5fd" : "#cbd5e1"
+                                                    }}
+                                                >{cpl}</button>
+                                            ))}
+                                            <button
+                                                type="button"
+                                                onClick={() => onUpdateComponent(selectedComponent.id, { triggerEdge: (selectedComponent.triggerEdge || "rising") === "rising" ? "falling" : "rising" })}
+                                                style={{ padding: "3px 7px", borderRadius: 6, fontSize: 10.5, fontWeight: 700, cursor: "pointer", border: "1px solid #facc15", background: "rgba(250,204,21,0.14)", color: "#facc15" }}
+                                            >Trig {(selectedComponent.triggerEdge || "rising") === "rising" ? "↑" : "↓"}</button>
                                         </div>
                                     )}
 
@@ -3066,7 +3190,7 @@ function TopFloatingBar({
                                                 min="-20"
                                                 max="80"
                                                 value={selectedComponent.temperature ?? 24}
-                                                onChange={(e) => onUpdateComponent({ temperature: Number(e.target.value) })}
+                                                onChange={(e) => onUpdateComponent(selectedComponent.id, { temperature: Number(e.target.value) })}
                                                 style={{ width: 70 }}
                                             />
                                             <span style={{ fontSize: 11, color: "#f59e0b", fontFamily: "monospace" }}>{selectedComponent.temperature ?? 24}°C</span>
@@ -3076,7 +3200,7 @@ function TopFloatingBar({
                                                 min="0"
                                                 max="100"
                                                 value={selectedComponent.humidity ?? 55}
-                                                onChange={(e) => onUpdateComponent({ humidity: Number(e.target.value) })}
+                                                onChange={(e) => onUpdateComponent(selectedComponent.id, { humidity: Number(e.target.value) })}
                                                 style={{ width: 70 }}
                                             />
                                             <span style={{ fontSize: 11, color: "#38bdf8", fontFamily: "monospace" }}>{selectedComponent.humidity ?? 55}%</span>
@@ -3093,7 +3217,7 @@ function TopFloatingBar({
                                                 max="1000"
                                                 step="10"
                                                 value={selectedComponent.gasPpm ?? 180}
-                                                onChange={(e) => onUpdateComponent({ gasPpm: Number(e.target.value) })}
+                                                onChange={(e) => onUpdateComponent(selectedComponent.id, { gasPpm: Number(e.target.value) })}
                                                 style={{ width: 95 }}
                                             />
                                             <span style={{ fontSize: 11, color: (selectedComponent.gasPpm ?? 180) > 400 ? "#ef4444" : "#22c55e", fontFamily: "monospace" }}>{selectedComponent.gasPpm ?? 180} PPM</span>
@@ -3110,7 +3234,7 @@ function TopFloatingBar({
                                                 max="100"
                                                 step="5"
                                                 value={selectedComponent.flameLevel ?? 15}
-                                                onChange={(e) => onUpdateComponent({ flameLevel: Number(e.target.value) })}
+                                                onChange={(e) => onUpdateComponent(selectedComponent.id, { flameLevel: Number(e.target.value) })}
                                                 style={{ width: 95 }}
                                             />
                                             <span style={{ fontSize: 11, color: (selectedComponent.flameLevel ?? 15) >= 50 ? "#f97316" : "#22c55e", fontFamily: "monospace" }}>
@@ -3126,7 +3250,7 @@ function TopFloatingBar({
                                             <button
                                                 type="button"
                                                 className={`motor-mode-btn ${!selectedComponent.onBlackLine ? "active" : ""}`}
-                                                onClick={() => onUpdateComponent({ onBlackLine: false })}
+                                                onClick={() => onUpdateComponent(selectedComponent.id, { onBlackLine: false })}
                                                 style={{ padding: "2px 8px", fontSize: 11 }}
                                             >
                                                 White Track
@@ -3134,7 +3258,7 @@ function TopFloatingBar({
                                             <button
                                                 type="button"
                                                 className={`motor-mode-btn ${selectedComponent.onBlackLine ? "active" : ""}`}
-                                                onClick={() => onUpdateComponent({ onBlackLine: true })}
+                                                onClick={() => onUpdateComponent(selectedComponent.id, { onBlackLine: true })}
                                                 style={{ padding: "2px 8px", fontSize: 11 }}
                                             >
                                                 Black Line
@@ -3149,13 +3273,13 @@ function TopFloatingBar({
                                             <input
                                                 type="text"
                                                 value={selectedComponent.rfidUid || "A1:B2:C3:D4"}
-                                                onChange={(e) => onUpdateComponent({ rfidUid: e.target.value })}
+                                                onChange={(e) => onUpdateComponent(selectedComponent.id, { rfidUid: e.target.value })}
                                                 style={{ width: 92, padding: "2px 6px", fontSize: 11, fontFamily: "monospace", background: "#0f172a", color: "#38bdf8", border: "1px solid #334155", borderRadius: 5 }}
                                             />
                                             <button
                                                 type="button"
                                                 className="motor-mode-btn active"
-                                                onClick={() => onUpdateComponent({ rfidTapAt: Date.now() })}
+                                                onClick={() => onUpdateComponent(selectedComponent.id, { rfidTapAt: Date.now() })}
                                                 style={{ padding: "2px 8px", fontSize: 11 }}
                                             >
                                                 Tap Card
@@ -3171,7 +3295,7 @@ function TopFloatingBar({
                                                 type="number"
                                                 step="0.001"
                                                 value={selectedComponent.gpsLat ?? 17.385}
-                                                onChange={(e) => onUpdateComponent({ gpsLat: Number(e.target.value) })}
+                                                onChange={(e) => onUpdateComponent(selectedComponent.id, { gpsLat: Number(e.target.value) })}
                                                 style={{ width: 66, padding: "2px 5px", fontSize: 11, fontFamily: "monospace", background: "#0f172a", color: "#38bdf8", border: "1px solid #334155", borderRadius: 5 }}
                                             />
                                             <span style={{ fontSize: 11, color: "#94a3b8" }}>Lon:</span>
@@ -3179,7 +3303,7 @@ function TopFloatingBar({
                                                 type="number"
                                                 step="0.001"
                                                 value={selectedComponent.gpsLon ?? 78.4867}
-                                                onChange={(e) => onUpdateComponent({ gpsLon: Number(e.target.value) })}
+                                                onChange={(e) => onUpdateComponent(selectedComponent.id, { gpsLon: Number(e.target.value) })}
                                                 style={{ width: 66, padding: "2px 5px", fontSize: 11, fontFamily: "monospace", background: "#0f172a", color: "#38bdf8", border: "1px solid #334155", borderRadius: 5 }}
                                             />
                                         </div>
@@ -3559,11 +3683,27 @@ function TopFloatingBar({
                                         </div>
                                     )}
 
-                                    {/* Multimeter */}
+                                    {/* Multimeter — All Functions */}
                                     {selectedComponent.type === "multimeter" && (
-                                        <div className="inspector-simple-badge-row">
-                                            <i className="ri-dashboard-3-line"></i>
-                                            <span>Auto-Range Probes</span>
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                                            {[
+                                                { id: "voltage", label: "V⎓ Volt" },
+                                                { id: "current", label: "mA Curr" },
+                                                { id: "resistance", label: "Ω Res" },
+                                                { id: "continuity", label: "•))) Cont" }
+                                            ].map(m => (
+                                                <button
+                                                    key={m.id}
+                                                    type="button"
+                                                    onClick={() => onUpdateComponent(selectedComponent.id, { mode: m.id })}
+                                                    style={{
+                                                        padding: "3px 8px", borderRadius: 6, fontSize: 10.5, fontWeight: 700, cursor: "pointer",
+                                                        border: "1px solid " + ((selectedComponent.mode || "voltage") === m.id ? "#facc15" : "#475569"),
+                                                        background: (selectedComponent.mode || "voltage") === m.id ? "rgba(250,204,21,0.2)" : "transparent",
+                                                        color: (selectedComponent.mode || "voltage") === m.id ? "#fde047" : "#cbd5e1"
+                                                    }}
+                                                >{m.label}</button>
+                                            ))}
                                         </div>
                                     )}
 

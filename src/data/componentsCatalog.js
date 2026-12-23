@@ -1024,6 +1024,28 @@ export const COMPONENTS_CATALOG = [
         tag: "Power"
     },
     {
+        id: "function-generator",
+        name: "Function Generator",
+        type: "function-generator",
+        category: "devices",
+        icon: "ri-pulse-line",
+        width: 224,
+        height: 144,
+        desc: "Programmable bench waveform generator (Sine, Square, Triangle) with adjustable Frequency, Vpp & DC Offset",
+        tag: "Instrument"
+    },
+    {
+        id: "oscilloscope-bench",
+        name: "Oscilloscope",
+        type: "oscilloscope-bench",
+        category: "devices",
+        icon: "ri-line-chart-line",
+        width: 256,
+        height: 168,
+        desc: "Live bench oscilloscope with attached Timebase, Volts/Div, Coupling & Run/Hold control pod",
+        tag: "Instrument"
+    },
+    {
         id: "sensor-dht22",
         name: "DHT22 Temp & Humidity Sensor",
         type: "sensor-dht22",

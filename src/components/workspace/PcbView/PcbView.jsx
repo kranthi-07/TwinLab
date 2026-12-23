@@ -166,6 +166,20 @@ function PcbView({
         [ratsnest, routedPairs]
     );
 
+    const boardW = boardBounds?.width || 640;
+    const boardH = boardBounds?.height || 380;
+
+    const offBoardCount = useMemo(() => {
+        let errs = 0;
+        footprints.forEach(fp => {
+            if (fp.x < 6 || fp.y < 6 || fp.x + fp.w > boardW - 6 || fp.y + fp.h > boardH - 6) errs++;
+        });
+        liveTraces.forEach(tr => {
+            if ((tr.points || []).some(p => p.x < 6 || p.y < 6 || p.x > boardW - 6 || p.y > boardH - 6)) errs++;
+        });
+        return errs;
+    }, [footprints, liveTraces, boardW, boardH]);
+
     // Delete selected trace with Delete/Backspace
     useEffect(() => {
         const onKey = (e) => {
@@ -208,14 +222,31 @@ function PcbView({
 
     const handleAutoRoute = () => {
         if (unroutedNets.length === 0) return;
-        const newTraces = unroutedNets.map((n, idx) => ({
-            id: `auto_${n.id}_${idx}`,
-            layer: idx % 2 === 0 ? "F.Cu" : "B.Cu",
-            widthMm: traceWidthMm,
-            fromKey: n.from.key,
-            toKey: n.to.key,
-            points: [{ x: n.from.x, y: n.from.y }, { x: n.to.x, y: n.to.y }]
-        }));
+        const clampX = (v) => Math.max(12, Math.min(boardW - 12, v));
+        const clampY = (v) => Math.max(12, Math.min(boardH - 12, v));
+        const newTraces = unroutedNets.map((n, idx) => {
+            const x1 = clampX(n.from.x);
+            const y1 = clampY(n.from.y);
+            const x2 = clampX(n.to.x);
+            const y2 = clampY(n.to.y);
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const pts = Math.abs(dx) < 2 || Math.abs(dy) < 2
+                ? [{ x: x1, y: y1 }, { x: x2, y: y2 }]
+                : (() => {
+                    const step = Math.min(Math.abs(dx), Math.abs(dy), 18);
+                    const mx = clampX(x1 + Math.sign(dx) * (Math.abs(dx) - step));
+                    return [{ x: x1, y: y1 }, { x: mx, y: y1 }, { x: x2, y: y2 }];
+                })();
+            return {
+                id: `auto_${n.id}_${idx}`,
+                layer: idx % 2 === 0 ? "F.Cu" : "B.Cu",
+                widthMm: traceWidthMm,
+                fromKey: n.from.key,
+                toKey: n.to.key,
+                points: pts
+            };
+        });
         setTraces(prev => [...prev, ...newTraces]);
     };
 
@@ -375,8 +406,10 @@ function PcbView({
                     <button type="button" className="pcb-btn" onClick={() => { setTraces([]); setVias([]); setPendingPad(null); }}>
                         Clear
                     </button>
-                    <span className={`pcb-drc-pill ${unroutedNets.length === 0 ? "ok" : "warn"}`}>
-                        DRC: {unroutedNets.length === 0 ? "PASS (0 Unrouted)" : `${unroutedNets.length} Unrouted`}
+                    <span className={`pcb-drc-pill ${unroutedNets.length === 0 && offBoardCount === 0 ? "ok" : "warn"}`}>
+                        DRC: {unroutedNets.length === 0 && offBoardCount === 0
+                            ? "PASS (0 Errors)"
+                            : `${unroutedNets.length} Unrouted${offBoardCount > 0 ? ` · ${offBoardCount} Off-Board` : ""}`}
                     </span>
                     <button type="button" className="pcb-btn primary" onClick={exportGerberBundle}>
                         <i className="ri-download-2-line"></i>
