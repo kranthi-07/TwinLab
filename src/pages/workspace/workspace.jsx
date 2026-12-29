@@ -1097,6 +1097,13 @@ function Workspace({ onBackToHome }) {
         let txPulseTimer = null;
 
         availableMcuBoards.forEach(board => {
+            const hasExplicitCode = Boolean(
+                board.flashedCode ||
+                board.firmwareCode ||
+                board.codeDraft ||
+                boardFlashedCodesRef.current[board.id]
+            );
+            if (board.id !== targetMcuId && !hasExplicitCode) return;
             if (!mcuSessionsRef.current[board.id]) {
                 const session = new McuExecutionSession(board.id, board.type, {
                     onPinStateChange: (bId, pins, d13High, d2High, gp25High, modes) => {
@@ -2956,6 +2963,7 @@ function Workspace({ onBackToHome }) {
                 onSelectComponent={handleSelectComponent}
                 onUpdateComponent={handleUpdateComponent}
                 onDeleteComponent={handleDeleteComponent}
+                onDeleteWire={handleDeleteWire}
                 onRotateComponent={handleRotateSelected}
                 onAddComponent={handleAddComponent}
                 simulationResult={simulationResult}

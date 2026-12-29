@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import "./BomModal.css";
 import { generateBom, exportBomCsv, copyBomMarkdown } from "../../../utils/bomGenerator";
 
@@ -65,11 +66,25 @@ export default function BomModal({ isOpen, onClose, components = [], wires = [],
         window.print();
     };
 
-    if (!isOpen) return null;
-
     return (
-        <div className="bom-modal-overlay" onClick={onClose}>
-            <div className="bom-modal-card" onClick={(e) => e.stopPropagation()}>
+        <AnimatePresence>
+            {isOpen && (
+                <motion.div
+                    className="bom-modal-overlay"
+                    onClick={onClose}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.18 }}
+                >
+                    <motion.div
+                        className="bom-modal-card"
+                        onClick={(e) => e.stopPropagation()}
+                        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    >
                 {/* Header */}
                 <div className="bom-modal-header">
                     <div className="bom-header-left">
@@ -243,7 +258,9 @@ export default function BomModal({ isOpen, onClose, components = [], wires = [],
                         <span className="bom-total-price">${bomData.totalCost.toFixed(2)}</span>
                     </div>
                 </div>
-            </div>
-        </div>
+                    </motion.div>
+                </motion.div>
+            )}
+        </AnimatePresence>
     );
 }

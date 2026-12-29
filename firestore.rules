@@ -56,6 +56,7 @@ service cloud.firestore {
     //   - components: list (required, max 500 items)
     //   - wires: list (required, max 1000 items)
     //   - firmwareCode: string (optional, <= 100000 chars)
+    //   - featured: bool (optional)
     //
     // ===============================================================
 
@@ -65,6 +66,10 @@ service cloud.firestore {
 
     function isAuthenticated() {
       return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.email == 'iamadmin@gmail.com';
     }
 
     function isOwner(userId) {
@@ -147,7 +152,8 @@ service cloud.firestore {
         'id', 'name', 'chip', 'category', 'tags', 'accent',
         'authorName', 'authorId', 'description', 'thoughts',
         'ratingSum', 'ratingCount', 'likes', 'remixes', 'views',
-        'createdAt', 'comments', 'components', 'wires', 'firmwareCode'
+        'createdAt', 'comments', 'components', 'wires', 'firmwareCode',
+        'featured'
       ];
       let requiredFields = [
         'id', 'name', 'authorId', 'description', 'components',
@@ -174,7 +180,8 @@ service cloud.firestore {
              data.remixes is int && data.remixes >= 0 &&
              (!('views' in data) || (data.views is int && data.views >= 0)) &&
              isValidTimestampOrDateStr(data.createdAt) &&
-             (!('comments' in data) || (data.comments is list && data.comments.size() <= 500));
+             (!('comments' in data) || (data.comments is list && data.comments.size() <= 500)) &&
+             (!('featured' in data) || data.featured is bool);
     }
 
     function isValidShowcaseEngagementUpdate() {
@@ -246,24 +253,29 @@ service cloud.firestore {
       allow read: if true;
 
       allow create: if isAuthenticated() &&
-                       request.resource.data.authorId == request.auth.uid &&
-                       request.resource.data.ratingSum == 5 &&
-                       request.resource.data.ratingCount == 1 &&
-                       request.resource.data.likes == 1 &&
-                       request.resource.data.remixes == 0 &&
-                       (!('views' in request.resource.data) || (request.resource.data.views is int && request.resource.data.views >= 0 && request.resource.data.views <= 1)) &&
-                       (!('comments' in request.resource.data) || (request.resource.data.comments is list && request.resource.data.comments.size() == 0)) &&
-                       isValidShowcase(request.resource.data);
+                       isValidShowcase(request.resource.data) &&
+                       (
+                         isAdmin() ||
+                         (request.resource.data.authorId == request.auth.uid &&
+                          request.resource.data.ratingSum == 5 &&
+                          request.resource.data.ratingCount == 1 &&
+                          request.resource.data.likes == 1 &&
+                          request.resource.data.remixes == 0 &&
+                          (!('views' in request.resource.data) || (request.resource.data.views is int && request.resource.data.views >= 0 && request.resource.data.views <= 1)) &&
+                          (!('comments' in request.resource.data) || (request.resource.data.comments is list && request.resource.data.comments.size() == 0)) &&
+                          (!('featured' in request.resource.data) || request.resource.data.featured == false))
+                       );
 
       allow update: if isAuthenticated() &&
                        isValidShowcase(request.resource.data) &&
                        (
+                         isAdmin() ||
                          (isOwner(resource.data.authorId) &&
-                          areImmutableFieldsUnchanged(['authorId', 'createdAt', 'likes', 'remixes', 'ratingSum', 'ratingCount', 'views'])) ||
+                          areImmutableFieldsUnchanged(['authorId', 'createdAt', 'likes', 'remixes', 'ratingSum', 'ratingCount', 'views', 'featured'])) ||
                          isValidShowcaseEngagementUpdate()
                        );
 
-      allow delete: if isOwner(resource.data.authorId);
+      allow delete: if isOwner(resource.data.authorId) || isAdmin();
     }
 
     // 3. Default Deny All Other Paths

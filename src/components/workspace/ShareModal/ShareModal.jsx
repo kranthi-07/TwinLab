@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import "./ShareModal.css";
 import cloudProjectService from "../../../services/cloudProjectService";
 import showcaseService from "../../../services/showcaseService";
@@ -109,15 +110,29 @@ export default function ShareModal({
         window.open(`https://api.whatsapp.com/send?text=${text}`, "_blank");
     };
 
-    if (!isOpen || !project) return null;
-
-    const componentsCount = project.components?.length || 0;
-    const wiresCount = project.wires?.length || 0;
-    const chip = project.chip || "ATmega328P";
+    const componentsCount = project?.components?.length || 0;
+    const wiresCount = project?.wires?.length || 0;
+    const chip = project?.chip || "ATmega328P";
 
     return (
-        <div className="share-modal-overlay" onClick={onClose}>
-            <div className="share-modal-card" onClick={(e) => e.stopPropagation()}>
+        <AnimatePresence>
+            {isOpen && project && (
+                <motion.div
+                    className="share-modal-overlay"
+                    onClick={onClose}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.18 }}
+                >
+                    <motion.div
+                        className="share-modal-card"
+                        onClick={(e) => e.stopPropagation()}
+                        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    >
                 {/* Header */}
                 <div className="share-modal-header">
                     <div className="share-header-left">
@@ -360,7 +375,9 @@ export default function ShareModal({
                         </button>
                     </div>
                 </div>
-            </div>
-        </div>
+                    </motion.div>
+                </motion.div>
+            )}
+        </AnimatePresence>
     );
 }

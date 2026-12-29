@@ -16,7 +16,9 @@ export function lazyWithRetry(importFn) {
             const isChunkError =
                 msg.includes("Failed to fetch dynamically imported module") ||
                 msg.includes("Importing a module script failed") ||
-                msg.includes("Loading chunk");
+                msg.includes("Loading chunk") ||
+                msg.includes("Loading CSS chunk") ||
+                msg.includes("Unable to preload CSS");
 
             if (isChunkError && typeof window !== "undefined") {
                 try {

@@ -1205,28 +1205,248 @@ export const COMPONENT_REQUIREMENTS = {
         pins: [
             { name: "VCC / GND", desc: "5V Supply & Ground" }
         ]
+    },
+    "diode-1n4007": {
+        voltage: "1000V Max PIV (Vf ≈ 0.7V)",
+        current: "1.0A Continuous (30A Surge)",
+        interface: "2-Pin Silicon Rectifier Diode",
+        requirements: [
+            "Observe polarity: silver cathode band (K) points toward negative/load side.",
+            "Used for AC rectification, reverse-polarity protection, and relay flyback clamping."
+        ],
+        pins: [
+            { name: "A (Anode)", desc: "Positive input terminal" },
+            { name: "K (Cathode)", desc: "Negative output terminal (silver band)" }
+        ]
+    },
+    "diode-1n4148": {
+        voltage: "100V Max PIV (Vf ≈ 0.7V)",
+        current: "200mA Continuous",
+        interface: "2-Pin High-Speed Signal Diode",
+        requirements: [
+            "Fast 4ns switching recovery for logic clamping, signal steering, and keypad matrices.",
+            "Observe polarity: black cathode band (K) marks the negative terminal."
+        ],
+        pins: [
+            { name: "A (Anode)", desc: "Positive signal terminal" },
+            { name: "K (Cathode)", desc: "Negative terminal (marked band)" }
+        ]
+    },
+    "ic-555": {
+        voltage: "4.5V – 16V DC",
+        current: "3mA – 15mA Quiescent (200mA Output Drive)",
+        interface: "8-Pin DIP Precision Timer",
+        requirements: [
+            "Connect VCC (Pin 8) and RESET (Pin 4) to positive supply; GND (Pin 1) to ground.",
+            "Wire RC timing network between VCC, DISCH (7), THRES (6), and TRIG (2) for astable oscillation."
+        ],
+        pins: [
+            { name: "1 GND", desc: "Ground Reference" },
+            { name: "2 TRIG", desc: "Trigger Input (< 1/3 VCC)" },
+            { name: "3 OUT", desc: "Timer Output (Source/Sink 200mA)" },
+            { name: "4 RESET", desc: "Active-Low Reset (tie to VCC)" },
+            { name: "5 CTRL", desc: "Control Voltage (0.01µF to GND)" },
+            { name: "6 THRES", desc: "Threshold Input (> 2/3 VCC)" },
+            { name: "7 DISCH", desc: "Open-Collector Discharge" },
+            { name: "8 VCC", desc: "Positive Supply (4.5V–16V)" }
+        ]
+    },
+    "ic-lm358": {
+        voltage: "3.0V – 32V Single Supply (±16V Dual)",
+        current: "0.7mA Quiescent",
+        interface: "8-Pin DIP Dual Operational Amplifier",
+        requirements: [
+            "Power via VCC (Pin 8) and GND (Pin 4).",
+            "Supports ground-sensing inputs for comparators, amplifiers, and sensor buffering."
+        ],
+        pins: [
+            { name: "1 OUT1", desc: "Op-Amp 1 Output" },
+            { name: "2 IN1-", desc: "Op-Amp 1 Inverting Input" },
+            { name: "3 IN1+", desc: "Op-Amp 1 Non-Inverting Input" },
+            { name: "4 GND", desc: "Ground / V-" },
+            { name: "5 IN2+", desc: "Op-Amp 2 Non-Inverting Input" },
+            { name: "6 IN2-", desc: "Op-Amp 2 Inverting Input" },
+            { name: "7 OUT2", desc: "Op-Amp 2 Output" },
+            { name: "8 VCC", desc: "Positive Supply (3V–32V)" }
+        ]
+    },
+    "dc-supply": {
+        voltage: "0.0V – 30.0V Variable Regulated DC",
+        current: "0.1A – 5.0A CC/CV Current Limit",
+        interface: "Programmable Bench Power Supply",
+        requirements: [
+            "Connect Red (+) and Black (-) terminals to your circuit rails.",
+            "Enforces Constant-Current (CC) limiting when load current exceeds the configured limit."
+        ],
+        pins: [
+            { name: "+ (POS)", desc: "Regulated Positive DC Output" },
+            { name: "- (NEG)", desc: "Ground / Return Terminal" }
+        ]
+    },
+    "function-generator": {
+        voltage: "0.5Vpp – 10.0Vpp (±5V Offset)",
+        current: "50Ω Output Impedance",
+        interface: "Sine / Square / Triangle Waveform Source",
+        requirements: [
+            "Connect SIG (+) and GND (-) to an Oscilloscope or circuit input.",
+            "Supports 1 Hz – 10 kHz live waveform synthesis."
+        ],
+        pins: [
+            { name: "SIG (+)", desc: "Waveform Signal Output" },
+            { name: "GND (-)", desc: "Reference Ground" }
+        ]
+    },
+    "oscilloscope-bench": {
+        voltage: "±50V Max Input (10mV – 10V/div)",
+        current: "1MΩ || 15pF High-Z Probe",
+        interface: "Dual-Mode Digital Storage Oscilloscope",
+        requirements: [
+            "Connect Probe (+) to the signal node and GND (-) to circuit ground.",
+            "Switch between DC, AC (blocks DC offset), and GND (0V baseline) coupling."
+        ],
+        pins: [
+            { name: "CH1 (+)", desc: "Signal Probe Input" },
+            { name: "GND (-)", desc: "Reference Ground Clip" }
+        ]
+    },
+    "sensor-dht22": {
+        voltage: "3.3V – 5.5V DC",
+        current: "1.5mA Measuring (40µA Standby)",
+        interface: "Single-Wire Digital Bus",
+        requirements: [
+            "Connect VCC to 3.3V–5V, GND to Ground, and DATA to a digital GPIO.",
+            "Requires a 4.7kΩ–10kΩ pull-up resistor on DATA in physical circuits."
+        ],
+        pins: [
+            { name: "VCC", desc: "Power Supply (3.3V–5.5V)" },
+            { name: "DATA", desc: "Single-Wire Serial Data" },
+            { name: "NC", desc: "Not Connected" },
+            { name: "GND", desc: "Ground" }
+        ]
+    },
+    "sensor-mq2": {
+        voltage: "5.0V DC (Heater Coil)",
+        current: "150mA",
+        interface: "Analog (AOUT) + Digital Threshold (DOUT)",
+        requirements: [
+            "Requires 5V supply for internal SnO2 heating element.",
+            "Read AOUT on an MCU Analog pin (ADC) or DOUT for threshold alerts."
+        ],
+        pins: [
+            { name: "VCC", desc: "5V Supply" },
+            { name: "GND", desc: "Ground" },
+            { name: "DOUT", desc: "Digital Comparator Output" },
+            { name: "AOUT", desc: "Analog Gas Concentration Voltage" }
+        ]
+    },
+    "sensor-flame": {
+        voltage: "3.3V – 5.0V DC",
+        current: "15mA",
+        interface: "760–1100nm IR Photodiode (DO / AO)",
+        requirements: [
+            "Detects infrared emission from open flames or IR emitters.",
+            "DO goes LOW when flame intensity exceeds potentiometer threshold."
+        ],
+        pins: [
+            { name: "AO", desc: "Analog IR Intensity Output" },
+            { name: "GND", desc: "Ground" },
+            { name: "VCC", desc: "3.3V–5V Power" },
+            { name: "DO", desc: "Digital Trigger Output" }
+        ]
+    },
+    "sensor-ir-line": {
+        voltage: "3.3V – 5.0V DC",
+        current: "20mA",
+        interface: "TCRT5000 Reflective IR Optical Sensor",
+        requirements: [
+            "Detects dark vs reflective surfaces for line-following robots.",
+            "Connect DO to a digital input pin; adjust surface reflectance in simulator."
+        ],
+        pins: [
+            { name: "VCC", desc: "3.3V–5V Power" },
+            { name: "GND", desc: "Ground" },
+            { name: "DO", desc: "Digital Line Detect Output" },
+            { name: "AO", desc: "Analog Reflectance Output" }
+        ]
+    },
+    "rotary-encoder": {
+        voltage: "3.3V – 5.0V DC",
+        current: "10mA",
+        interface: "Quadrature Incremental Encoder (20 PPR) + Push Switch",
+        requirements: [
+            "Connect CLK and DT to interrupt-capable GPIO pins to decode rotation direction.",
+            "SW is an active-low momentary push button on the shaft."
+        ],
+        pins: [
+            { name: "CLK", desc: "Quadrature Phase A" },
+            { name: "DT", desc: "Quadrature Phase B" },
+            { name: "SW", desc: "Shaft Push Switch (Active Low)" },
+            { name: "+", desc: "3.3V–5V Pull-up Supply" },
+            { name: "GND", desc: "Ground" }
+        ]
+    },
+    "rfid-rc522": {
+        voltage: "3.3V DC ONLY (5V will damage!)",
+        current: "13–26mA Active (80µA Standby)",
+        interface: "SPI (13.56 MHz MIFARE)",
+        requirements: [
+            "Strictly 3.3V VCC — do NOT connect VCC to 5V.",
+            "Wire SDA(SS), SCK, MOSI, MISO, and RST to your MCU SPI bus."
+        ],
+        pins: [
+            { name: "SDA", desc: "SPI Chip Select (SS)" },
+            { name: "SCK", desc: "SPI Clock" },
+            { name: "MOSI", desc: "SPI Master Out Slave In" },
+            { name: "MISO", desc: "SPI Master In Slave Out" },
+            { name: "IRQ", desc: "Interrupt Request" },
+            { name: "GND", desc: "Ground" },
+            { name: "RST", desc: "Reset (3.3V)" },
+            { name: "3.3V", desc: "3.3V Power Input" }
+        ]
+    },
+    "gps-neo6m": {
+        voltage: "3.3V – 5.0V DC (3.3V UART Logic)",
+        current: "45mA Tracking (67mA Acquisition)",
+        interface: "UART NMEA-0183 (9600 bps default)",
+        requirements: [
+            "Cross-wire GPS TX to MCU RX, and GPS RX to MCU TX.",
+            "Outputs live NMEA $GPGGA / $GPRMC coordinates at 9600 baud."
+        ],
+        pins: [
+            { name: "VCC", desc: "3.3V–5V Supply" },
+            { name: "RX", desc: "UART Receive (3.3V logic)" },
+            { name: "TX", desc: "UART Transmit (9600 bps NMEA)" },
+            { name: "GND", desc: "Ground" }
+        ]
     }
 };
 
 export function getComponentRequirements(compOrType) {
     if (!compOrType) return null;
-    const key = typeof compOrType === "string" ? compOrType : (compOrType.type || compOrType.id);
+    const rawType = typeof compOrType === "string" ? compOrType : compOrType.type;
+    const rawId = typeof compOrType === "string" ? compOrType : compOrType.id;
+    const key = rawType || rawId;
     if (!key) return null;
 
     if (COMPONENT_REQUIREMENTS[key]) return COMPONENT_REQUIREMENTS[key];
+    if (rawId && COMPONENT_REQUIREMENTS[rawId]) return COMPONENT_REQUIREMENTS[rawId];
 
     // Normalized fallbacks for variant IDs/types
     const lower = String(key).toLowerCase();
-    if (lower.startsWith("led-") && lower !== "led-rgb" && !lower.includes("matrix")) {
+    if (lower === "led" || (lower.startsWith("led-") && lower !== "led-rgb" && !lower.includes("matrix"))) {
         return COMPONENT_REQUIREMENTS["led-red"];
+    }
+    if (lower === "wire-tool") return COMPONENT_REQUIREMENTS["wire"];
+    if (lower === "transistor") return COMPONENT_REQUIREMENTS["transistor-npn"];
+    if (lower === "diode") return COMPONENT_REQUIREMENTS["diode-1n4007"];
+    if (lower === "stm32-blue-pill") return COMPONENT_REQUIREMENTS["stm32-bluepill"];
+    if (lower === "button" || lower.startsWith("pushbutton") || lower.startsWith("push-button") || lower.startsWith("tactile")) {
+        return COMPONENT_REQUIREMENTS["push-button"];
     }
     if (lower.startsWith("resistor")) return COMPONENT_REQUIREMENTS["resistor"];
     if (lower.startsWith("capacitor-ceramic")) return COMPONENT_REQUIREMENTS["capacitor-ceramic"];
     if (lower.startsWith("capacitor-electrolytic")) return COMPONENT_REQUIREMENTS["capacitor-electrolytic"];
     if (lower.startsWith("potentiometer")) return COMPONENT_REQUIREMENTS["potentiometer"];
-    if (lower.startsWith("pushbutton") || lower.startsWith("push-button") || lower.startsWith("tactile")) {
-        return COMPONENT_REQUIREMENTS["push-button"];
-    }
     if (lower.startsWith("breadboard-full")) return COMPONENT_REQUIREMENTS["breadboard-full"];
     if (lower.startsWith("breadboard-mini")) return COMPONENT_REQUIREMENTS["breadboard-mini"];
     if (lower.startsWith("breadboard")) return COMPONENT_REQUIREMENTS["breadboard-half"];

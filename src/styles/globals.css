@@ -90,6 +90,35 @@ img {
     color: #ffffff;
 }
 
+/* Electron Desktop Custom Dark Title Bar */
+html.twinlab-desktop #root {
+    padding-top: 32px;
+    height: 100vh;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+html.twinlab-desktop::before {
+    content: "TwinLab X — Digital Twin Studio";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 32px;
+    background: #0b111c;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    color: #94a3b8;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    padding-left: 14px;
+    z-index: 999999;
+    -webkit-app-region: drag;
+    user-select: none;
+}
+
 /* ============================================================
    LIGHT MODE COMPONENT & PAGE OVERRIDES
 ============================================================ */

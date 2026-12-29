@@ -45,8 +45,6 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess, guestProject = nul
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [isOpen, onClose]);
 
-    if (!isOpen) return null;
-
     const resetForm = () => {
         setEmail("");
         setPassword("");
@@ -163,7 +161,8 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess, guestProject = nul
 
     return createPortal(
         <AnimatePresence>
-            <div className="login-modal-overlay" onClick={onClose}>
+            {isOpen && (
+            <motion.div className="login-modal-overlay" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
                 <motion.div 
                     className="login-modal-card compact-clean-card"
                     onClick={(e) => e.stopPropagation()}
@@ -494,7 +493,8 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess, guestProject = nul
                         </div>
                     )}
                 </motion.div>
-            </div>
+            </motion.div>
+            )}
         </AnimatePresence>,
         document.body
     );

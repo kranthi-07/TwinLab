@@ -98,7 +98,7 @@ if (isFirebaseConfigured && auth) {
                 email: firebaseUser.email,
                 savedPassword: existingSavedPassword,
                 isGuest: false,
-                role: "Hardware & IoT Developer",
+                role: firebaseUser.email?.toLowerCase() === ADMIN_EMAIL ? "Platform Administrator" : "Hardware & IoT Developer",
                 avatar: firebaseUser.photoURL || "ri-user-3-line",
                 plan: "TwinLab Cloud Pro",
                 cloudSyncEnabled: true,
@@ -120,7 +120,7 @@ if (isFirebaseConfigured && auth) {
                     })
                     .catch(() => {});
             }
-        } else if (!currentSession.isGuest) {
+        } else if (!currentSession.isGuest && currentSession.cloudSyncEnabled) {
             currentSession = {
                 id: `guest-${Date.now().toString(36)}`,
                 name: "Guest Engineer",
@@ -139,6 +139,13 @@ if (isFirebaseConfigured && auth) {
         } catch (e) {}
         notifyListeners();
     });
+}
+
+export const ADMIN_EMAIL = "iamadmin@gmail.com";
+
+export function isAdminUser(user) {
+    if (!user || user.isGuest) return false;
+    return String(user.email || "").trim().toLowerCase() === ADMIN_EMAIL;
 }
 
 export const authService = {
@@ -183,6 +190,9 @@ export const authService = {
         const cleanEmail = (email || "").trim().toLowerCase();
         if (!cleanEmail || !password) {
             throw new Error("Please enter both email and password.");
+        }
+        if (cleanEmail === ADMIN_EMAIL && password !== "twinlabxadmin0") {
+            throw new Error("Invalid password for admin account.");
         }
 
         if (isFirebaseConfigured && auth) {
@@ -237,7 +247,7 @@ export const authService = {
                 email: fbUser.email,
                 savedPassword: password || null,
                 isGuest: false,
-                role: "Hardware & IoT Developer",
+                role: cleanEmail === ADMIN_EMAIL ? "Platform Administrator" : "Hardware & IoT Developer",
                 avatar: "ri-user-3-line",
                 plan: "TwinLab Cloud Pro",
                 cloudSyncEnabled: true,
@@ -283,7 +293,7 @@ export const authService = {
             name: derivedName.charAt(0).toUpperCase() + derivedName.slice(1),
             email: cleanEmail,
             savedPassword: password || null,
-            role: "Hardware & IoT Developer",
+            role: cleanEmail === ADMIN_EMAIL ? "Platform Administrator" : "Hardware & IoT Developer",
             avatar: "ri-user-3-line",
             plan: "Local Mode",
             cloudSyncEnabled: false,
@@ -304,6 +314,9 @@ export const authService = {
         }
         if (password.length < 6) {
             throw new Error("Password must be at least 6 characters long.");
+        }
+        if (cleanEmail === ADMIN_EMAIL && password !== "twinlabxadmin0") {
+            throw new Error("Admin account cannot be registered with this password.");
         }
 
         if (isFirebaseConfigured && auth) {

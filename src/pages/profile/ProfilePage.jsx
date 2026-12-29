@@ -4,6 +4,7 @@ import authService from "../../services/authService";
 import showcaseService, { getUserShowcaseVotes } from "../../services/showcaseService";
 import WorkspaceCircuitThumbnail from "../../components/common/WorkspaceCircuitThumbnail";
 import { LoginModal } from "../../components/auth/LoginModal";
+import { ConfirmLogoutModal } from "../../components/auth/ConfirmLogoutModal";
 import {
     COMPONENT_AVATARS,
     ComponentAvatar,
@@ -26,6 +27,7 @@ function loadProfileMeta() {
 export default function ProfilePage({ onOpenWorkspace, onNavigateTab }) {
     const [user, setUser] = useState(() => authService.getCurrentUser());
     const [showLoginModal, setShowLoginModal] = useState(false);
+    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [savedProjects, setSavedProjects] = useState([]);
     const [publicProjects, setPublicProjects] = useState([]);
     const [meta, setMeta] = useState(() => loadProfileMeta());
@@ -54,6 +56,11 @@ export default function ProfilePage({ onOpenWorkspace, onNavigateTab }) {
     const [followState, setFollowState] = useState(() => showcaseService.getFollowState());
     const [userVotes] = useState(() => getUserShowcaseVotes());
     const topFiveAvatars = COMPONENT_AVATARS.slice(0, 5);
+
+    useEffect(() => {
+        const unsub = authService.subscribe((u) => setUser(u));
+        return () => unsub();
+    }, []);
 
     useEffect(() => {
         const onSocial = () => setFollowState(showcaseService.getFollowState());
@@ -327,7 +334,7 @@ export default function ProfilePage({ onOpenWorkspace, onNavigateTab }) {
                                 <span>Sign In</span>
                             </button>
                         ) : (
-                            <button type="button" className="prof-btn secondary sm" onClick={() => authService.logout()}>
+                            <button type="button" className="prof-btn secondary sm" onClick={() => setShowLogoutConfirm(true)}>
                                 <i className="ri-logout-box-r-line"></i>
                                 <span>Log Out</span>
                             </button>
@@ -389,15 +396,19 @@ export default function ProfilePage({ onOpenWorkspace, onNavigateTab }) {
                         <h3><i className="ri-user-heart-line"></i> Followers ({(followState.followers || []).length})</h3>
                     </div>
                     <div className="prof-social-list">
-                        {(followState.followers || []).map((f) => (
-                            <div key={f.id} className="prof-social-row">
-                                <div className="prof-social-ava">{f.name.charAt(0)}</div>
-                                <div className="prof-social-meta">
-                                    <strong>{f.name}</strong>
-                                    <span>{f.handle}</span>
+                        {(followState.followers || []).length === 0 ? (
+                            <div className="prof-social-empty">No followers yet.</div>
+                        ) : (
+                            (followState.followers || []).map((f) => (
+                                <div key={f.id} className="prof-social-row">
+                                    <div className="prof-social-ava">{f.name.charAt(0)}</div>
+                                    <div className="prof-social-meta">
+                                        <strong>{f.name}</strong>
+                                        <span>{f.handle}</span>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            ))
+                        )}
                     </div>
                 </div>
 
@@ -512,7 +523,12 @@ export default function ProfilePage({ onOpenWorkspace, onNavigateTab }) {
                 </div>
             </section>
 
-            <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} />
+            <LoginModal
+                isOpen={showLoginModal}
+                onClose={() => setShowLoginModal(false)}
+                onLoginSuccess={(u) => setUser(u)}
+            />
+            <ConfirmLogoutModal isOpen={showLogoutConfirm} onClose={() => setShowLogoutConfirm(false)} />
         </div>
     );
 }

@@ -834,20 +834,49 @@ function ThreeArenaView({
             table.receiveShadow = true;
             robot.add(table);
 
-            // Render 3D MCU Board (Arduino / ESP32 / Pico) on the Lab Bench
-            const mcuBoard = (components || []).find(c => /^(arduino|esp|rpi|stm32|teensy)/i.test(c?.type || ""));
-            if (mcuBoard) {
+            // Render ALL placed 3D MCU Boards (Arduino / ESP32 / Pico / STM32 / Teensy / LPC / Tiva / MSP / PIC / nRF / ATtiny)
+            const mcuBoards = (components || []).filter(c => /^(arduino|esp|rpi|stm32|teensy|lpc|tiva|msp|pic|nrf|attiny)/i.test(c?.type || ""));
+            mcuBoards.forEach((mcuBoard, idx) => {
                 const isEsp = /^esp/i.test(mcuBoard.type || "");
                 const isPico = /^rpi/i.test(mcuBoard.type || "");
-                const pcbColor = isEsp ? 0x1e293b : isPico ? 0x15803d : 0x008184;
-                const pcb = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.06, 0.85), new THREE.MeshStandardMaterial({ color: pcbColor, roughness: 0.45 }));
-                pcb.position.set(-1.65, 0.19, -0.35);
-                const usb = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.28), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8 }));
-                usb.position.set(-2.15, 0.25, -0.35);
-                const chip = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.22), new THREE.MeshStandardMaterial({ color: 0x09090b }));
-                chip.position.set(-1.55, 0.24, -0.35);
+                const isStm = /^stm32/i.test(mcuBoard.type || "");
+                const pcbColor = isEsp ? 0x1e293b : isPico ? 0x15803d : isStm ? 0x1d4ed8 : 0x008184;
+                const col = idx % 3;
+                const row = Math.floor(idx / 3);
+                const bx = -1.85 + col * 1.15;
+                const bz = -0.85 + row * 0.88;
+                const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 0.72), new THREE.MeshStandardMaterial({ color: pcbColor, roughness: 0.45 }));
+                pcb.position.set(bx, 0.19, bz);
+                const usb = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.24), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8 }));
+                usb.position.set(bx - 0.4, 0.24, bz);
+                const chip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 0.2), new THREE.MeshStandardMaterial({ color: 0x09090b }));
+                chip.position.set(bx + 0.06, 0.24, bz);
                 robot.add(pcb, usb, chip);
-            }
+            });
+
+            // Fallback 3D modules for all other placed components (sensors, displays, ICs, passives, batteries, instruments)
+            const handledIds = new Set([
+                ...mcuBoards.map(b => b.id),
+                ...leds.map(l => l.id),
+                ...driveMotors.map(m => m.id),
+                ...servos.map(s => s.id)
+            ]);
+            const otherComps = (components || []).filter(c => c && !handledIds.has(c.id) && !c.type?.startsWith("breadboard"));
+            otherComps.slice(0, 24).forEach((comp, idx) => {
+                const col = idx % 4;
+                const row = Math.floor(idx / 4);
+                const ox = 0.75 + col * 0.52;
+                const oz = -0.95 + row * 0.46;
+                const t = (comp.type || "").toLowerCase();
+                const boxColor = t.includes("battery") || t.includes("supply") ? 0xf59e0b
+                    : t.includes("oled") || t.includes("lcd") || t.includes("matrix") || t.includes("seg") ? 0x0284c7
+                    : t.includes("sensor") || t.includes("pir") || t.includes("ultrasonic") ? 0x10b981
+                    : t.includes("ic-") ? 0x18181b
+                    : 0x64748b;
+                const mod = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.28), new THREE.MeshStandardMaterial({ color: boxColor, roughness: 0.4 }));
+                mod.position.set(ox, 0.23, oz);
+                robot.add(mod);
+            });
 
             let slotX = -0.7;
             leds.forEach((led) => {

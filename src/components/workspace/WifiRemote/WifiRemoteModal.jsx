@@ -89,12 +89,11 @@ export default function WifiRemoteModal({ isOpen, onClose }) {
         window.open(`${window.location.origin}/#remote=${bridgeState.sessionId}`, "_blank", "noopener,noreferrer");
     };
 
-    if (!isOpen) return null;
-
     const mobilesConnected = bridgeState.peerCount?.mobiles || 0;
 
     return createPortal(
         <AnimatePresence>
+            {isOpen && (
             <motion.div
                 className="wifi-remote-backdrop"
                 initial={{ opacity: 0 }}
@@ -239,6 +238,7 @@ export default function WifiRemoteModal({ isOpen, onClose }) {
                     </div>
                 </motion.div>
             </motion.div>
+            )}
         </AnimatePresence>,
         document.body
     );

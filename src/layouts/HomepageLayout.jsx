@@ -13,6 +13,8 @@ const ProfilePage = lazyWithRetry(() => import("../pages/profile/ProfilePage"));
 const LearnPage = lazyWithRetry(() => import("../pages/learn/LearnPage"));
 const ClassroomsPage = lazyWithRetry(() => import("../pages/classrooms/ClassroomsPage"));
 const SettingsPage = lazyWithRetry(() => import("../pages/settings/SettingsPage"));
+const AdminPortalPage = lazyWithRetry(() => import("../pages/admin/AdminPortalPage"));
+const DownloadPage = lazyWithRetry(() => import("../pages/download/DownloadPage"));
 
 const TAB_TO_PATH = {
     Dashboard: "/dashboard",
@@ -87,6 +89,7 @@ function HomepageLayout({ onOpenWorkspace }) {
         const handleEvent = () => handleSelectTab("Classrooms");
         const handleOpenProfile = () => handleSelectTab("Profile");
         const handleOpenSettings = () => handleSelectTab("Settings");
+        const handleOpenDownload = () => handleSelectTab("Download");
         const handleGoBack = () => {
             if (window.history.length > 1 && activeTab !== "Dashboard") {
                 window.history.back();
@@ -99,6 +102,7 @@ function HomepageLayout({ onOpenWorkspace }) {
         window.addEventListener("twinlab:open_classrooms", handleEvent);
         window.addEventListener("twinlab:open_profile", handleOpenProfile);
         window.addEventListener("twinlab:open_settings", handleOpenSettings);
+        window.addEventListener("twinlab:open_download", handleOpenDownload);
         window.addEventListener("twinlab:go_back", handleGoBack);
         return () => {
             window.removeEventListener("popstate", syncFromLocation);
@@ -106,6 +110,7 @@ function HomepageLayout({ onOpenWorkspace }) {
             window.removeEventListener("twinlab:open_classrooms", handleEvent);
             window.removeEventListener("twinlab:open_profile", handleOpenProfile);
             window.removeEventListener("twinlab:open_settings", handleOpenSettings);
+            window.removeEventListener("twinlab:open_download", handleOpenDownload);
             window.removeEventListener("twinlab:go_back", handleGoBack);
         };
     }, [activeTab]);
@@ -241,6 +246,32 @@ function HomepageLayout({ onOpenWorkspace }) {
                                 style={{ width: "100%", height: "auto" }}
                             >
                                 <SettingsPage />
+                            </motion.div>
+                        )}
+
+                        {activeTab === "Admin" && (
+                            <motion.div
+                                key="page-admin"
+                                variants={pageVariants}
+                                initial="initial"
+                                animate="animate"
+                                exit="exit"
+                                style={{ width: "100%", height: "auto" }}
+                            >
+                                <AdminPortalPage onNavigateTab={setActiveTab} />
+                            </motion.div>
+                        )}
+
+                        {activeTab === "Download" && (
+                            <motion.div
+                                key="page-download"
+                                variants={pageVariants}
+                                initial="initial"
+                                animate="animate"
+                                exit="exit"
+                                style={{ width: "100%", height: "auto" }}
+                            >
+                                <DownloadPage />
                             </motion.div>
                         )}
                         </AnimatePresence>

@@ -1,0 +1,40 @@
+{
+  "name": "TwinLab X — Digital Twin Hardware Studio",
+  "short_name": "TwinLab X",
+  "description": "Real-time digital twin hardware simulator for Arduino, ESP32, circuits, PCB layout, and 3D robotics.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b111c",
+  "theme_color": "#0b111c",
+  "categories": ["education", "utilities", "developer"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "/workspace",
+      "accept": {
+        "application/json": [".twin"]
+      }
+    }
+  ]
+}

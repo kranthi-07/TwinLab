@@ -2,6 +2,7 @@ import authService from "./authService";
 import { db, isFirebaseConfigured } from "./firebase";
 import {
     collection,
+    deleteDoc,
     doc,
     getDocs,
     setDoc,
@@ -11,160 +12,29 @@ import {
 
 const SHOWCASE_STORAGE_KEY = "twinlab_community_showcase_v1";
 const SHOWCASE_VOTES_KEY = "twinlab_showcase_user_votes_v1";
-
-const DEFAULT_SHOWCASE_PROJECTS = [
-    {
-        id: "sc-exp01-truck",
-        name: "EXP-01 Wi-Fi RC Truck + OLED & AEB",
-        chip: "ESP32-S3",
-        category: "Robotics & Drones",
-        tags: ["ESP32", "L298N", "SG90", "OLED", "Wi-Fi"],
-        accent: "#38bdf8",
-        authorName: "Kranthi Labs",
-        description: "Full-stack 4WD/2WD RC truck powered by ESP32 SoftAP WebServer, L298N dual H-bridge, SG90 front steering servo, SSD1306 telemetry OLED, and HC-SR04 Autonomous Emergency Braking.",
-        thoughts: "Tuning the servo center to 90 deg and adding a 50ms throttle deadband eliminated jitter on mobile landscape controls. Next step: add headlights and speed telemetry.",
-        ratingSum: 97,
-        ratingCount: 20,
-        likes: 42,
-        remixes: 19,
-        views: 184,
-        createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
-        comments: [
-            { id: "c1", author: "Arjun ECE", text: "The mobile landscape steering + OLED sync works super smoothly!", createdAt: new Date(Date.now() - 3600000 * 14).toISOString() },
-            { id: "c2", author: "Maya R.", text: "Remixed this for my college robotics demo — AEB saved it from crashing in 3D Arena.", createdAt: new Date(Date.now() - 3600000 * 5).toISOString() }
-        ],
-        components: [
-            { id: "esp-sc1", type: "esp32-devkit", name: "ESP32 DevKit V1", x: 224, y: 160, rotation: 0 },
-            { id: "l298-sc1", type: "module-l298n", name: "L298N Driver", x: 464, y: 144, rotation: 0 },
-            { id: "m1-sc1", type: "motor-geared", name: "Left BO Motor", x: 64, y: 144, rotation: 0 },
-            { id: "m2-sc1", type: "motor-geared", name: "Right BO Motor", x: 64, y: 288, rotation: 0 },
-            { id: "srv-sc1", type: "servo-sg90", name: "Steering Servo", x: 672, y: 160, rotation: 0 },
-            { id: "oled-sc1", type: "oled-ssd1306", name: "OLED 128x64", x: 480, y: 352, rotation: 0 },
-            { id: "bat-sc1", type: "battery-aa", name: "6V Battery Pack", x: 688, y: 320, rotation: 0 }
-        ],
-        wires: [
-            { id: "w1", color: "#ef4444", points: [{ x: 708, y: 306 }, { x: 474, y: 194 }] },
-            { id: "w2", color: "#1e293b", points: [{ x: 764, y: 306 }, { x: 474, y: 226 }] },
-            { id: "w3", color: "#38bdf8", points: [{ x: 416, y: 240 }, { x: 576, y: 360 }] },
-            { id: "w4", color: "#10b981", points: [{ x: 416, y: 288 }, { x: 592, y: 360 }] },
-            { id: "w5", color: "#f97316", points: [{ x: 240, y: 304 }, { x: 704, y: 160 }] }
-        ],
-        firmwareCode: "// EXP-01 Truck Wi-Fi Cockpit\n#include <WiFi.h>\n#include <WebServer.h>\n#include <Servo.h>\nvoid setup(){ Serial.begin(115200); }\nvoid loop(){}"
-    },
-    {
-        id: "sc-xquad-drone",
-        name: "X-Quad 4-BLDC Brushless Drone + GCS",
-        chip: "ESP32-S3",
-        category: "Robotics & Drones",
-        tags: ["Drone", "BLDC", "ESC", "MPU6050", "GCS"],
-        accent: "#a855f7",
-        authorName: "AeroTwin Studio",
-        description: "Quadcopter flight controller with 4x 30A ESCs, 4x 2300KV BLDC motors, MPU-6050 6-axis IMU, 3S 11.1V LiPo, OLED telemetry, and dual-thumb X-QUAD GCS v4.0 web cockpit.",
-        thoughts: "Adding yaw mixing across CW (M1, M4) and CCW (M2, M3) motors made 3D Arena hovering way more stable. Always verify ESC signal grounds share a common reference.",
-        ratingSum: 73,
-        ratingCount: 15,
-        likes: 37,
-        remixes: 14,
-        views: 152,
-        createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-        comments: [
-            { id: "c3", author: "Dev Patel", text: "The artificial horizon + 4-motor mixer radar on the phone controller looks sick!", createdAt: new Date(Date.now() - 3600000 * 9).toISOString() }
-        ],
-        components: [
-            { id: "fc-sc2", type: "esp32-devkit", name: "ESP32 Flight Controller", x: 384, y: 176, rotation: 0 },
-            { id: "b1-sc2", type: "motor-bldc", name: "M1 FL", x: 64, y: 64, rotation: 0 },
-            { id: "b2-sc2", type: "motor-bldc", name: "M2 FR", x: 800, y: 64, rotation: 0 },
-            { id: "b3-sc2", type: "motor-bldc", name: "M3 RL", x: 64, y: 368, rotation: 0 },
-            { id: "b4-sc2", type: "motor-bldc", name: "M4 RR", x: 800, y: 368, rotation: 0 },
-            { id: "e1-sc2", type: "esc-30a", name: "ESC 1", x: 208, y: 96, rotation: 0 },
-            { id: "e2-sc2", type: "esc-30a", name: "ESC 2", x: 640, y: 96, rotation: 0 },
-            { id: "lipo-sc2", type: "battery-lipo", name: "3S 11.1V LiPo", x: 432, y: 448, rotation: 0 },
-            { id: "imu-sc2", type: "sensor-mpu6050", name: "MPU-6050", x: 448, y: 64, rotation: 0 }
-        ],
-        wires: [
-            { id: "dw1", color: "#f97316", points: [{ x: 400, y: 384 }, { x: 208, y: 144 }] },
-            { id: "dw2", color: "#f97316", points: [{ x: 400, y: 368 }, { x: 640, y: 144 }] },
-            { id: "dw3", color: "#ef4444", points: [{ x: 544, y: 464 }, { x: 208, y: 112 }] },
-            { id: "dw4", color: "#ef4444", points: [{ x: 544, y: 464 }, { x: 640, y: 112 }] }
-        ],
-        firmwareCode: "// X-Quad Flight Controller\n#include <Servo.h>\nServo esc1, esc2, esc3, esc4;\nvoid setup(){}\nvoid loop(){}"
-    },
-    {
-        id: "sc-555-osc",
-        name: "NE555 Astable Pulse & RC Filter Lab",
-        chip: "NE555",
-        category: "Analog & Power",
-        tags: ["555", "MNA", "Oscilloscope", "Analog"],
-        accent: "#10b981",
-        authorName: "Prof. Meera K.",
-        description: "Classic NE555 astable multivibrator tuned for ~1.4Hz LED pulse output, demonstrating live MNA transient charging curves on the TwinLab Oscilloscope.",
-        thoughts: "Great starter bench for ECE labs: students can swap the timing capacitor between 10uF and 100nF and immediately watch the frequency shift in real time.",
-        ratingSum: 59,
-        ratingCount: 13,
-        likes: 28,
-        remixes: 22,
-        views: 130,
-        createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
-        comments: [],
-        components: [
-            { id: "psu-sc3", type: "dc-supply", name: "5V Bench PSU", x: 112, y: 176, voltage: 5 },
-            { id: "ic-sc3", type: "ic-555", name: "NE555 Timer", x: 352, y: 176 },
-            { id: "r1-sc3", type: "resistor", name: "10kΩ", resistance: 10000, x: 256, y: 112 },
-            { id: "c1-sc3", type: "capacitor-electrolytic", name: "10µF", capacitance: "10uF", x: 256, y: 272 },
-            { id: "led-sc3", type: "led", name: "Pulse LED", color: "#10b981", x: 528, y: 208 }
-        ],
-        wires: [
-            { id: "nw1", color: "#ef4444", points: [{ x: 228, y: 274 }, { x: 428, y: 198 }] },
-            { id: "nw2", color: "#10b981", points: [{ x: 360, y: 234 }, { x: 528, y: 208 }] }
-        ],
-        firmwareCode: ""
-    },
-    {
-        id: "sc-iot-climate",
-        name: "ESP32 IoT Climate & Gas Safety Node",
-        chip: "ESP32-S3",
-        category: "IoT & Wi-Fi",
-        tags: ["DHT22", "MQ-2", "MQTT", "OLED", "IoT"],
-        accent: "#f59e0b",
-        authorName: "Rohan Verma",
-        description: "Smart home safety monitor combining DHT22 temperature/humidity, MQ-2 smoke sensor, OLED display, and live MQTT telemetry gauges in IoT Cloud Studio.",
-        thoughts: "Added a buzzer threshold alert when MQ-2 analog reading exceeds 60%. Works cleanly with both the Virtual Web Browser and Mobile Remote.",
-        ratingSum: 51,
-        ratingCount: 11,
-        likes: 24,
-        remixes: 9,
-        views: 98,
-        createdAt: new Date(Date.now() - 86400000 * 1).toISOString(),
-        comments: [],
-        components: [
-            { id: "esp-sc4", type: "esp32-devkit", name: "ESP32 Node", x: 272, y: 160 },
-            { id: "dht-sc4", type: "sensor-dht22", name: "DHT22", x: 112, y: 144 },
-            { id: "mq2-sc4", type: "sensor-mq2", name: "MQ-2 Gas", x: 112, y: 304 },
-            { id: "oled-sc4", type: "oled-ssd1306", name: "OLED", x: 544, y: 160 },
-            { id: "buz-sc4", type: "buzzer", name: "Alarm Buzzer", x: 544, y: 336 }
-        ],
-        wires: [
-            { id: "iw1", color: "#38bdf8", points: [{ x: 148, y: 230 }, { x: 288, y: 240 }] },
-            { id: "iw2", color: "#10b981", points: [{ x: 464, y: 240 }, { x: 656, y: 168 }] }
-        ],
-        firmwareCode: "// IoT Climate & Gas Safety Node\n#include <WiFi.h>\nvoid setup(){ Serial.begin(115200); }\nvoid loop(){}"
-    }
-];
+const LEGACY_SEEDED_IDS = new Set([
+    "sc-exp01-truck",
+    "sc-xquad-drone",
+    "sc-555-osc",
+    "sc-iot-climate"
+]);
 
 function getLocalShowcaseList() {
     try {
         const raw = localStorage.getItem(SHOWCASE_STORAGE_KEY);
         if (raw) {
             const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+            if (Array.isArray(parsed)) {
+                const cleaned = parsed.filter((p) => p && !LEGACY_SEEDED_IDS.has(p.id));
+                if (cleaned.length !== parsed.length) {
+                    localStorage.setItem(SHOWCASE_STORAGE_KEY, JSON.stringify(cleaned));
+                }
+                return cleaned;
+            }
         }
     } catch {}
-    try {
-        localStorage.setItem(SHOWCASE_STORAGE_KEY, JSON.stringify(DEFAULT_SHOWCASE_PROJECTS));
-    } catch {}
-    return DEFAULT_SHOWCASE_PROJECTS;
+    return [];
 }
-
 function saveLocalShowcaseList(list) {
     try {
         localStorage.setItem(SHOWCASE_STORAGE_KEY, JSON.stringify(list));
@@ -197,17 +67,22 @@ export const showcaseService = {
                     new Promise((_, reject) => setTimeout(() => reject(new Error("Showcase timeout")), 2500))
                 ]);
                 const remote = [];
-                snap.forEach((docSnap) => remote.push({ ...docSnap.data(), id: docSnap.id }));
-                if (remote.length > 0) {
-                    const mergedMap = new Map();
-                    remote.forEach((p) => mergedMap.set(p.id, p));
-                    local.forEach((p) => {
-                        if (!mergedMap.has(p.id)) mergedMap.set(p.id, p);
-                    });
-                    const merged = Array.from(mergedMap.values());
-                    saveLocalShowcaseList(merged);
-                    return merged;
-                }
+                snap.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    if (!LEGACY_SEEDED_IDS.has(docSnap.id)) {
+                        remote.push({ ...data, id: docSnap.id });
+                    }
+                });
+                const mergedMap = new Map();
+                remote.forEach((p) => mergedMap.set(p.id, p));
+                local.forEach((p) => {
+                    if (p && !LEGACY_SEEDED_IDS.has(p.id) && !mergedMap.has(p.id)) {
+                        mergedMap.set(p.id, p);
+                    }
+                });
+                const merged = Array.from(mergedMap.values());
+                saveLocalShowcaseList(merged);
+                return merged;
             } catch (err) {
                 console.warn("⚠️ [TwinLab] Showcase Firestore read fallback:", err?.message || err);
             }
@@ -383,21 +258,72 @@ export const showcaseService = {
         return nextList;
     },
 
+    async updateProject(projectId, updates) {
+        const list = getLocalShowcaseList();
+        let updatedItem = null;
+        const nextList = list.map((p) => {
+            if (p.id !== projectId) return p;
+            updatedItem = { ...p, ...updates };
+            return updatedItem;
+        });
+        saveLocalShowcaseList(nextList);
+
+        if (isFirebaseConfigured && db) {
+            try {
+                await setDoc(doc(db, "showcase", projectId), updates, { merge: true });
+            } catch (err) {
+                console.warn("⚠️ [TwinLab] Showcase Firestore update fallback:", err?.message || err);
+            }
+        }
+        return { success: true, project: updatedItem, projects: nextList };
+    },
+
     async deleteProject(projectId) {
         const list = getLocalShowcaseList();
         const nextList = list.filter((p) => p.id !== projectId);
         saveLocalShowcaseList(nextList);
+
+        if (isFirebaseConfigured && db) {
+            try {
+                await deleteDoc(doc(db, "showcase", projectId));
+            } catch (err) {
+                console.warn("⚠️ [TwinLab] Showcase Firestore delete fallback:", err?.message || err);
+            }
+        }
         return nextList;
     },
 
     async deleteComment(projectId, commentId) {
         const list = getLocalShowcaseList();
+        let updatedItem = null;
         const nextList = list.map((p) => {
             if (p.id !== projectId) return p;
-            return { ...p, comments: (p.comments || []).filter((c) => c.id !== commentId) };
+            updatedItem = { ...p, comments: (p.comments || []).filter((c) => c.id !== commentId) };
+            return updatedItem;
         });
         saveLocalShowcaseList(nextList);
+
+        if (updatedItem && isFirebaseConfigured && db) {
+            try {
+                await setDoc(doc(db, "showcase", projectId), { comments: updatedItem.comments }, { merge: true });
+            } catch (err) {
+                console.warn("⚠️ [TwinLab] Showcase Firestore comment delete fallback:", err?.message || err);
+            }
+        }
         return nextList;
+    },
+
+    async adminPurgeLegacySeeded() {
+        const list = getLocalShowcaseList().filter((p) => !LEGACY_SEEDED_IDS.has(p.id));
+        saveLocalShowcaseList(list);
+        if (isFirebaseConfigured && db) {
+            await Promise.all(
+                Array.from(LEGACY_SEEDED_IDS).map((id) =>
+                    deleteDoc(doc(db, "showcase", id)).catch(() => {})
+                )
+            );
+        }
+        return list;
     },
 
     reportItem({ type, projectId, commentId = null, reason = "Inappropriate or spam" }) {
@@ -418,17 +344,26 @@ export const showcaseService = {
     },
 
     getFollowState() {
+        const legacyFakeFollowerIds = new Set(["f1", "f2", "f3"]);
         try {
             const raw = localStorage.getItem("twinlab_social_follows_v1");
-            if (raw) return JSON.parse(raw);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                const origFollowers = Array.isArray(parsed?.followers) ? parsed.followers : [];
+                const cleanFollowers = origFollowers.filter((f) => f && !legacyFakeFollowerIds.has(f.id));
+                const cleaned = {
+                    following: parsed?.following || {},
+                    followers: cleanFollowers
+                };
+                if (cleanFollowers.length !== origFollowers.length) {
+                    localStorage.setItem("twinlab_social_follows_v1", JSON.stringify(cleaned));
+                }
+                return cleaned;
+            }
         } catch {}
         return {
             following: {},
-            followers: [
-                { id: "f1", name: "Arjun ECE", handle: "Robotics & ESP32" },
-                { id: "f2", name: "Maya R.", handle: "Autonomous Vehicles" },
-                { id: "f3", name: "Dev Patel", handle: "Drone Flight Lab" }
-            ]
+            followers: []
         };
     },
 

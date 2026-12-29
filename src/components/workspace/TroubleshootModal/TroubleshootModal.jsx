@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { 
     TROUBLESHOOTING_CHALLENGES, 
     getSolvedChallenges, 
@@ -39,13 +40,14 @@ export default function TroubleshootModal({
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [isOpen, onClose]);
 
-    if (!isOpen) return null;
-
     const currentChallenge = TROUBLESHOOTING_CHALLENGES.find(c => c.id === selectedChallengeId) || TROUBLESHOOTING_CHALLENGES[0];
     const isSolved = solvedList.includes(currentChallenge.id);
 
     const handleLoadChallenge = () => {
         if (onLoadCircuit && currentChallenge.circuitSetup) {
+            if (components && components.length > 0 && !window.confirm(`Replace current workspace with "${currentChallenge.title}"? Unsaved changes in the current canvas will be replaced.`)) {
+                return;
+            }
             onLoadCircuit(currentChallenge.circuitSetup, currentChallenge);
             setValidationResult({
                 success: null,
@@ -85,8 +87,24 @@ export default function TroubleshootModal({
     }, 0);
 
     return (
-        <div className="troubleshoot-modal-overlay" onClick={onClose}>
-            <div className="troubleshoot-modal-card" onClick={(e) => e.stopPropagation()}>
+        <AnimatePresence>
+            {isOpen && (
+                <motion.div
+                    className="troubleshoot-modal-overlay"
+                    onClick={onClose}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.18 }}
+                >
+                    <motion.div
+                        className="troubleshoot-modal-card"
+                        onClick={(e) => e.stopPropagation()}
+                        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    >
                 {/* Header */}
                 <div className="troubleshoot-header">
                     <div className="troubleshoot-title-group">
@@ -260,7 +278,9 @@ export default function TroubleshootModal({
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
+                    </motion.div>
+                </motion.div>
+            )}
+        </AnimatePresence>
     );
 }

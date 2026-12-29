@@ -49,8 +49,6 @@ export default function BluetoothTerminalModal({ isOpen, onClose }) {
         logEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [btState.logs.length]);
 
-    if (!isOpen) return null;
-
     const handleSend = (e) => {
         e.preventDefault();
         const txt = input.trim();
@@ -76,6 +74,7 @@ export default function BluetoothTerminalModal({ isOpen, onClose }) {
 
     return createPortal(
         <AnimatePresence>
+            {isOpen && (
             <motion.div
                 className="bt-modal-backdrop"
                 initial={{ opacity: 0 }}
@@ -201,6 +200,7 @@ export default function BluetoothTerminalModal({ isOpen, onClose }) {
                     </form>
                 </motion.div>
             </motion.div>
+            )}
         </AnimatePresence>,
         document.body
     );

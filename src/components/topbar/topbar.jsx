@@ -5,6 +5,7 @@ import { useTheme } from "../../context/ThemeContext";
 import { TwinLabLogo } from "../common/TwinLabLogo";
 import { ThemeSelector } from "../common/ThemeSelector";
 import { LoginModal } from "../auth/LoginModal";
+import { ConfirmLogoutModal } from "../auth/ConfirmLogoutModal";
 import { NotificationsModal, SESSION_UPDATES } from "../common/NotificationsModal";
 import { ComponentAvatar, useComponentAvatar } from "../profile/ComponentAvatar";
 import authService from "../../services/authService";
@@ -14,7 +15,9 @@ function Topbar({ onOpenWorkspace }) {
     const [user, setUser] = useState(authService.getCurrentUser());
     const componentAvatarId = useComponentAvatar();
     const [showLoginModal, setShowLoginModal] = useState(false);
+    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [showProfileMenu, setShowProfileMenu] = useState(false);
+    const [canInstallPwa, setCanInstallPwa] = useState(() => Boolean(typeof window !== "undefined" && window.__twinlabInstallPrompt));
     const [showNotifModal, setShowNotifModal] = useState(false);
     const [unreadNotifCount, setUnreadNotifCount] = useState(() => {
         try {
@@ -35,12 +38,27 @@ function Topbar({ onOpenWorkspace }) {
             } catch (e) {}
         };
         window.addEventListener("twinlab:notifications_updated", updateUnread);
-        return () => window.removeEventListener("twinlab:notifications_updated", updateUnread);
+        const onInstallReady = () => setCanInstallPwa(true);
+        window.addEventListener("twinlab:pwa_install_ready", onInstallReady);
+        return () => {
+            window.removeEventListener("twinlab:notifications_updated", updateUnread);
+            window.removeEventListener("twinlab:pwa_install_ready", onInstallReady);
+        };
     }, []);
 
     useEffect(() => {
         const unsubscribe = authService.subscribe((u) => setUser(u));
         return () => unsubscribe();
+    }, []);
+
+    useEffect(() => {
+        try {
+            if (sessionStorage.getItem("twinlab_open_login_after_logout") === "1") {
+                sessionStorage.removeItem("twinlab_open_login_after_logout");
+                const timer = setTimeout(() => setShowLoginModal(true), 240);
+                return () => clearTimeout(timer);
+            }
+        } catch {}
     }, []);
 
     const handleProfileClick = () => {
@@ -49,8 +67,8 @@ function Topbar({ onOpenWorkspace }) {
     };
 
     const handleLogout = () => {
-        authService.logout();
         setShowProfileMenu(false);
+        setShowLogoutConfirm(true);
     };
 
     return (
@@ -73,6 +91,21 @@ function Topbar({ onOpenWorkspace }) {
             <div className="topbar-actions topbar-glass-pill">
                 {/* Platform Themes Custom Professional Dropdown */}
                 <ThemeSelector />
+
+                {/* Download / Install Desktop App Page */}
+                {!window?.twinlabDesktop?.isDesktopApp && (
+                    <motion.button
+                        className="action-btn"
+                        onClick={() => window.dispatchEvent(new CustomEvent("twinlab:open_download"))}
+                        whileHover={{ scale: 1.06 }}
+                        whileTap={{ scale: 0.94 }}
+                        title="Download Desktop App (.exe / PWA)"
+                        type="button"
+                        style={{ color: canInstallPwa ? "#38bdf8" : undefined }}
+                    >
+                        <i className="ri-install-line"></i>
+                    </motion.button>
+                )}
 
                 {/* Theme Toggle (Quick Sun/Moon) */}
                 <motion.button 
@@ -214,6 +247,12 @@ function Topbar({ onOpenWorkspace }) {
                 isOpen={showLoginModal} 
                 onClose={() => setShowLoginModal(false)}
                 onLoginSuccess={(u) => setUser(u)}
+            />
+
+            {/* Confirm Log Out Popup */}
+            <ConfirmLogoutModal
+                isOpen={showLogoutConfirm}
+                onClose={() => setShowLogoutConfirm(false)}
             />
         </header>
     );

@@ -3614,6 +3614,23 @@
 }
 
 /* 2. Capacitors Dielectric Electric Field Pulse */
+.motor-mode-anim {
+    animation: motorModeReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: center center;
+}
+
+@keyframes motorModeReveal {
+    0% {
+        opacity: 0;
+        transform: perspective(500px) scale(0.84) rotateX(18deg);
+        filter: blur(2px);
+    }
+    100% {
+        opacity: 1;
+        transform: perspective(500px) scale(1) rotateX(0deg);
+        filter: blur(0);
+    }
+}
 .ceramic-disc.active-dielectric,
 .elec-can-body.active-dielectric {
     box-shadow: inset 0 0 8px rgba(56, 189, 248, 0.6), 0 0 12px rgba(56, 189, 248, 0.5);

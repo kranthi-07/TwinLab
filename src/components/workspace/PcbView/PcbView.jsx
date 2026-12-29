@@ -180,6 +180,22 @@ function PcbView({
         return errs;
     }, [footprints, liveTraces, boardW, boardH]);
 
+    const overlapCount = useMemo(() => {
+        let overlaps = 0;
+        for (let i = 0; i < footprints.length; i++) {
+            const a = footprints[i];
+            for (let j = i + 1; j < footprints.length; j++) {
+                const b = footprints[j];
+                const sepX = a.x + a.w + 4 <= b.x || b.x + b.w + 4 <= a.x;
+                const sepY = a.y + a.h + 4 <= b.y || b.y + b.h + 4 <= a.y;
+                if (!sepX && !sepY) overlaps++;
+            }
+        }
+        return overlaps;
+    }, [footprints]);
+
+    const drcErrorsTotal = unroutedNets.length + offBoardCount + overlapCount;
+
     // Delete selected trace with Delete/Backspace
     useEffect(() => {
         const onKey = (e) => {
@@ -406,10 +422,10 @@ function PcbView({
                     <button type="button" className="pcb-btn" onClick={() => { setTraces([]); setVias([]); setPendingPad(null); }}>
                         Clear
                     </button>
-                    <span className={`pcb-drc-pill ${unroutedNets.length === 0 && offBoardCount === 0 ? "ok" : "warn"}`}>
-                        DRC: {unroutedNets.length === 0 && offBoardCount === 0
+                    <span className={`pcb-drc-pill ${drcErrorsTotal === 0 ? "ok" : "warn"}`}>
+                        DRC: {drcErrorsTotal === 0
                             ? "PASS (0 Errors)"
-                            : `${unroutedNets.length} Unrouted${offBoardCount > 0 ? ` · ${offBoardCount} Off-Board` : ""}`}
+                            : `${unroutedNets.length} Unrouted${offBoardCount > 0 ? ` · ${offBoardCount} Off-Board` : ""}${overlapCount > 0 ? ` · ${overlapCount} Overlap` : ""}`}
                     </span>
                     <button type="button" className="pcb-btn primary" onClick={exportGerberBundle}>
                         <i className="ri-download-2-line"></i>

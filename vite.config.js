@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import os from 'node:os'
+import fs from 'node:fs'
+import path from 'node:path'
 
 function getLanIps() {
   const nets = os.networkInterfaces()
@@ -67,6 +69,21 @@ function twinlabWifiRelayPlugin() {
       }, 15000)
 
       server.httpServer?.on('close', () => clearInterval(keepAlive))
+
+      server.middlewares.use('/downloads/TwinLab-X-Setup-3.0.0.exe', (req, res, next) => {
+        const exePath = path.resolve(process.cwd(), 'release', 'TwinLab X Setup 3.0.0.exe')
+        if (!fs.existsSync(exePath)) return next()
+        const stat = fs.statSync(exePath)
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'application/octet-stream')
+        res.setHeader('Content-Length', stat.size)
+        res.setHeader('Content-Disposition', 'attachment; filename="TwinLab X Setup 3.0.0.exe"')
+        if (req.method === 'HEAD') {
+          res.end()
+          return
+        }
+        fs.createReadStream(exePath).pipe(res)
+      })
 
       server.middlewares.use('/api/wifi-remote', (req, res, next) => {
         const reqUrl = new URL(req.url || '/', 'http://localhost')

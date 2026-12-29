@@ -9,10 +9,9 @@ export default function ConfirmDeleteModal({
     onConfirm,
     onCancel
 }) {
-    if (!isOpen) return null;
-
     return createPortal(
         <AnimatePresence>
+            {isOpen && (
             <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -110,6 +109,7 @@ export default function ConfirmDeleteModal({
                     </div>
                 </motion.div>
             </motion.div>
+            )}
         </AnimatePresence>,
         document.body
     );

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import collaborationService from "../../../services/collaborationService.js";
 import "./CollaborationModal.css";
 
@@ -60,7 +61,6 @@ export default function CollaborationModal({
         return () => unsubscribe();
     }, [isOpen]);
 
-    if (!isOpen) return null;
 
     const handleCreateRoom = () => {
         collaborationService.setProfile(nameInput, roleInput, colorInput);
@@ -115,8 +115,24 @@ export default function CollaborationModal({
     };
 
     return (
-        <div className="collab-modal-overlay" onClick={onClose}>
-            <div className="collab-modal-card" onClick={(e) => e.stopPropagation()}>
+        <AnimatePresence>
+            {isOpen && (
+                <motion.div
+                    className="collab-modal-overlay"
+                    onClick={onClose}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                >
+                    <motion.div
+                        className="collab-modal-card"
+                        onClick={(e) => e.stopPropagation()}
+                        initial={{ opacity: 0, scale: 0.94, y: 12 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.94, y: 12 }}
+                        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    >
                 {/* Header */}
                 <div className="collab-modal-header">
                     <div className="collab-modal-title">
@@ -355,7 +371,9 @@ export default function CollaborationModal({
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
+                    </motion.div>
+                </motion.div>
+            )}
+        </AnimatePresence>
     );
 }

@@ -1439,6 +1439,8 @@ function Dashboard({ onOpenWorkspace }) {
             localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(newProject));
             localStorage.removeItem("twinlab_active_code");
             localStorage.removeItem("twinlab_user_code");
+            localStorage.removeItem("twinlab_active_language");
+            localStorage.removeItem("twinlab_active_filename");
             sessionStorage.removeItem(DRAFT_STORAGE_KEY);
             window.dispatchEvent(new CustomEvent("twinlab:project_saved", { detail: newProject }));
         } catch (e) {}

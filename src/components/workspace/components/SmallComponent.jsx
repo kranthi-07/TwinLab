@@ -3791,7 +3791,7 @@ function SmallComponent({
 
                         {/* 3D WEBGL MOTOR (POWERED BY THREE.JS) */}
                         {isMotor3D ? (
-                            <div className="motor-3d-webgl-wrapper" style={{ position: "absolute", left: -56, top: -145, width: 160, height: 160, pointerEvents: "auto", cursor: "move" }}>
+                            <div key="3d" className="motor-3d-webgl-wrapper motor-mode-anim" style={{ position: "absolute", left: -56, top: -145, width: 160, height: 160, pointerEvents: "auto", cursor: "move" }}>
                                 <Suspense fallback={null}>
                                     <ThreeMotorView 
                                         type="motor-dc"
@@ -3806,7 +3806,7 @@ function SmallComponent({
                             </div>
                         ) : (
                             /* 2D HIGH-FIDELITY MABUCHI 130 MOTOR (MATCHING IMAGE 1 WITH ZERO-OFFSET PROPELLER) */
-                            <div className="motor-2d-stage" style={{ position: "absolute", left: -36, top: -125, width: 120, height: 135, pointerEvents: "auto", cursor: "move" }}>
+                            <div key="2d" className="motor-2d-stage motor-mode-anim" style={{ position: "absolute", left: -36, top: -125, width: 120, height: 135, pointerEvents: "auto", cursor: "move" }}>
                                 <svg viewBox="-36 -125 120 135" width="120" height="135" style={{ overflow: "visible" }}>
                                     <defs>
                                         <radialGradient id={`motor-can-grad-2d-${id}`} cx="38%" cy="32%" r="68%">
@@ -4087,7 +4087,7 @@ function SmallComponent({
 
                         {/* 3D WEBGL YELLOW BO GEARBOX MOTOR (POWERED BY THREE.JS) */}
                         {isMotor3D ? (
-                            <div className="geared-motor-3d-webgl-wrapper" style={{ position: "absolute", left: -56, top: -150, width: 160, height: 160, pointerEvents: "auto", cursor: "move" }}>
+                            <div key="3d" className="geared-motor-3d-webgl-wrapper motor-mode-anim" style={{ position: "absolute", left: -56, top: -150, width: 160, height: 160, pointerEvents: "auto", cursor: "move" }}>
                                 <Suspense fallback={null}>
                                     <ThreeMotorView 
                                         type="motor-geared"
@@ -4103,7 +4103,7 @@ function SmallComponent({
                             </div>
                         ) : (
                             /* 2D HIGH-FIDELITY TT BO GEARED MOTOR (MATCHING USER PHOTO EXACT PROPORTIONS) */
-                            <div className="geared-motor-2d-stage" style={{ position: "absolute", left: -36, top: -175, width: 120, height: 180, pointerEvents: "auto", cursor: "move" }}>
+                            <div key="2d" className="geared-motor-2d-stage motor-mode-anim" style={{ position: "absolute", left: -36, top: -175, width: 120, height: 180, pointerEvents: "auto", cursor: "move" }}>
                                 <svg viewBox="-36 -175 120 180" width="120" height="180" style={{ overflow: "visible" }}>
                                     <defs>
                                         <linearGradient id={`yellow-abs-grad-${id}`} x1="0%" y1="0%" x2="100%" y2="0%">

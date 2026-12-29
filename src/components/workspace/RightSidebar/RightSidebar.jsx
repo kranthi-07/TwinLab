@@ -1,7 +1,35 @@
 import "./RightSidebar.css";
 import { useState, useRef, useEffect } from "react";
 import { ComponentArt } from "../../common/ComponentArt";
+import { COMPONENTS_CATALOG } from "../../../data/componentsCatalog";
 import { getComponentRequirements } from "../../../data/componentRequirements";
+import { getComponentTerminalPoints } from "../../../utils/componentGeometry";
+
+const DEFAULT_PINNED_PART_TYPES = ["resistor", "led-red", "arduino-uno", "battery-9v"];
+
+function getLiveComponentTelemetry(comp, simulationResult) {
+    if (!comp || !simulationResult) return null;
+    const id = comp.id;
+    const maps = [
+        simulationResult.ledStates,
+        simulationResult.resistorStates,
+        simulationResult.capacitorStates,
+        simulationResult.batteryStates,
+        simulationResult.buzzerStates,
+        simulationResult.motorStates,
+        simulationResult.sensorStates,
+        simulationResult.icStates,
+        simulationResult.lcdStates,
+        simulationResult.servoStates,
+        simulationResult.dmmStates,
+        simulationResult.oscilloscopeStates,
+        simulationResult.mcuStates,
+    ];
+    for (const m of maps) {
+        if (m && m[id]) return m[id];
+    }
+    return null;
+}
 
 function Component3DThumbnail({ type }) {
     return <ComponentArt type={type} className="thumb-3d-svg" />;
@@ -449,12 +477,59 @@ function RightSidebar({
     onSelectComponent,
     onUpdateComponent,
     onDeleteComponent,
+    onDeleteWire,
     onRotateComponent,
     onAddComponent,
     simulationResult
 }) {
     const [activeTab, setActiveTab] = useState(null);
     const rightSidebarRef = useRef(null);
+
+    const [pinnedPartTypes, setPinnedPartTypes] = useState(() => {
+        try {
+            const raw = localStorage.getItem("twinlab_pinned_parts");
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) return parsed;
+            }
+        } catch {}
+        return DEFAULT_PINNED_PART_TYPES;
+    });
+
+    const [pinnedProbeIds, setPinnedProbeIds] = useState(() => {
+        try {
+            const raw = localStorage.getItem("twinlab_pinned_probes");
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) return parsed;
+            }
+        } catch {}
+        return [];
+    });
+
+    const [pinPickerValue, setPinPickerValue] = useState("");
+
+    useEffect(() => {
+        try { localStorage.setItem("twinlab_pinned_parts", JSON.stringify(pinnedPartTypes)); } catch {}
+    }, [pinnedPartTypes]);
+
+    useEffect(() => {
+        try { localStorage.setItem("twinlab_pinned_probes", JSON.stringify(pinnedProbeIds)); } catch {}
+    }, [pinnedProbeIds]);
+
+    const togglePinnedPart = (typeOrId) => {
+        if (!typeOrId) return;
+        setPinnedPartTypes((prev) =>
+            prev.includes(typeOrId) ? prev.filter((t) => t !== typeOrId) : [...prev, typeOrId]
+        );
+    };
+
+    const togglePinnedProbe = (compId) => {
+        if (!compId) return;
+        setPinnedProbeIds((prev) =>
+            prev.includes(compId) ? prev.filter((id) => id !== compId) : [...prev, compId]
+        );
+    };
 
     // Close panel on outside click on the screen
     useEffect(() => {
@@ -991,10 +1066,32 @@ function RightSidebar({
                                             ACTIVE WIRES ({wires.length})
                                         </div>
                                         {wires.map((w, idx) => {
-                                            const fromC = components.find(c => c.id === w.fromComponentId);
-                                            const toC = components.find(c => c.id === w.toComponentId);
-                                            const labelA = fromC?.name || w.fromTerminal || "Node A";
-                                            const labelB = toC?.name || w.toTerminal || "Node B";
+                                            const resolveEndpoint = (pt, compId, termHint) => {
+                                                if (compId) {
+                                                    const comp = components.find(c => c.id === compId);
+                                                    const cname = comp?.designator || comp?.name || comp?.type || "Part";
+                                                    return termHint ? `${cname}:${termHint}` : cname;
+                                                }
+                                                if (pt) {
+                                                    let best = null;
+                                                    let bestDist = 20;
+                                                    for (const comp of components) {
+                                                        for (const t of getComponentTerminalPoints(comp)) {
+                                                            const d = Math.hypot(t.x - pt.x, t.y - pt.y);
+                                                            if (d < bestDist) {
+                                                                bestDist = d;
+                                                                best = `${comp.designator || comp.name || comp.type}:${t.term}`;
+                                                            }
+                                                        }
+                                                    }
+                                                    if (best) return best;
+                                                }
+                                                return termHint || "Pin";
+                                            };
+                                            const pStart = w.points?.[0];
+                                            const pEnd = w.points?.[w.points.length - 1];
+                                            const labelA = resolveEndpoint(pStart, w.fromComponentId, w.fromTerminal);
+                                            const labelB = resolveEndpoint(pEnd, w.toComponentId, w.toTerminal);
                                             return (
                                                 <div
                                                     key={w.id || idx}
@@ -1011,9 +1108,17 @@ function RightSidebar({
                                                     }}
                                                 >
                                                     <span style={{ width: 9, height: 9, borderRadius: "50%", background: w.color || "#10b981", flexShrink: 0 }} />
-                                                    <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                                    <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={`${labelA} → ${labelB}`}>
                                                         {labelA} → {labelB}
                                                     </span>
+                                                    {onDeleteWire && w.id && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => onDeleteWire(w.id)}
+                                                            title="Delete Wire"
+                                                            style={{ background: "transparent", border: "none", color: "#f87171", cursor: "pointer", padding: "0 4px", fontSize: 14, lineHeight: 1 }}
+                                                        >×</button>
+                                                    )}
                                                 </div>
                                             );
                                         })}
@@ -1022,13 +1127,233 @@ function RightSidebar({
                             )}
 
                             {/* 4. PINNED TAB */}
-                            {activeTab === "pinned" && (
-                                <Empty
-                                    icon="ri-pushpin-line"
-                                    title="Pinned Benchmarks"
-                                    text="Pin frequently used probe needles or reference voltages."
-                                />
-                            )}
+                            {activeTab === "pinned" && (() => {
+                                const catalogParts = COMPONENTS_CATALOG.filter((c) => c.category !== "starters" && c.id !== "wire");
+                                const activeProbes = components.filter((c) => pinnedProbeIds.includes(c.id));
+                                const isSelPartPinned = selectedComponent && pinnedPartTypes.includes(selectedComponent.type);
+                                const isSelProbePinned = selectedComponent && pinnedProbeIds.includes(selectedComponent.id);
+
+                                return (
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                                        {/* Quick Pin Actions for Selected Component */}
+                                        {selectedComponent && (
+                                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => togglePinnedPart(selectedComponent.type)}
+                                                    style={{
+                                                        flex: 1,
+                                                        minWidth: 110,
+                                                        padding: "7px 10px",
+                                                        borderRadius: 8,
+                                                        fontSize: 11,
+                                                        fontWeight: 600,
+                                                        cursor: "pointer",
+                                                        border: isSelPartPinned ? "1px solid #a855f7" : "1px solid rgba(199,121,255,0.35)",
+                                                        background: isSelPartPinned ? "rgba(168,85,247,0.2)" : "rgba(15,23,42,0.7)",
+                                                        color: isSelPartPinned ? "#e9d5ff" : "#cbd5e1",
+                                                        display: "flex",
+                                                        alignItems: "center",
+                                                        justifyContent: "center",
+                                                        gap: 5
+                                                    }}
+                                                >
+                                                    <i className={isSelPartPinned ? "ri-pushpin-fill" : "ri-pushpin-line"} />
+                                                    <span>{isSelPartPinned ? "Part Pinned" : "Pin Part"}</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => togglePinnedProbe(selectedComponent.id)}
+                                                    style={{
+                                                        flex: 1,
+                                                        minWidth: 110,
+                                                        padding: "7px 10px",
+                                                        borderRadius: 8,
+                                                        fontSize: 11,
+                                                        fontWeight: 600,
+                                                        cursor: "pointer",
+                                                        border: isSelProbePinned ? "1px solid #10b981" : "1px solid rgba(16,185,129,0.35)",
+                                                        background: isSelProbePinned ? "rgba(16,185,129,0.18)" : "rgba(15,23,42,0.7)",
+                                                        color: isSelProbePinned ? "#6ee7b7" : "#cbd5e1",
+                                                        display: "flex",
+                                                        alignItems: "center",
+                                                        justifyContent: "center",
+                                                        gap: 5
+                                                    }}
+                                                >
+                                                    <i className="ri-pulse-line" />
+                                                    <span>{isSelProbePinned ? "Probe Pinned" : "Pin Live Probe"}</span>
+                                                </button>
+                                            </div>
+                                        )}
+
+                                        {/* Live Pinned Probes */}
+                                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 10.5, fontWeight: 700, letterSpacing: "0.06em", color: "#94a3b8", textTransform: "uppercase" }}>
+                                                <span>Live Pinned Probes ({activeProbes.length})</span>
+                                                <span style={{ color: simulationResult?.isSimulating ? "#4ade80" : "#64748b" }}>
+                                                    {simulationResult?.isSimulating ? "● LIVE" : "STANDBY"}
+                                                </span>
+                                            </div>
+                                            {activeProbes.length === 0 ? (
+                                                <div style={{ padding: "10px 12px", borderRadius: 8, background: "rgba(15,23,42,0.5)", border: "1px dashed rgba(148,163,184,0.2)", fontSize: 11, color: "#64748b", textAlign: "center" }}>
+                                                    Select any component on canvas and click <strong>Pin Live Probe</strong> to watch its real-time voltage, current &amp; status.
+                                                </div>
+                                            ) : (
+                                                activeProbes.map((comp) => {
+                                                    const st = getLiveComponentTelemetry(comp, simulationResult);
+                                                    const vVal = st?.voltage ?? st?.voltageDrop ?? st?.v ?? comp.voltage;
+                                                    const cVal = st?.currentMa ?? (st?.current != null ? Number(st.current) * 1000 : null);
+                                                    const isBurned = st?.burned || st?.isBurned || st?.status === "burned" || st?.status === "overload";
+                                                    return (
+                                                        <div
+                                                            key={comp.id}
+                                                            onClick={() => onSelectComponent && onSelectComponent(comp.id)}
+                                                            style={{
+                                                                display: "flex",
+                                                                alignItems: "center",
+                                                                justifyContent: "space-between",
+                                                                gap: 8,
+                                                                padding: "8px 10px",
+                                                                borderRadius: 8,
+                                                                cursor: "pointer",
+                                                                background: isBurned ? "rgba(239,68,68,0.12)" : "rgba(15,23,42,0.75)",
+                                                                border: isBurned ? "1px solid rgba(239,68,68,0.45)" : "1px solid rgba(255,255,255,0.08)"
+                                                            }}
+                                                        >
+                                                            <div style={{ minWidth: 0, flex: 1 }}>
+                                                                <div style={{ fontSize: 12, fontWeight: 600, color: "#f1f5f9", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                                                    {comp.name || comp.type}
+                                                                </div>
+                                                                <div style={{ fontSize: 10.5, fontFamily: "monospace", color: isBurned ? "#fca5a5" : "#38bdf8", marginTop: 2 }}>
+                                                                    {vVal != null ? `${Number(vVal).toFixed(2)}V` : "—"}
+                                                                    {cVal != null ? ` · ${Number(cVal).toFixed(1)}mA` : ""}
+                                                                    {st?.rpm != null ? ` · ${Math.round(st.rpm)} RPM` : ""}
+                                                                    {st?.status ? ` · ${st.status}` : ""}
+                                                                </div>
+                                                            </div>
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => { e.stopPropagation(); togglePinnedProbe(comp.id); }}
+                                                                title="Unpin Probe"
+                                                                style={{ background: "transparent", border: "none", color: "#94a3b8", cursor: "pointer", fontSize: 14, lineHeight: 1 }}
+                                                            >×</button>
+                                                        </div>
+                                                    );
+                                                })
+                                            )}
+                                        </div>
+
+                                        {/* Favorite Parts Quick Access */}
+                                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                                            <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.06em", color: "#94a3b8", textTransform: "uppercase" }}>
+                                                Pinned Favorite Parts ({pinnedPartTypes.length})
+                                            </div>
+                                            <select
+                                                value={pinPickerValue}
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    if (val && !pinnedPartTypes.includes(val)) {
+                                                        setPinnedPartTypes((prev) => [...prev, val]);
+                                                    }
+                                                    setPinPickerValue("");
+                                                }}
+                                                style={{
+                                                    width: "100%",
+                                                    padding: "6px 8px",
+                                                    borderRadius: 8,
+                                                    background: "rgba(15,23,42,0.85)",
+                                                    border: "1px solid rgba(199,121,255,0.3)",
+                                                    color: "#cbd5e1",
+                                                    fontSize: 11.5,
+                                                    outline: "none"
+                                                }}
+                                            >
+                                                <option value="">+ Pin a component to quick access...</option>
+                                                {catalogParts
+                                                    .filter((c) => !pinnedPartTypes.includes(c.id))
+                                                    .map((c) => (
+                                                        <option key={c.id} value={c.id}>{c.name}</option>
+                                                    ))}
+                                            </select>
+
+                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                                                {pinnedPartTypes.map((pType) => {
+                                                    const meta = catalogParts.find((c) => c.id === pType || c.type === pType);
+                                                    const label = meta?.name || pType;
+                                                    return (
+                                                        <div
+                                                            key={pType}
+                                                            draggable
+                                                            onDragStart={(e) => {
+                                                                e.dataTransfer.setData("componentType", meta?.type || pType);
+                                                                e.dataTransfer.setData("componentName", label);
+                                                            }}
+                                                            onClick={() => {
+                                                                if (onAddComponent) {
+                                                                    onAddComponent({
+                                                                        type: meta?.type || pType,
+                                                                        name: label,
+                                                                        width: meta?.width,
+                                                                        height: meta?.height,
+                                                                    });
+                                                                }
+                                                            }}
+                                                            title={`Click or drag to add ${label}`}
+                                                            style={{
+                                                                display: "flex",
+                                                                alignItems: "center",
+                                                                justifyContent: "space-between",
+                                                                gap: 6,
+                                                                padding: "7px 8px",
+                                                                borderRadius: 8,
+                                                                background: "rgba(15,23,42,0.75)",
+                                                                border: "1px solid rgba(255,255,255,0.08)",
+                                                                cursor: "pointer",
+                                                                fontSize: 11,
+                                                                color: "#e2e8f0"
+                                                            }}
+                                                        >
+                                                            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
+                                                                <i className={meta?.icon || "ri-cpu-line"} style={{ color: "#c779ff", marginRight: 5 }} />
+                                                                {label}
+                                                            </span>
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => { e.stopPropagation(); togglePinnedPart(pType); }}
+                                                                title="Unpin Part"
+                                                                style={{ background: "transparent", border: "none", color: "#64748b", cursor: "pointer", fontSize: 13, lineHeight: 1 }}
+                                                            >×</button>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+
+                                        {/* Quick Voltage & Limit Benchmarks */}
+                                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                                            <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.06em", color: "#94a3b8", textTransform: "uppercase" }}>
+                                                Reference Benchmarks
+                                            </div>
+                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5, fontSize: 10.5, fontFamily: "monospace" }}>
+                                                {[
+                                                    { k: "USB / TTL", v: "5.0V" },
+                                                    { k: "CMOS Logic", v: "3.3V" },
+                                                    { k: "3S LiPo", v: "11.1V" },
+                                                    { k: "LED Max", v: "20 mA" },
+                                                    { k: "Si Diode Vf", v: "0.7 V" },
+                                                    { k: "GPIO Max", v: "40 mA" }
+                                                ].map((b) => (
+                                                    <div key={b.k} style={{ display: "flex", justifyContent: "space-between", padding: "5px 8px", borderRadius: 6, background: "rgba(15,23,42,0.55)", border: "1px solid rgba(255,255,255,0.06)" }}>
+                                                        <span style={{ color: "#94a3b8" }}>{b.k}</span>
+                                                        <span style={{ color: "#c779ff", fontWeight: 700 }}>{b.v}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })()}
                         </div>
                     </>
                 )}

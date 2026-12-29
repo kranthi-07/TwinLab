@@ -443,11 +443,10 @@ function ComponentSearchModal({
         onClose();
     };
 
-    if (!isOpen) return null;
-
     return (
         <AnimatePresence>
-            <div className="search-modal-backdrop" onClick={onClose}>
+            {isOpen && (
+            <motion.div className="search-modal-backdrop" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
                 <motion.div 
                     className="search-modal-card"
                     initial={{ opacity: 0, scale: 0.95, y: -20 }}
@@ -539,7 +538,8 @@ function ComponentSearchModal({
                         <span>{filteredResults.length} components available</span>
                     </div>
                 </motion.div>
-            </div>
+            </motion.div>
+            )}
         </AnimatePresence>
     );
 }

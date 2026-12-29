@@ -114,6 +114,15 @@ const COMPONENT_META = {
     "camera-fpv": { label: "FPV / ESP32-CAM", icon: "ri-camera-lens-line" },
     "module-microsd": { label: "MicroSD Logger", icon: "ri-sd-card-line" },
     "led-matrix-max7219": { label: "MAX7219 8x8 Matrix", icon: "ri-grid-fill" },
+    "led-red": { label: "Red LED (5mm)", icon: "ri-lightbulb-line" },
+    "led-green": { label: "Green LED (5mm)", icon: "ri-lightbulb-line" },
+    "push-button": { label: "Pushbutton", icon: "ri-radio-button-line" },
+    "oled-spi": { label: "0.96\" SPI OLED (SSD1306)", icon: "ri-smartphone-line" },
+    "neopixel-strip": { label: "NeoPixel Strip (8-LED)", icon: "ri-rainbow-line" },
+    "module-lora": { label: "SX1278 LoRa Radio", icon: "ri-wireless-charging-line" },
+    "module-nrf24": { label: "nRF24L01+ 2.4GHz RF", icon: "ri-base-station-line" },
+    "module-can": { label: "MCP2515 CAN Bus", icon: "ri-route-line" },
+    "module-bluetooth": { label: "HC-05 Bluetooth", icon: "ri-bluetooth-line" },
 };
 
 const WIRE_COLORS = [
@@ -3029,6 +3038,14 @@ function TopFloatingBar({
                                         </div>
                                     )}
 
+                                    {/* LM358 Dual Op-Amp */}
+                                    {selectedComponent.type === "ic-lm358" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-pulse-line"></i>
+                                            <span>Dual Op-Amp • 3–32V • 8-Pin DIP</span>
+                                        </div>
+                                    )}
+
                                     {/* Variable Bench DC Power Supply — All Functions */}
                                     {selectedComponent.type === "dc-supply" && (
                                         <div className="inspector-inline-control-group" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -3310,7 +3327,7 @@ function TopFloatingBar({
                                     )}
 
                                     {/* LED */}
-                                    {selectedComponent.type === "led" && (
+                                    {(selectedComponent.type === "led" || selectedComponent.type === "led-red" || selectedComponent.type === "led-green") && (
                                         <div className="inspector-led-controls">
                                             <div className="inspector-label-inline">Color</div>
                                             <div className="wire-color-swatches compact-swatches">
@@ -3381,7 +3398,7 @@ function TopFloatingBar({
                                     )}
 
                                     {/* Pushbutton */}
-                                    {(selectedComponent.type === "button" || selectedComponent.type === "pushbutton") && (
+                                    {(selectedComponent.type === "button" || selectedComponent.type === "pushbutton" || selectedComponent.type === "push-button") && (
                                         <div className="inspector-simple-badge-row">
                                             <i className="ri-radio-button-line"></i>
                                             <span>Tactile Momentary SPST</span>
@@ -3415,8 +3432,8 @@ function TopFloatingBar({
                                         </div>
                                     )}
 
-                                    {/* NeoPixel Ring 12-LED */}
-                                    {selectedComponent.type === "neopixel-ring" && (
+                                    {/* NeoPixel Ring 12-LED / Strip 8-LED */}
+                                    {(selectedComponent.type === "neopixel-ring" || selectedComponent.type === "neopixel-strip") && (
                                         <div className="inspector-led-controls">
                                             <div className="inspector-label-inline">Preset</div>
                                             <div className="wire-color-swatches compact-swatches">
@@ -3433,12 +3450,12 @@ function TopFloatingBar({
                                                         type="button"
                                                         className="color-swatch-btn"
                                                         style={{ "--swatch-color": c.color }}
-                                                        onClick={() => onUpdateComponent && onUpdateComponent(selectedComponent.id, { neopixelColors: Array(12).fill(c.color) })}
+                                                        onClick={() => onUpdateComponent && onUpdateComponent(selectedComponent.id, { neopixelColors: Array(selectedComponent.type === "neopixel-strip" ? 8 : 12).fill(c.color) })}
                                                         title={`Set All ${c.name}`}
                                                     />
                                                 ))}
                                             </div>
-                                            <span className="specs-subtext">12× WS2812B</span>
+                                            <span className="specs-subtext">{selectedComponent.type === "neopixel-strip" ? "8× WS2812B Strip" : "12× WS2812B"}</span>
                                         </div>
                                     )}
 
@@ -3622,10 +3639,59 @@ function TopFloatingBar({
                                     )}
 
                                     {/* Diode */}
-                                    {selectedComponent.type === "diode" && (
+                                    {(selectedComponent.type === "diode" || selectedComponent.type === "diode-1n4007" || selectedComponent.type === "diode-1n4148") && (
                                         <div className="inspector-simple-badge-row">
                                             <i className="ri-arrow-right-s-line"></i>
-                                            <span>1N4007 Rectifier • 0.7V Vf • 1A</span>
+                                            <span>
+                                                {selectedComponent.type === "diode-1n4148"
+                                                    ? "1N4148 Signal • 0.7V Vf • 200mA • 4ns"
+                                                    : "1N4007 Rectifier • 0.7V Vf • 1A"}
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    {/* Rotary Encoder (KY-040) */}
+                                    {selectedComponent.type === "rotary-encoder" && (
+                                        <div className="inspector-inline-control-group" style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                                            <span style={{ fontSize: 11, color: "#94a3b8" }}>Steps:</span>
+                                            <button
+                                                type="button"
+                                                onClick={() => onUpdateComponent(selectedComponent.id, { value: (selectedComponent.value ?? 0) - 1 })}
+                                                style={{ padding: "2px 8px", borderRadius: 6, fontSize: 11, fontWeight: 700, border: "1px solid #475569", background: "rgba(30,41,59,0.8)", color: "#e2e8f0", cursor: "pointer" }}
+                                            >↺ -1</button>
+                                            <span style={{ fontSize: 11, color: "#38bdf8", fontFamily: "monospace", minWidth: 28, textAlign: "center" }}>{selectedComponent.value ?? 0}</span>
+                                            <button
+                                                type="button"
+                                                onClick={() => onUpdateComponent(selectedComponent.id, { value: (selectedComponent.value ?? 0) + 1 })}
+                                                style={{ padding: "2px 8px", borderRadius: 6, fontSize: 11, fontWeight: 700, border: "1px solid #475569", background: "rgba(30,41,59,0.8)", color: "#e2e8f0", cursor: "pointer" }}
+                                            >+1 ↻</button>
+                                            <span className="specs-subtext">20 PPR</span>
+                                        </div>
+                                    )}
+
+                                    {/* Wireless & Bus Modules */}
+                                    {selectedComponent.type === "module-lora" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-wireless-charging-line"></i>
+                                            <span>SX1278 LoRa • 433/915 MHz • SPI • 3.3V</span>
+                                        </div>
+                                    )}
+                                    {selectedComponent.type === "module-nrf24" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-base-station-line"></i>
+                                            <span>nRF24L01+ • 2.4 GHz ISM • SPI • 3.3V</span>
+                                        </div>
+                                    )}
+                                    {selectedComponent.type === "module-can" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-route-line"></i>
+                                            <span>MCP2515 CAN Bus • 500 kbps • SPI</span>
+                                        </div>
+                                    )}
+                                    {selectedComponent.type === "module-bluetooth" && (
+                                        <div className="inspector-simple-badge-row">
+                                            <i className="ri-bluetooth-line"></i>
+                                            <span>HC-05 Bluetooth • 9600 bps • UART</span>
                                         </div>
                                     )}
 
@@ -3707,15 +3773,9 @@ function TopFloatingBar({
                                         </div>
                                     )}
 
-                                    {/* MCU */}
-                                    {(selectedComponent.type?.startsWith("arduino") || selectedComponent.type?.startsWith("esp32")) && (
+                                    {/* MCU Edit Firmware Button (All 19 MCUs) */}
+                                    {["arduino-uno", "arduino-mega", "arduino-nano", "esp32", "esp32-devkit", "esp32-s3", "esp8266-nodemcu", "rpi-pico", "stm32-nucleo", "stm32-blue-pill", "stm32-bluepill", "stm32-black-pill", "nxp-lpc1768", "ti-tiva-c", "ti-msp430", "pic18f4550", "nordic-nrf52840", "attiny85", "teensy-41"].includes(selectedComponent.type) && (
                                         <div className="inspector-mcu-row">
-                                            <span className="specs-subtext">
-                                                {selectedComponent.type === "arduino-mega" ? "Mega 2560" :
-                                                 selectedComponent.type === "arduino-nano" ? "Nano 328P" :
-                                                 selectedComponent.type === "esp32" || selectedComponent.type === "esp32-devkit" || selectedComponent.type === "esp32-s3" ? "ESP32-S3" :
-                                                 "Uno 328P"}
-                                            </span>
                                             <button
                                                 type="button"
                                                 className="edit-firmware-pill-btn"

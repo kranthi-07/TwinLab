@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { COMPONENTS_CATALOG } from "../../data/componentsCatalog";
 import { getComponentRequirements } from "../../data/componentRequirements";
@@ -26,18 +27,40 @@ const VOLTAGE_FILTERS = [
 
 function getCategoryForComponent(comp) {
     const id = comp.id?.toLowerCase() || "";
-    if (id.startsWith("arduino") || id.startsWith("esp32") || id.startsWith("rpi") || id.startsWith("stm32") || id.startsWith("attiny") || id.startsWith("teensy") || id.startsWith("esp8266")) return "mcu";
     if (id.startsWith("breadboard")) return "boards";
-    if (id.includes("lcd") || id.startsWith("led") || id === "buzzer" || id.includes("motor") || id.includes("servo") || id.includes("segment") || id.includes("oled")) return "outputs";
+    if (
+        comp.category === "boards" ||
+        id.startsWith("arduino") || id.startsWith("esp32") || id.startsWith("rpi") ||
+        id.startsWith("stm32") || id.startsWith("attiny") || id.startsWith("teensy") ||
+        id.startsWith("esp8266") || id.includes("lpc1768") || id.includes("tiva") ||
+        id.includes("msp430") || id.includes("pic18") || id.includes("nrf52")
+    ) return "mcu";
+    if (
+        id.includes("lcd") || id.startsWith("led") || id === "buzzer" ||
+        id.includes("motor") || id.includes("servo") || id.includes("segment") ||
+        id.includes("oled") || id.includes("neopixel") || id.includes("matrix") ||
+        id.includes("ws2812") || id.includes("tft") || id.includes("epaper")
+    ) return "outputs";
     if (id.startsWith("battery") || id.includes("voltage") || id.includes("power") || id.includes("supply")) return "power";
-    if (id.includes("sensor") || id.includes("pir") || id.includes("ultrasonic") || id.includes("photo") || id.includes("switch") || id.includes("button") || id === "potentiometer" || id.includes("temp") || id.includes("soil") || id.includes("joystick")) return "sensors";
+    if (id.includes("sensor") || id.includes("pir") || id.includes("ultrasonic") || id.includes("photo") || id.includes("switch") || id.includes("button") || id === "potentiometer" || id.includes("temp") || id.includes("soil") || id.includes("joystick") || id.includes("keypad") || id.includes("rfid") || id.includes("gps")) return "sensors";
     return "passives";
 }
 
 function getVoltageCategory(comp) {
     const id = comp.id?.toLowerCase() || "";
-    if (id.includes("esp") || id.includes("pico") || id.includes("stm32") || id.includes("teensy")) return "3.3v";
-    if (id.includes("arduino") || id.includes("5v") || id.includes("ttl") || id.includes("ultrasonic") || id.includes("lcd")) return "5v";
+    if (
+        id.includes("esp") || id.includes("pico") || id.includes("stm32") ||
+        id.includes("teensy") || id.includes("lpc1768") || id.includes("tiva") ||
+        id.includes("msp430") || id.includes("nrf52") || id.includes("oled") ||
+        id.includes("lora") || id.includes("nrf24")
+    ) return "3.3v";
+    if (
+        id.includes("arduino") || id.includes("5v") || id.includes("ttl") ||
+        id.includes("ultrasonic") || id.includes("lcd") || id.includes("pic18") ||
+        id.includes("attiny") || id.includes("servo") || id.includes("relay") ||
+        id.includes("matrix") || id.includes("neopixel") || id.includes("ws2812") ||
+        id.includes("hc-05") || id.includes("hc-06")
+    ) return "5v";
     return "passive";
 }
 
@@ -936,7 +959,10 @@ export default function ComponentsPage({ onOpenWorkspace }) {
                                             <tr 
                                                 key={comp.id}
                                                 className={`datasheet-table-row ${isSelected ? "selected" : ""}`}
-                                                onClick={() => handleSelectComponent(comp)}
+                                                onClick={() => {
+                                                    handleSelectComponent(comp);
+                                                    setInspectedComp(comp);
+                                                }}
                                             >
                                                 <td>
                                                     <div className="table-part-cell">
@@ -1032,7 +1058,12 @@ export default function ComponentsPage({ onOpenWorkspace }) {
                                             <div
                                                 key={comp.id}
                                                 className={`component-library-card ${isSelected && viewMode === "studio" ? "is-selected-workbench" : ""}`}
-                                                onClick={() => handleSelectComponent(comp)}
+                                                onClick={() => {
+                                                    handleSelectComponent(comp);
+                                                    if (viewMode !== "studio") {
+                                                        setInspectedComp(comp);
+                                                    }
+                                                }}
                                             >
                                                 {/* Art Stage with Floating Spec Badges */}
                                                 <div className="card-artwork-frame">
@@ -1181,18 +1212,26 @@ export default function ComponentsPage({ onOpenWorkspace }) {
                 </main>
             </div>
 
-            {/* FULL INSPECTOR MODAL (When clicking inspect or test in Grid view) */}
-            <AnimatePresence>
-                {inspectedComp && (
-                    <div className="inspector-modal-backdrop" onClick={() => setInspectedComp(null)}>
+            {/* FULL INSPECTOR MODAL (When clicking inspect or test in Grid view — Portal above Topbar) */}
+            {typeof document !== "undefined" && createPortal(
+                <AnimatePresence>
+                    {inspectedComp && (
                         <motion.div
-                            className="inspector-modal-window"
-                            initial={{ opacity: 0, scale: 0.95, y: 15 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: 15 }}
-                            transition={{ duration: 0.2 }}
-                            onClick={(e) => e.stopPropagation()}
+                            className="inspector-modal-backdrop"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.18 }}
+                            onClick={() => setInspectedComp(null)}
                         >
+                            <motion.div
+                                className="inspector-modal-window"
+                                initial={{ opacity: 0, scale: 0.95, y: 15 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.95, y: 15 }}
+                                transition={{ duration: 0.2 }}
+                                onClick={(e) => e.stopPropagation()}
+                            >
                             {/* Modal Header */}
                             <div className="modal-top-bar">
                                 <div className="modal-title-wrap">
@@ -1286,10 +1325,12 @@ export default function ComponentsPage({ onOpenWorkspace }) {
                                     <span>Insert into Workspace</span>
                                 </button>
                             </div>
+                            </motion.div>
                         </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
+                    )}
+                </AnimatePresence>,
+                document.body
+            )}
 
             {pinoutComp && (
                 <PinoutInspectorModal

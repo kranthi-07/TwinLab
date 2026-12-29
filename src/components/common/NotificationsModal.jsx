@@ -215,13 +215,12 @@ export function NotificationsModal({ isOpen, onClose, onUnreadChange }) {
         }
     };
 
-    if (!isOpen) return null;
-
     const unreadCount = SESSION_UPDATES.filter(u => !readIds.includes(u.id)).length;
 
     return (
         <AnimatePresence>
-            <div className="notif-dropdown-backdrop" onClick={onClose}>
+            {isOpen && (
+            <motion.div className="notif-dropdown-backdrop" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
                 <motion.div 
                     className="notif-dropdown-menu"
                     onClick={(e) => e.stopPropagation()}
@@ -309,7 +308,8 @@ export function NotificationsModal({ isOpen, onClose, onUnreadChange }) {
                         })}
                     </div>
                 </motion.div>
-            </div>
+            </motion.div>
+            )}
         </AnimatePresence>
     );
 }

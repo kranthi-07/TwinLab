@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import authService from "../../services/authService";
+import authService, { isAdminUser } from "../../services/authService";
 import { ComponentAvatar, useComponentAvatar } from "../profile/ComponentAvatar";
 import "./sidebar.css";
 
@@ -125,7 +125,20 @@ function Sidebar({ onOpenWorkspace, activeTab = "Dashboard", onSelectTab }) {
 
             {/* Nav Items */}
             <div className="dock-items-group">
-                {MENU_ITEMS.map((item) => {
+                {(isAdminUser(user)
+                    ? [
+                        ...MENU_ITEMS,
+                        {
+                            id: "Admin",
+                            icon: "ri-shield-keyhole-line",
+                            title: "Admin",
+                            desc: "Posts & Site Control",
+                            badge: "ADMIN",
+                            color: "#f43f5e"
+                        }
+                    ]
+                    : MENU_ITEMS
+                ).map((item) => {
                     const isActive = activeTab === item.id;
                     return (
                         <button
