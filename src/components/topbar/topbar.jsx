@@ -95,15 +95,16 @@ function Topbar({ onOpenWorkspace }) {
                 {/* Download / Install Desktop App Page */}
                 {!window?.twinlabDesktop?.isDesktopApp && (
                     <motion.button
-                        className="action-btn"
+                        className="action-btn topbar-download-btn"
                         onClick={() => window.dispatchEvent(new CustomEvent("twinlab:open_download"))}
-                        whileHover={{ scale: 1.06 }}
-                        whileTap={{ scale: 0.94 }}
+                        whileHover={{ scale: 1.04 }}
+                        whileTap={{ scale: 0.96 }}
                         title="Download Desktop App (.exe / PWA)"
                         type="button"
                         style={{ color: canInstallPwa ? "#38bdf8" : undefined }}
                     >
                         <i className="ri-install-line"></i>
+                        <span className="topbar-download-label">Download</span>
                     </motion.button>
                 )}
 

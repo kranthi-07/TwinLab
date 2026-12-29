@@ -41,6 +41,23 @@
     border-bottom-color: rgba(56, 189, 248, 0.16);
 }
 
+.topbar-download-btn {
+    width: auto !important;
+    padding: 0 12px !important;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+@media (max-width: 560px) {
+    .topbar-download-label {
+        display: none;
+    }
+    .topbar-download-btn {
+        padding: 0 10px !important;
+    }
+}
+
 .topbar-corner-decor {
     display: none;
 }
@@ -57,6 +74,8 @@
 /* Crisp Frosted Glass in Light Mode */
 [data-theme-category="light"] .topbar-glass-pill {
     background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
     border: 1px solid rgba(15, 23, 42, 0.1);
     box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
