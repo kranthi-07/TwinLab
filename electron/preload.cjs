@@ -25,8 +25,7 @@ if (typeof window !== "undefined") {
       const style = document.createElement("style");
       style.id = "twinlab-desktop-titlebar-style";
       style.textContent = `
-        html.twinlab-desktop::before {
-          content: "TwinLab X";
+        #twinlab-desktop-titlebar {
           position: fixed;
           top: 0;
           left: 0;
@@ -34,28 +33,53 @@ if (typeof window !== "undefined") {
           height: 32px;
           background: transparent;
           border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-          color: var(--text-muted, #94a3b8);
-          font-family: var(--font-sans, system-ui, sans-serif);
-          font-size: 11.5px;
-          font-weight: 700;
-          letter-spacing: 0.04em;
           display: flex;
           align-items: center;
-          padding-left: 14px;
+          gap: 8px;
+          padding: 0 140px 0 14px;
           z-index: 999999;
           -webkit-app-region: drag;
           user-select: none;
-          pointer-events: auto;
+          font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+        }
+        #twinlab-desktop-titlebar .tlx-tb-name {
+          font-size: 12px;
+          font-weight: 800;
+          letter-spacing: 0.04em;
+          color: var(--text, #f8fafc);
+        }
+        #twinlab-desktop-titlebar .tlx-tb-sub {
+          font-size: 10.5px;
+          font-weight: 600;
+          color: var(--text-muted, #94a3b8);
         }
         html.twinlab-desktop #root {
-          position: relative !important;
-          margin-top: 32px !important;
-          height: calc(100vh - 32px) !important;
+          position: fixed !important;
+          top: 32px !important;
+          left: 0 !important;
+          right: 0 !important;
+          bottom: 0 !important;
+          height: auto !important;
+          margin-top: 0 !important;
           overflow: hidden !important;
-          transform: translateZ(0);
         }
       `;
-      document.head.appendChild(style);
+      document.body.appendChild(style);
+    }
+
+    if (!document.getElementById("twinlab-desktop-titlebar")) {
+      const bar = document.createElement("div");
+      bar.id = "twinlab-desktop-titlebar";
+      bar.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 512 512" fill="none" aria-hidden="true">
+          <polygon points="342,48 464,170 464,342 342,464 170,464 48,342 48,170 170,48" fill="#0f172a" stroke="#38bdf8" stroke-width="24"/>
+          <line x1="150" y1="150" x2="362" y2="362" stroke="#ff8a00" stroke-width="54" stroke-linecap="round"/>
+          <line x1="362" y1="150" x2="150" y2="362" stroke="#38bdf8" stroke-width="54" stroke-linecap="round"/>
+        </svg>
+        <span class="tlx-tb-name">TwinLab X</span>
+        <span class="tlx-tb-sub">Digital Twin Studio</span>
+      `;
+      document.body.appendChild(bar);
     }
   });
 }

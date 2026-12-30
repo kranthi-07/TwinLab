@@ -92,32 +92,13 @@ img {
 
 /* Electron Desktop Custom Transparent Title Bar */
 html.twinlab-desktop #root {
-    position: relative;
-    margin-top: 32px;
-    height: calc(100vh - 32px);
-    overflow: hidden;
-    transform: translateZ(0);
-}
-
-html.twinlab-desktop::before {
-    content: "TwinLab X";
     position: fixed;
-    top: 0;
+    top: 32px;
     left: 0;
     right: 0;
-    height: 32px;
-    background: transparent;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-    color: var(--text-muted, #94a3b8);
-    font-size: 11.5px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    display: flex;
-    align-items: center;
-    padding-left: 14px;
-    z-index: 999999;
-    -webkit-app-region: drag;
-    user-select: none;
+    bottom: 0;
+    height: auto;
+    overflow: hidden;
 }
 
 /* ============================================================
