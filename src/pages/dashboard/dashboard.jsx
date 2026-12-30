@@ -1356,6 +1356,22 @@ function Dashboard({ onOpenWorkspace }) {
         };
     }, []);
 
+    const [showQuickStartBanner, setShowQuickStartBanner] = useState(() => {
+        try {
+            return localStorage.getItem("twinlab_quickstart_dismissed_v1") !== "1";
+        } catch {
+            return true;
+        }
+    });
+
+    const toggleQuickStartBanner = (show) => {
+        setShowQuickStartBanner(show);
+        try {
+            if (show) localStorage.removeItem("twinlab_quickstart_dismissed_v1");
+            else localStorage.setItem("twinlab_quickstart_dismissed_v1", "1");
+        } catch {}
+    };
+
     const getNextProjectName = () => {
         let maxNum = 0;
         projects.forEach(p => {
@@ -1697,13 +1713,100 @@ function Dashboard({ onOpenWorkspace }) {
                     )}
                 </motion.section>
 
+                {/* ================= FIRST CIRCUIT IN 30 SECONDS QUICK-START ================= */}
+                <AnimatePresence initial={false}>
+                    {showQuickStartBanner && (
+                        <motion.section
+                            key="quickstart-banner"
+                            className="quickstart-guide-banner"
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, height: 0, marginTop: 0, marginBottom: 0, overflow: "hidden" }}
+                            transition={{ duration: 0.22 }}
+                        >
+                            <div className="qs-banner-top">
+                                <div className="qs-banner-title-wrap">
+                                    <span className="qs-badge font-mono">
+                                        <i className="ri-flashlight-line" />
+                                        <span>FIRST CIRCUIT IN 30 SECONDS</span>
+                                    </span>
+                                    <h3>New to TwinLab X? Launch a pre-wired digital twin in 1 click</h3>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="qs-dismiss-btn"
+                                    onClick={() => toggleQuickStartBanner(false)}
+                                    title="Hide quick-start guide"
+                                >
+                                    <i className="ri-close-line" />
+                                    <span>Hide</span>
+                                </button>
+                            </div>
+
+                            <div className="qs-steps-row">
+                                <div className="qs-step-pill">
+                                    <span className="qs-step-num font-mono">1</span>
+                                    <div>
+                                        <strong>Pick a Starter</strong>
+                                        <span>Pre-wired board, breadboard &amp; LED</span>
+                                    </div>
+                                </div>
+                                <div className="qs-step-pill">
+                                    <span className="qs-step-num font-mono">2</span>
+                                    <div>
+                                        <strong>Inspect &amp; Code</strong>
+                                        <span>Edit C++ or Python in Code Studio</span>
+                                    </div>
+                                </div>
+                                <div className="qs-step-pill">
+                                    <span className="qs-step-num font-mono">3</span>
+                                    <div>
+                                        <strong>Run Live Twin</strong>
+                                        <span>Press ▶ Run for SPICE, 3D &amp; Serial</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="qs-launch-row">
+                                <span className="qs-launch-label">1-Click Starters:</span>
+                                <button type="button" className="qs-starter-btn arduino" onClick={() => handleQuickStart("arduino")}>
+                                    <i className="ri-router-line" />
+                                    <span>Arduino Uno Blink</span>
+                                </button>
+                                <button type="button" className="qs-starter-btn esp32" onClick={() => handleQuickStart("esp32")}>
+                                    <i className="ri-cpu-line" />
+                                    <span>ESP32 IoT Node</span>
+                                </button>
+                                <button type="button" className="qs-starter-btn pi" onClick={() => handleQuickStart("pi")}>
+                                    <i className="ri-terminal-box-line" />
+                                    <span>Raspberry Pi Pico</span>
+                                </button>
+                            </div>
+                        </motion.section>
+                    )}
+                </AnimatePresence>
+
                 {/* ================= MY CIRCUITS SECTION ================= */}
                 <motion.section className="section recent-projects-section" variants={itemVariants}>
                     <div className="section-head">
                         <div>
                             <span className="tech-section-kicker">PROJECTS</span>
                             <h2>My Circuits &amp; Projects</h2>
-                            <span className="section-meta">Pick up where you left off or start a new circuit</span>
+                            <span className="section-meta">
+                                Pick up where you left off or start a new circuit
+                                {!showQuickStartBanner && (
+                                    <>
+                                        {" · "}
+                                        <button
+                                            type="button"
+                                            className="qs-reopen-link"
+                                            onClick={() => toggleQuickStartBanner(true)}
+                                        >
+                                            Show 30s Quick-Start Guide
+                                        </button>
+                                    </>
+                                )}
+                            </span>
                         </div>
 
                         {/* Filter Tabs */}

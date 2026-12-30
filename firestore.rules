@@ -58,6 +58,23 @@ service cloud.firestore {
     //   - firmwareCode: string (optional, <= 100000 chars)
     //   - featured: bool (optional)
     //
+    // Collection: bug_reports
+    // Document ID: {reportId}
+    // Fields:
+    //   - id: string (required, 1-128 chars, immutable)
+    //   - title: string (required, 1-160 chars)
+    //   - category: string (optional, 0-60 chars)
+    //   - severity: string (optional, 0-30 chars)
+    //   - description: string (required, 1-3000 chars)
+    //   - steps: string (optional, 0-2000 chars)
+    //   - screenshots: list (optional, max 3 items, each string <= 450000 chars)
+    //   - reporterName: string (optional, 0-100 chars)
+    //   - reporterEmail: string (optional, 0-254 chars)
+    //   - reporterId: string (optional, 0-128 chars)
+    //   - environment: map (optional, max 20 keys)
+    //   - status: string (required, 'open' on create; 'open' | 'in_progress' | 'resolved' on update)
+    //   - createdAt: timestamp | string (required, immutable, <= 64 chars if string)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -226,6 +243,42 @@ service cloud.firestore {
       return isLikeUpdate || isRemixUpdate || isRatingUpdate || isCommentUpdate;
     }
 
+    function isValidScreenshotItem(val) {
+      return val is string && val.size() <= 450000;
+    }
+
+    function isValidScreenshotsList(list) {
+      return list is list &&
+             list.size() <= 3 &&
+             (list.size() < 1 || isValidScreenshotItem(list[0])) &&
+             (list.size() < 2 || isValidScreenshotItem(list[1])) &&
+             (list.size() < 3 || isValidScreenshotItem(list[2]));
+    }
+
+    function isValidBugReport(data) {
+      let allowedFields = [
+        'id', 'title', 'category', 'severity', 'description', 'steps',
+        'screenshots', 'reporterName', 'reporterEmail', 'reporterId',
+        'environment', 'status', 'createdAt'
+      ];
+      let requiredFields = ['id', 'title', 'description', 'status', 'createdAt'];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(requiredFields) &&
+             data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 3000 &&
+             isValidOptionalString(data, 'steps', 0, 2000) &&
+             isValidOptionalString(data, 'category', 0, 60) &&
+             isValidOptionalString(data, 'severity', 0, 30) &&
+             isValidOptionalString(data, 'reporterName', 0, 100) &&
+             isValidOptionalString(data, 'reporterEmail', 0, 254) &&
+             isValidOptionalString(data, 'reporterId', 0, 128) &&
+             (!('screenshots' in data) || isValidScreenshotsList(data.screenshots)) &&
+             (!('environment' in data) || (data.environment is map && data.environment.keys().size() <= 20)) &&
+             data.status is string && data.status in ['open', 'in_progress', 'resolved'] &&
+             isValidTimestampOrDateStr(data.createdAt);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -278,7 +331,21 @@ service cloud.firestore {
       allow delete: if isOwner(resource.data.authorId) || isAdmin();
     }
 
-    // 3. Default Deny All Other Paths
+    // 3. Bug Reports (Anyone can submit; only Admin can read/manage)
+    match /bug_reports/{reportId} {
+      allow read: if isAdmin();
+
+      allow create: if isValidBugReport(request.resource.data) &&
+                       request.resource.data.status == 'open';
+
+      allow update: if isAdmin() &&
+                       isValidBugReport(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['id', 'createdAt']);
+
+      allow delete: if isAdmin();
+    }
+
+    // 4. Default Deny All Other Paths
     match /{document=**} {
       allow read, write: if false;
     }

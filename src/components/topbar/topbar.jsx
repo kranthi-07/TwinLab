@@ -18,6 +18,9 @@ function Topbar({ onOpenWorkspace }) {
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [showProfileMenu, setShowProfileMenu] = useState(false);
     const [canInstallPwa, setCanInstallPwa] = useState(() => Boolean(typeof window !== "undefined" && window.__twinlabInstallPrompt));
+    const [updateState, setUpdateState] = useState(() =>
+        typeof window !== "undefined" ? (window.twinlabDesktop?.getUpdateStatus?.() || null) : null
+    );
     const [showNotifModal, setShowNotifModal] = useState(false);
     const [unreadNotifCount, setUnreadNotifCount] = useState(() => {
         try {
@@ -39,10 +42,36 @@ function Topbar({ onOpenWorkspace }) {
         };
         window.addEventListener("twinlab:notifications_updated", updateUnread);
         const onInstallReady = () => setCanInstallPwa(true);
+        const onDesktopUpdate = (e) => {
+            if (e?.detail) setUpdateState(e.detail);
+        };
         window.addEventListener("twinlab:pwa_install_ready", onInstallReady);
+        window.addEventListener("twinlab:desktop_update_status", onDesktopUpdate);
+
+        // Also detect new Vercel web deployments in production
+        let webTimer = null;
+        if (import.meta.env.PROD && typeof document !== "undefined") {
+            const initialEntry = document.querySelector('script[type="module"][src*="/assets/"]')?.getAttribute("src") || "";
+            if (initialEntry) {
+                webTimer = setInterval(async () => {
+                    try {
+                        const res = await fetch("/index.html", { cache: "no-store" });
+                        if (!res.ok) return;
+                        const html = await res.text();
+                        const match = html.match(/src="(\/assets\/index-[^"]+\.js)"/);
+                        if (match && match[1] && match[1] !== initialEntry) {
+                            setUpdateState((prev) => (prev?.kind === "native" && prev?.status === "ready" ? prev : { status: "ready", kind: "web" }));
+                        }
+                    } catch {}
+                }, 1000 * 60 * 5);
+            }
+        }
+
         return () => {
             window.removeEventListener("twinlab:notifications_updated", updateUnread);
             window.removeEventListener("twinlab:pwa_install_ready", onInstallReady);
+            window.removeEventListener("twinlab:desktop_update_status", onDesktopUpdate);
+            if (webTimer) clearInterval(webTimer);
         };
     }, []);
 
@@ -91,6 +120,33 @@ function Topbar({ onOpenWorkspace }) {
             <div className="topbar-actions topbar-glass-pill">
                 {/* Platform Themes Custom Professional Dropdown */}
                 <ThemeSelector />
+
+                {/* Restart to Update Pill (Electron Native OR Web Deploy) */}
+                {updateState?.status === "downloading" && (
+                    <span className="topbar-update-pill downloading" title="Downloading update in background...">
+                        <i className="ri-loader-4-line topbar-spin-icon" />
+                        <span>Updating {updateState.percent || 0}%</span>
+                    </span>
+                )}
+                {updateState?.status === "ready" && (
+                    <motion.button
+                        type="button"
+                        className="topbar-update-pill ready"
+                        whileHover={{ scale: 1.04 }}
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() => {
+                            if (updateState.kind === "native" && window.twinlabDesktop?.restartToUpdate) {
+                                window.twinlabDesktop.restartToUpdate();
+                            } else {
+                                window.location.reload();
+                            }
+                        }}
+                        title={updateState.version ? `Restart to apply TwinLab X v${updateState.version}` : "Restart to apply new update"}
+                    >
+                        <i className="ri-restart-line" />
+                        <span>Restart to Update</span>
+                    </motion.button>
+                )}
 
                 {/* Download / Install Desktop App Page */}
                 {!window?.twinlabDesktop?.isDesktopApp && (

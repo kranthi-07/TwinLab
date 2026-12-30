@@ -51,6 +51,14 @@ const MENU_ITEMS = [
         desc: "Themes & Preferences",
         badge: "CFG",
         color: "#94a3b8"
+    },
+    {
+        id: "BugReport",
+        icon: "ri-bug-line",
+        title: "Report Bug",
+        desc: "Screenshots & Feedback",
+        badge: "BUG",
+        color: "#f43f5e"
     }
 ];
 

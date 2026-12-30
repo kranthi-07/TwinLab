@@ -15,6 +15,7 @@ const ClassroomsPage = lazyWithRetry(() => import("../pages/classrooms/Classroom
 const SettingsPage = lazyWithRetry(() => import("../pages/settings/SettingsPage"));
 const AdminPortalPage = lazyWithRetry(() => import("../pages/admin/AdminPortalPage"));
 const DownloadPage = lazyWithRetry(() => import("../pages/download/DownloadPage"));
+const BugReporterPage = lazyWithRetry(() => import("../pages/bugs/BugReporterPage"));
 
 const TAB_TO_PATH = {
     Dashboard: "/dashboard",
@@ -24,6 +25,9 @@ const TAB_TO_PATH = {
     Learn: "/learn",
     Classrooms: "/classrooms",
     Settings: "/settings",
+    Admin: "/admin",
+    Download: "/download",
+    BugReport: "/bug-report",
 };
 
 const PATH_TO_TAB = {
@@ -36,6 +40,9 @@ const PATH_TO_TAB = {
     "/learn": "Learn",
     "/classrooms": "Classrooms",
     "/settings": "Settings",
+    "/admin": "Admin",
+    "/download": "Download",
+    "/bug-report": "BugReport",
 };
 
 function HomepageLayout({ onOpenWorkspace }) {
@@ -272,6 +279,19 @@ function HomepageLayout({ onOpenWorkspace }) {
                                 style={{ width: "100%", height: "auto" }}
                             >
                                 <DownloadPage />
+                            </motion.div>
+                        )}
+
+                        {activeTab === "BugReport" && (
+                            <motion.div
+                                key="page-bugreport"
+                                variants={pageVariants}
+                                initial="initial"
+                                animate="animate"
+                                exit="exit"
+                                style={{ width: "100%", height: "auto" }}
+                            >
+                                <BugReporterPage />
                             </motion.div>
                         )}
                         </AnimatePresence>

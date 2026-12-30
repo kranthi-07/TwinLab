@@ -13,12 +13,9 @@ import Minimap from "../../components/workspace/Minimap/Minimap";
 import wifiRemoteBridge from "../../simulation/wifiRemoteBridge";
 import { saveSolvedChallenge } from "../../services/troubleshootingService";
 import LogicProbe from "../../components/workspace/LogicProbe/LogicProbe";
-import CollaborationOverlay from "../../components/workspace/Collaboration/CollaborationOverlay";
 import collaborationService from "../../services/collaborationService";
 import WorkspaceLoader from "../../components/workspace/WorkspaceLoader";
-import ConfirmDeleteModal from "../../components/common/ConfirmDeleteModal";
 import { ErrorBoundary } from "../../components/common/ErrorBoundary";
-import { LoginModal } from "../../components/auth/LoginModal";
 import { McuExecutionSession, DEFAULT_SKETCHES } from "../../simulation/mcuRuntime";
 import cloudProjectService from "../../services/cloudProjectService";
 import classroomService from "../../services/classroomService";
@@ -41,6 +38,9 @@ const BluetoothTerminalModal = lazyWithRetry(() => import("../../components/work
 const DroneFlightHud = lazyWithRetry(() => import("../../components/workspace/DroneFlightHud/DroneFlightHud"));
 const TroubleshootModal = lazyWithRetry(() => import("../../components/workspace/TroubleshootModal/TroubleshootModal"));
 const CollaborationModal = lazyWithRetry(() => import("../../components/workspace/Collaboration/CollaborationModal"));
+const CollaborationOverlay = lazyWithRetry(() => import("../../components/workspace/Collaboration/CollaborationOverlay"));
+const ConfirmDeleteModal = lazyWithRetry(() => import("../../components/common/ConfirmDeleteModal"));
+const LoginModal = lazyWithRetry(() => import("../../components/auth/LoginModal").then((m) => ({ default: m.LoginModal })));
 
 const STORAGE_KEY = "twinlab_active_project";
 const DRAFT_KEY = "twinlab_workspace_draft";
@@ -3503,7 +3503,7 @@ void handleFlight() {
   }
   if (server.hasArg("mode")) flightMode = server.arg("mode");
   updateMixer();
-  server.send(200, "application/json", "{\"arm\":" + String(isArmed ? 1 : 0) + ",\"thr\":" + String(baseThrottle) + ",\"m1\":" + String(m1) + ",\"m2\":" + String(m2) + ",\"m3\":" + String(m3) + ",\"m4\":" + String(m4) + "}");
+  server.send(200, "application/json", "{\\"arm\\":" + String(isArmed ? 1 : 0) + ",\\"thr\\":" + String(baseThrottle) + ",\\"m1\\":" + String(m1) + ",\\"m2\\":" + String(m2) + ",\\"m3\\":" + String(m3) + ",\\"m4\\":" + String(m4) + "}");
 }
 
 void handleKill() {

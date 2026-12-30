@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import os from 'node:os'
 import fs from 'node:fs'
 import path from 'node:path'
+import process from 'node:process'
 
 function getLanIps() {
   const nets = os.networkInterfaces()
@@ -218,7 +219,10 @@ export default defineConfig({
             return 'vendor-misc';
           }
           if (id.includes('src/simulation/')) return 'sim-engine';
+          if (id.includes('src/data/')) return 'chunk-catalog-data';
           if (id.includes('src/components/workspace/components/')) return 'chunk-workspace-parts';
+          if (id.includes('src/components/workspace/RightSidebar/')) return 'chunk-workspace-sidebars';
+          if (id.includes('src/components/workspace/LeftSidebar/')) return 'chunk-workspace-sidebars';
           if (id.includes('src/components/workspace/TopFloatingBar/')) return 'chunk-workspace-ui';
           if (id.includes('src/pages/workspace/')) return 'chunk-workspace';
           if (id.includes('src/pages/learn/')) return 'chunk-learn';

@@ -90,24 +90,25 @@ img {
     color: #ffffff;
 }
 
-/* Electron Desktop Custom Dark Title Bar */
+/* Electron Desktop Custom Transparent Title Bar */
 html.twinlab-desktop #root {
-    padding-top: 32px;
-    height: 100vh;
-    box-sizing: border-box;
+    position: relative;
+    margin-top: 32px;
+    height: calc(100vh - 32px);
     overflow: hidden;
+    transform: translateZ(0);
 }
 
 html.twinlab-desktop::before {
-    content: "TwinLab X — Digital Twin Studio";
+    content: "TwinLab X";
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     height: 32px;
-    background: #0b111c;
+    background: transparent;
     border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-    color: #94a3b8;
+    color: var(--text-muted, #94a3b8);
     font-size: 11.5px;
     font-weight: 700;
     letter-spacing: 0.04em;

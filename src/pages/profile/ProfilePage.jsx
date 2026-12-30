@@ -86,9 +86,15 @@ export default function ProfilePage({ onOpenWorkspace, onNavigateTab }) {
         });
     }, []);
 
-    const displayName = meta.displayName || user?.name || (user?.isGuest ? "Guest Maker" : "Engineer");
-    const roleText = meta.role || (user?.isGuest ? "Hardware Explorer • ESP32 & Robotics" : "Digital Twin Engineer");
-    const bioText = meta.bio || "Building embedded systems, PCB layouts, and real-time 3D robotics twins in TwinLab X.";
+    const displayName = user?.isGuest
+        ? (user?.name || "Guest Engineer")
+        : (meta.displayName || user?.name || "Engineer");
+    const roleText = user?.isGuest
+        ? (user?.role || "Guest Prototyper")
+        : (meta.role || "Digital Twin Engineer");
+    const bioText = user?.isGuest
+        ? "Exploring hardware circuits, PCB layouts, and 3D robotics in Guest Mode."
+        : (meta.bio || "Building embedded systems, PCB layouts, and real-time 3D robotics twins in TwinLab X.");
 
     const myPublicBuilds = useMemo(() => {
         return publicProjects.filter(

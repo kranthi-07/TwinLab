@@ -1,4 +1,5 @@
-const { app, BrowserWindow, shell, session } = require("electron");
+const { app, BrowserWindow, shell, session, ipcMain } = require("electron");
+const { autoUpdater } = require("electron-updater");
 const path = require("path");
 const http = require("http");
 const fs = require("fs");
@@ -6,6 +7,60 @@ const fs = require("fs");
 const isDev = process.env.ELECTRON_DEV === "1";
 const LIVE_APP_URL = "https://twinlabx.vercel.app/dashboard";
 let staticServer = null;
+let mainWindow = null;
+
+function sendUpdateStatus(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("twinlab:update_status", payload);
+  }
+}
+
+function setupAutoUpdater() {
+  if (isDev || !app.isPackaged) return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+
+  autoUpdater.on("update-available", (info) => {
+    sendUpdateStatus({ status: "downloading", version: info?.version || "", percent: 0 });
+  });
+
+  autoUpdater.on("download-progress", (progress) => {
+    sendUpdateStatus({
+      status: "downloading",
+      percent: Math.round(Number(progress?.percent || 0))
+    });
+  });
+
+  autoUpdater.on("update-downloaded", (info) => {
+    sendUpdateStatus({
+      status: "ready",
+      kind: "native",
+      version: info?.version || ""
+    });
+  });
+
+  autoUpdater.on("error", () => {});
+
+  const checkNow = () => {
+    autoUpdater.checkForUpdates().catch(() => {});
+  };
+  setTimeout(checkNow, 4000);
+  setInterval(checkNow, 1000 * 60 * 60 * 2);
+}
+
+ipcMain.handle("twinlab:restart_to_update", () => {
+  autoUpdater.quitAndInstall(false, true);
+});
+
+ipcMain.handle("twinlab:check_for_updates", async () => {
+  if (isDev || !app.isPackaged) return { ok: false };
+  try {
+    await autoUpdater.checkForUpdates();
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+});
 
 async function isOnlineAvailable() {
   const controller = new AbortController();
@@ -72,7 +127,7 @@ async function createMainWindow() {
     backgroundColor: "#0b111c",
     titleBarStyle: "hidden",
     titleBarOverlay: {
-      color: "#0b111c",
+      color: "#00000000",
       symbolColor: "#e2e8f0",
       height: 32
     },
@@ -84,6 +139,8 @@ async function createMainWindow() {
       nodeIntegration: false
     }
   });
+
+  mainWindow = win;
 
   win.once("ready-to-show", () => {
     win.maximize();
@@ -136,7 +193,10 @@ async function createMainWindow() {
   }
 }
 
-app.whenReady().then(createMainWindow);
+app.whenReady().then(async () => {
+  await createMainWindow();
+  setupAutoUpdater();
+});
 
 app.on("window-all-closed", () => {
   if (staticServer) {

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import authService, { isAdminUser, ADMIN_EMAIL } from "../../services/authService";
 import showcaseService from "../../services/showcaseService";
 import cloudProjectService from "../../services/cloudProjectService";
+import bugReportService from "../../services/bugReportService";
 import "./AdminPortalPage.css";
 
 const CATEGORIES = [
@@ -18,6 +19,9 @@ const CATEGORIES = [
 export default function AdminPortalPage({ onNavigateTab }) {
     const [user, setUser] = useState(() => authService.getCurrentUser());
     const [posts, setPosts] = useState([]);
+    const [bugReports, setBugReports] = useState([]);
+    const [adminSection, setAdminSection] = useState("posts"); // "posts" | "bugs"
+    const [previewScreenshot, setPreviewScreenshot] = useState(null);
     const [localProjects, setLocalProjects] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
@@ -58,12 +62,14 @@ export default function AdminPortalPage({ onNavigateTab }) {
     const loadAllData = async () => {
         setLoading(true);
         try {
-            const [showcaseList, projectsList] = await Promise.all([
+            const [showcaseList, projectsList, bugsList] = await Promise.all([
                 showcaseService.getShowcaseProjects(),
-                cloudProjectService.getProjects()
+                cloudProjectService.getProjects(),
+                bugReportService.getBugReports()
             ]);
             setPosts(Array.isArray(showcaseList) ? showcaseList : []);
             setLocalProjects(Array.isArray(projectsList) ? projectsList : []);
+            setBugReports(Array.isArray(bugsList) ? bugsList : []);
         } catch (err) {
             console.error("Admin load error:", err);
         } finally {
@@ -374,18 +380,125 @@ export default function AdminPortalPage({ onNavigateTab }) {
                     <span className="admin-stat-label">Remixes</span>
                     <span className="admin-stat-value" style={{ color: "#6ee7b7" }}>{stats.remixes}</span>
                 </div>
+                <div className="admin-stat-card">
+                    <span className="admin-stat-label">Open Bugs</span>
+                    <span className="admin-stat-value" style={{ color: "#fb7185" }}>
+                        {bugReports.filter((b) => b.status !== "resolved").length}
+                    </span>
+                </div>
             </div>
 
             <div className="admin-toolbar">
+                <div style={{ display: "flex", gap: 8 }}>
+                    <button
+                        type="button"
+                        className={adminSection === "posts" ? "admin-btn-primary" : "admin-btn-secondary"}
+                        onClick={() => setAdminSection("posts")}
+                    >
+                        <i className="ri-layout-grid-line" />
+                        <span>Community Posts ({posts.length})</span>
+                    </button>
+                    <button
+                        type="button"
+                        className={adminSection === "bugs" ? "admin-btn-primary" : "admin-btn-secondary"}
+                        onClick={() => setAdminSection("bugs")}
+                    >
+                        <i className="ri-bug-line" />
+                        <span>Bug Reports ({bugReports.length})</span>
+                    </button>
+                </div>
                 <input
                     type="search"
                     className="admin-search-input"
-                    placeholder="Search posts by title, author, chip, or category..."
+                    placeholder={adminSection === "bugs" ? "Search bug reports by title, category, or reporter..." : "Search posts by title, author, chip, or category..."}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                 />
             </div>
 
+            {adminSection === "bugs" ? (
+                <div className="admin-posts-list">
+                    {bugReports
+                        .filter((b) => {
+                            const q = searchQuery.trim().toLowerCase();
+                            if (!q) return true;
+                            return (
+                                (b.title || "").toLowerCase().includes(q) ||
+                                (b.category || "").toLowerCase().includes(q) ||
+                                (b.reporterName || "").toLowerCase().includes(q) ||
+                                (b.description || "").toLowerCase().includes(q)
+                            );
+                        })
+                        .map((bug) => (
+                            <div key={bug.id} className="admin-post-row">
+                                <div className="admin-post-main">
+                                    <div className="admin-post-info">
+                                        <div className="admin-post-meta">
+                                            <span className="admin-chip-pill">{bug.category || "Bug"}</span>
+                                            <span className="admin-featured-pill" style={{ background: bug.severity === "High" ? "rgba(239,68,68,0.2)" : undefined, color: bug.severity === "High" ? "#fca5a5" : undefined }}>
+                                                {bug.severity || "Medium"}
+                                            </span>
+                                            <span>• by <strong>{bug.reporterName || "Guest"}</strong> ({bug.reporterEmail || "guest"})</span>
+                                            {bug.environment?.platform && <span>• {bug.environment.platform} ({bug.environment.viewport})</span>}
+                                        </div>
+                                        <h3 className="admin-post-title">{bug.title}</h3>
+                                        <p className="admin-post-desc">{bug.description}</p>
+                                        {bug.steps && (
+                                            <p className="admin-post-desc" style={{ marginTop: 6, color: "#94a3b8", fontSize: 12 }}>
+                                                <strong>Steps:</strong> {bug.steps}
+                                            </p>
+                                        )}
+                                        {Array.isArray(bug.screenshots) && bug.screenshots.length > 0 && (
+                                            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+                                                {bug.screenshots.map((src, i) => (
+                                                    <img
+                                                        key={i}
+                                                        src={src}
+                                                        alt={`Screenshot ${i + 1}`}
+                                                        onClick={() => setPreviewScreenshot(src)}
+                                                        style={{ width: 120, height: 76, objectFit: "cover", borderRadius: 8, border: "1px solid rgba(148,163,184,0.3)", cursor: "pointer" }}
+                                                    />
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="admin-post-actions">
+                                        <select
+                                            value={bug.status || "open"}
+                                            onChange={async (e) => {
+                                                const next = await bugReportService.updateBugStatus(bug.id, e.target.value);
+                                                setBugReports(next);
+                                                showToast(`Updated bug status to ${e.target.value}`);
+                                            }}
+                                            style={{ padding: "8px 10px", borderRadius: 9, background: "#0f172a", border: "1px solid rgba(148,163,184,0.28)", color: "#e2e8f0", fontSize: 12 }}
+                                        >
+                                            <option value="open">Open</option>
+                                            <option value="in_progress">In Progress</option>
+                                            <option value="resolved">Resolved</option>
+                                        </select>
+                                        <button
+                                            type="button"
+                                            className="admin-btn-danger"
+                                            onClick={async () => {
+                                                const next = await bugReportService.deleteBugReport(bug.id);
+                                                setBugReports(next);
+                                                showToast("Bug report deleted.");
+                                            }}
+                                        >
+                                            <i className="ri-delete-bin-line" />
+                                            <span>Delete</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    {bugReports.length === 0 && (
+                        <div className="admin-post-row" style={{ textAlign: "center", color: "#94a3b8" }}>
+                            No bug reports submitted yet.
+                        </div>
+                    )}
+                </div>
+            ) : (
             <div className="admin-posts-list">
                 {loading ? (
                     <div className="admin-post-row" style={{ textAlign: "center", color: "#94a3b8" }}>
@@ -457,6 +570,18 @@ export default function AdminPortalPage({ onNavigateTab }) {
                     })
                 )}
             </div>
+            )}
+
+            {previewScreenshot && typeof document !== "undefined" && createPortal(
+                <div className="admin-form-overlay" onClick={() => setPreviewScreenshot(null)}>
+                    <img
+                        src={previewScreenshot}
+                        alt="Full bug screenshot"
+                        style={{ maxWidth: "92vw", maxHeight: "90vh", borderRadius: 12, boxShadow: "0 24px 60px rgba(0,0,0,0.75)" }}
+                    />
+                </div>,
+                document.body
+            )}
 
             {typeof document !== "undefined" && createPortal(
                 <AnimatePresence>

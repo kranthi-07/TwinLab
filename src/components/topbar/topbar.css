@@ -49,6 +49,41 @@
     font-weight: 700;
 }
 
+.topbar-update-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.topbar-update-pill.downloading {
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #7dd3fc;
+}
+
+.topbar-update-pill.ready {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.92), rgba(5, 150, 105, 0.95));
+    border: 1px solid rgba(110, 231, 183, 0.5);
+    color: #ffffff;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+}
+
+.topbar-spin-icon {
+    animation: twinSpin 1s linear infinite;
+}
+
+@keyframes twinSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
 @media (max-width: 560px) {
     .topbar-download-label {
         display: none;

@@ -44,9 +44,17 @@
         "name": "TwinLab Circuit Project",
         "role": "Editor"
       }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "kranthi-07",
+        "repo": "TwinLab"
+      }
     ]
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "firebase": "^10.14.0",
     "framer-motion": "^12.43.0",
     "qrcode": "^1.5.4",
