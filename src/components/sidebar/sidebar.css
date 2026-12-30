@@ -4,8 +4,8 @@
 
 .nav-rail.tech-nav-dock {
     width: 248px;
-    height: calc(100% - 77px);
-    margin-top: 77px;
+    height: calc(100% - 83px);
+    margin-top: 83px;
     position: relative;
     z-index: 1000;
     overflow: hidden;
