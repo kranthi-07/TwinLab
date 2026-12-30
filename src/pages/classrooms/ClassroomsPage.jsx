@@ -2,8 +2,10 @@ import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import "./ClassroomsPage.css";
 import classroomService from "../../services/classroomService";
+import { useOnlineStatus, requireOnline, showOfflineModal } from "../../utils/networkStatus";
 
 function ClassroomsPage({ onOpenWorkspace }) {
+    const isOnline = useOnlineStatus();
     // -------------------------------------------------------------
     // 1. STATE & DATA
     // -------------------------------------------------------------
@@ -81,6 +83,7 @@ function ClassroomsPage({ onOpenWorkspace }) {
 
     const handleCreateActivity = (e) => {
         e.preventDefault();
+        if (!requireOnline("Assign Classroom Activity", "Syncing new classroom activities with students requires an active internet connection.")) return;
         if (!newActTitle.trim() || !selectedClassId) return;
 
         classroomService.createActivity(selectedClassId, {
@@ -224,7 +227,10 @@ function ClassroomsPage({ onOpenWorkspace }) {
                             <button
                                 type="button"
                                 className="edu-action-btn primary"
-                                onClick={() => setIsCreateClassOpen(true)}
+                                onClick={() => {
+                                    if (!requireOnline("Create Classroom", "Creating and syncing an interactive classroom requires an active internet connection.", () => setIsCreateClassOpen(true))) return;
+                                    setIsCreateClassOpen(true);
+                                }}
                             >
                                 <i className="ri-add-line"></i>
                                 <span>Create Classroom</span>
@@ -233,7 +239,10 @@ function ClassroomsPage({ onOpenWorkspace }) {
                             <button
                                 type="button"
                                 className="edu-action-btn primary"
-                                onClick={() => setIsJoinClassOpen(true)}
+                                onClick={() => {
+                                    if (!requireOnline("Join Classroom", "Joining a classroom with a code requires an active internet connection.", () => setIsJoinClassOpen(true))) return;
+                                    setIsJoinClassOpen(true);
+                                }}
                             >
                                 <i className="ri-login-circle-line"></i>
                                 <span>Join with Code</span>
@@ -242,6 +251,33 @@ function ClassroomsPage({ onOpenWorkspace }) {
                     </div>
                 </div>
             </div>
+
+            {!isOnline && (
+                <div className="twin-offline-banner">
+                    <div className="twin-offline-banner-left">
+                        <div className="twin-offline-banner-icon">
+                            <i className="ri-wifi-off-line" />
+                        </div>
+                        <div className="twin-offline-banner-text">
+                            <strong>Offline Mode — Classrooms Sync Paused</strong>
+                            <span>Connect to the internet to create or join live classrooms and sync student submissions.</span>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        className="twin-offline-retry-btn"
+                        onClick={() =>
+                            showOfflineModal({
+                                feature: "Interactive Classrooms",
+                                description: "Creating classrooms, joining with a code, and syncing student work requires an active internet connection."
+                            })
+                        }
+                    >
+                        <i className="ri-wifi-off-line" />
+                        <span>Status</span>
+                    </button>
+                </div>
+            )}
 
             {/* ============================================================
                2. CLASSROOM CARDS OR DETAIL VIEW

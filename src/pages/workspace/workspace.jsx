@@ -18,6 +18,7 @@ import WorkspaceLoader from "../../components/workspace/WorkspaceLoader";
 import { ErrorBoundary } from "../../components/common/ErrorBoundary";
 import { McuExecutionSession, DEFAULT_SKETCHES } from "../../simulation/mcuRuntime";
 import cloudProjectService from "../../services/cloudProjectService";
+import { requireOnline } from "../../utils/networkStatus";
 import classroomService from "../../services/classroomService";
 import authService from "../../services/authService";
 import { soundManager } from "../../utils/audioManager";
@@ -972,7 +973,12 @@ function Workspace({ onBackToHome }) {
     useEffect(() => {
         wifiRemoteBridge.startHost();
 
-        const onOpenModal = () => setIsWifiRemoteOpen(true);
+        const onOpenModal = () => {
+            if (!requireOnline("Wi-Fi Remote Control", "Connecting a mobile device over the cloud Wi-Fi remote relay requires an active internet connection.", () => setIsWifiRemoteOpen(true))) {
+                return;
+            }
+            setIsWifiRemoteOpen(true);
+        };
         const onOpenBtModal = () => setIsBtTerminalOpen(true);
         const onRemoteComponent = (e) => {
             const { componentId, updates } = e.detail || {};
@@ -2816,7 +2822,10 @@ function Workspace({ onBackToHome }) {
                     components={components}
                     scale={viewport.zoom}
                     pan={viewport.pan}
-                    onOpenCollabModal={() => setIsCollabModalOpen(true)}
+                    onOpenCollabModal={() => {
+                        if (!requireOnline("Live Collaboration", "Real-time multi-user collaboration requires an active internet connection.", () => setIsCollabModalOpen(true))) return;
+                        setIsCollabModalOpen(true);
+                    }}
                 />
             )}
 
@@ -2927,11 +2936,17 @@ function Workspace({ onBackToHome }) {
                 userEmail={currentUser?.email}
                 onOpenSaveToAccount={() => setIsSaveToAccountOpen(true)}
                 onOpenBom={() => setIsBomOpen(true)}
-                onOpenShare={() => setIsShareOpen(true)}
+                onOpenShare={() => {
+                    if (!requireOnline("Share & Publish Online", "Generating a shareable cloud link or publishing your circuit requires an active internet connection.", () => setIsShareOpen(true))) return;
+                    setIsShareOpen(true);
+                }}
                 isSharedView={isSharedView}
                 onForkProject={handleForkProject}
                 activeClassSession={activeClassSession}
-                onSubmitClassWork={handleSubmitClassWork}
+                onSubmitClassWork={() => {
+                    if (!requireOnline("Submit Classroom Work", "Submitting your circuit to the classroom requires an active internet connection.", handleSubmitClassWork)) return;
+                    handleSubmitClassWork();
+                }}
                 onOpenIotDashboard={() => setIsIotDashboardOpen(prev => !prev)}
                 isIotDashboardOpen={isIotDashboardOpen}
                 onOpenDroneLab={() => setIsDroneLabOpen(prev => !prev)}
@@ -2939,7 +2954,10 @@ function Workspace({ onBackToHome }) {
                 onOpenTroubleshoot={() => setIsTroubleshootOpen(true)}
                 onOpenLogicProbe={() => setIsLogicProbeOpen(prev => !prev)}
                 isLogicProbeOpen={isLogicProbeOpen}
-                onOpenCollab={() => setIsCollabModalOpen(true)}
+                onOpenCollab={() => {
+                    if (!requireOnline("Live Collaboration", "Real-time multi-user collaboration requires an active internet connection.", () => setIsCollabModalOpen(true))) return;
+                    setIsCollabModalOpen(true);
+                }}
                 collabActive={collabActive}
             />
 

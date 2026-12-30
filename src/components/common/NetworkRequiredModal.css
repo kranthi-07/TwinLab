@@ -1,0 +1,328 @@
+.net-req-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999995;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(5, 9, 18, 0.72);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+.net-req-card {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    border-radius: 22px;
+    padding: 28px 26px 24px;
+    background: linear-gradient(165deg, rgba(17, 25, 42, 0.96), rgba(10, 16, 30, 0.98));
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+        0 28px 64px rgba(0, 0, 0, 0.58),
+        0 0 0 1px rgba(56, 189, 248, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    text-align: center;
+    color: var(--text, #f8fafc);
+    overflow: hidden;
+}
+
+.net-req-glow {
+    position: absolute;
+    top: -60px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 240px;
+    height: 140px;
+    background: radial-gradient(circle, rgba(245, 158, 11, 0.24) 0%, transparent 70%);
+    pointer-events: none;
+    transition: background 0.3s ease;
+}
+
+.net-req-card.is-restored .net-req-glow {
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.26) 0%, transparent 70%);
+}
+
+.net-req-icon-wrap {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fbbf24;
+    box-shadow: 0 10px 24px rgba(245, 158, 11, 0.18);
+    transition: all 0.25s ease;
+}
+
+.net-req-card.is-restored .net-req-icon-wrap {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.4);
+    color: #34d399;
+    box-shadow: 0 10px 24px rgba(16, 185, 129, 0.2);
+}
+
+.net-req-pulse {
+    position: absolute;
+    inset: -6px;
+    border-radius: 22px;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    animation: netReqPulse 2s ease-out infinite;
+    pointer-events: none;
+}
+
+.net-req-card.is-restored .net-req-pulse {
+    border-color: rgba(16, 185, 129, 0.45);
+}
+
+@keyframes netReqPulse {
+    0% { transform: scale(0.95); opacity: 0.75; }
+    100% { transform: scale(1.25); opacity: 0; }
+}
+
+.net-req-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    color: #fcd34d;
+    margin-bottom: 10px;
+}
+
+.net-req-card.is-restored .net-req-eyebrow {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.32);
+    color: #6ee7b7;
+}
+
+.net-req-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.net-req-title {
+    margin: 0 0 8px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #f8fafc;
+}
+
+.net-req-desc {
+    margin: 0 0 18px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #94a3b8;
+}
+
+.net-req-desc strong {
+    color: #e2e8f0;
+    font-weight: 700;
+}
+
+.net-req-offline-tip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    padding: 10px 13px;
+    border-radius: 12px;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    color: #bae6fd;
+    font-size: 12px;
+    line-height: 1.45;
+    margin-bottom: 20px;
+}
+
+.net-req-offline-tip i {
+    font-size: 16px;
+    color: #38bdf8;
+    flex-shrink: 0;
+}
+
+.net-req-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.net-req-btn {
+    flex: 1;
+    height: 40px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: transform 0.14s ease, filter 0.14s ease, background 0.14s ease;
+}
+
+.net-req-btn:active {
+    transform: scale(0.97);
+}
+
+.net-req-btn.secondary {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+}
+
+.net-req-btn.secondary:hover {
+    background: rgba(255, 255, 255, 0.11);
+}
+
+.net-req-btn.primary {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    border: 1px solid rgba(251, 191, 36, 0.4);
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(234, 88, 12, 0.3);
+}
+
+.net-req-card.is-restored .net-req-btn.primary {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border-color: rgba(110, 231, 183, 0.45);
+    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.32);
+}
+
+.net-req-btn.primary:hover {
+    filter: brightness(1.08);
+}
+
+/* Inline Offline Banner shared across Online Pages */
+.twin-offline-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(234, 88, 12, 0.08));
+    border: 1px solid rgba(245, 158, 11, 0.32);
+    backdrop-filter: blur(12px);
+    color: #fde68a;
+}
+
+.twin-offline-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.twin-offline-banner-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(245, 158, 11, 0.18);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fbbf24;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.twin-offline-banner-text strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fef3c7;
+}
+
+.twin-offline-banner-text span {
+    display: block;
+    font-size: 12px;
+    color: #fcd34d;
+    opacity: 0.9;
+}
+
+.twin-offline-retry-btn {
+    padding: 7px 14px;
+    border-radius: 9px;
+    background: rgba(245, 158, 11, 0.2);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    color: #fef3c7;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease;
+}
+
+.twin-offline-retry-btn:hover {
+    background: rgba(245, 158, 11, 0.32);
+}
+
+/* Light theme support */
+[data-theme-category="light"] .net-req-card {
+    background: linear-gradient(165deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.98));
+    border-color: rgba(15, 23, 42, 0.12);
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .net-req-title {
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .net-req-desc {
+    color: #475569;
+}
+
+[data-theme-category="light"] .net-req-desc strong {
+    color: #0f172a;
+}
+
+[data-theme-category="light"] .net-req-offline-tip {
+    background: rgba(2, 132, 199, 0.08);
+    border-color: rgba(2, 132, 199, 0.22);
+    color: #0369a1;
+}
+
+[data-theme-category="light"] .net-req-btn.secondary {
+    background: rgba(15, 23, 42, 0.05);
+    border-color: rgba(15, 23, 42, 0.12);
+    color: #334155;
+}
+
+[data-theme-category="light"] .twin-offline-banner {
+    background: rgba(254, 243, 199, 0.92);
+    border-color: rgba(217, 119, 6, 0.35);
+    color: #92400e;
+}
+
+[data-theme-category="light"] .twin-offline-banner-text strong {
+    color: #78350f;
+}
+
+[data-theme-category="light"] .twin-offline-banner-text span {
+    color: #92400e;
+}
+
+[data-theme-category="light"] .twin-offline-retry-btn {
+    background: rgba(217, 119, 6, 0.15);
+    border-color: rgba(217, 119, 6, 0.35);
+    color: #78350f;
+}

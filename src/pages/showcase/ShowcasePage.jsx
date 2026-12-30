@@ -8,6 +8,7 @@ import showcaseService, { getUserShowcaseVotes } from "../../services/showcaseSe
 import cloudProjectService from "../../services/cloudProjectService";
 import authService from "../../services/authService";
 import { scanTwinProjectSecurity } from "../../utils/twinSecurityScanner";
+import { useOnlineStatus, requireOnline, showOfflineModal } from "../../utils/networkStatus";
 import "./ShowcasePage.css";
 
 const CATEGORIES = [
@@ -124,6 +125,7 @@ function CustomSelect({ value, options, onChange, placeholder = "Select..." }) {
 
 export default function ShowcasePage({ onOpenWorkspace }) {
     const [projects, setProjects] = useState([]);
+    const isOnline = useOnlineStatus();
     const [loading, setLoading] = useState(true);
     const [userVotes, setUserVotes] = useState(() => getUserShowcaseVotes());
     const [showMineOnly, setShowMineOnly] = useState(false);
@@ -197,6 +199,14 @@ export default function ShowcasePage({ onOpenWorkspace }) {
         setTimeout(() => setToast(""), 2800);
     };
 
+    const refreshShowcase = () => {
+        setLoading(true);
+        showcaseService.getShowcaseProjects().then((list) => {
+            setProjects(list || []);
+            setLoading(false);
+        });
+    };
+
     useEffect(() => {
         let mounted = true;
         showcaseService.getShowcaseProjects().then((list) => {
@@ -207,9 +217,12 @@ export default function ShowcasePage({ onOpenWorkspace }) {
         return () => {
             mounted = false;
         };
-    }, []);
+    }, [isOnline]);
 
     const openPublishModal = () => {
+        if (!requireOnline("Publish Build Online", "Sharing your circuit build to the Public Community Showcase requires an active internet connection.", openPublishModal)) {
+            return;
+        }
         const saved = getLocalSavedProjects();
         setSavedProjects(saved);
         setUploadedProject(null);
@@ -264,6 +277,9 @@ export default function ShowcasePage({ onOpenWorkspace }) {
 
     const handlePublishSubmit = async (e) => {
         e.preventDefault();
+        if (!requireOnline("Publish Build Online", "Publishing your project to the Community Showcase requires an active internet connection.")) {
+            return;
+        }
         if (!selectedSourceProject) {
             showToast("Select one of your projects or upload a .twin file first.");
             return;
@@ -290,6 +306,7 @@ export default function ShowcasePage({ onOpenWorkspace }) {
     };
 
     const handleRate = async (projectId, stars) => {
+        if (!requireOnline("Rate Community Build", "Rating community builds requires an active internet connection.")) return;
         const res = await showcaseService.rateProject(projectId, stars);
         setProjects(res.projects);
         setUserVotes({ ...res.userVotes });
@@ -301,6 +318,7 @@ export default function ShowcasePage({ onOpenWorkspace }) {
     };
 
     const handleToggleLike = async (projectId) => {
+        if (!requireOnline("Like Community Build", "Liking community builds requires an active internet connection.")) return;
         const res = await showcaseService.toggleLikeProject(projectId);
         setProjects(res.projects);
         setUserVotes({ ...res.userVotes });
@@ -312,6 +330,7 @@ export default function ShowcasePage({ onOpenWorkspace }) {
 
     const handleAddComment = async (e) => {
         e.preventDefault();
+        if (!requireOnline("Post Comment", "Posting comments on community builds requires an active internet connection.")) return;
         if (!activeDetail || !commentText.trim()) return;
         const nextList = await showcaseService.addComment(activeDetail.id, commentText);
         if (nextList) {
@@ -591,6 +610,38 @@ export default function ShowcasePage({ onOpenWorkspace }) {
             </section>
 
             {/* Projects Grid with Smooth Scope Transition */}
+            {!isOnline && (
+                <div className="twin-offline-banner">
+                    <div className="twin-offline-banner-left">
+                        <div className="twin-offline-banner-icon">
+                            <i className="ri-wifi-off-line" />
+                        </div>
+                        <div className="twin-offline-banner-text">
+                            <strong>Offline Mode — Cached Showcase</strong>
+                            <span>Connect to the internet to load live community builds, rate, comment, or publish.</span>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        className="twin-offline-retry-btn"
+                        onClick={() => {
+                            if (navigator.onLine) {
+                                refreshShowcase();
+                            } else {
+                                showOfflineModal({
+                                    feature: "Community Showcase",
+                                    description: "Loading live community builds, likes, ratings, and publishing requires an active internet connection.",
+                                    onRetry: refreshShowcase
+                                });
+                            }
+                        }}
+                    >
+                        <i className="ri-refresh-line" />
+                        <span>Retry</span>
+                    </button>
+                </div>
+            )}
+
             {loading ? (
                 <div className="showcase-empty">Loading Community Showcase...</div>
             ) : (

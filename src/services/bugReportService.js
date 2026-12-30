@@ -1,5 +1,6 @@
 import authService from "./authService";
 import { db, isFirebaseConfigured } from "./firebase";
+import { isAppOnline } from "../utils/networkStatus";
 import {
     collection,
     deleteDoc,
@@ -104,7 +105,7 @@ export const bugReportService = {
 
     async getBugReports() {
         const local = getLocalBugReports();
-        if (isFirebaseConfigured && db) {
+        if (isFirebaseConfigured && db && isAppOnline()) {
             try {
                 const q = query(collection(db, "bug_reports"), orderBy("createdAt", "desc"));
                 const snap = await Promise.race([

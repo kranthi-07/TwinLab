@@ -4,6 +4,7 @@ import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import IntroLoadingAnimation from "./components/common/IntroLoadingAnimation";
 import WelcomeOverlay from "./components/common/WelcomeOverlay";
+import NetworkRequiredModal from "./components/common/NetworkRequiredModal";
 import { installGlobalHaptics } from "./utils/haptics";
 
 const WorkspaceLayout = lazyWithRetry(() => import("./layouts/WorkspaceLayout"));
@@ -237,6 +238,7 @@ function App() {
                     </motion.div>
                 )}
             </AnimatePresence>
+            <NetworkRequiredModal />
             <Suspense fallback={<div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8", fontSize: 13 }}>Loading TwinLab...</div>}>
                 <AnimatePresence mode="wait">
                     {view === "workspace" ? (

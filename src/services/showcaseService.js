@@ -1,5 +1,6 @@
 import authService from "./authService";
 import { db, isFirebaseConfigured } from "./firebase";
+import { isAppOnline } from "../utils/networkStatus";
 import {
     collection,
     deleteDoc,
@@ -59,7 +60,7 @@ function saveUserShowcaseVotes(votes) {
 export const showcaseService = {
     async getShowcaseProjects() {
         const local = getLocalShowcaseList();
-        if (isFirebaseConfigured && db) {
+        if (isFirebaseConfigured && db && isAppOnline()) {
             try {
                 const q = query(collection(db, "showcase"), orderBy("createdAt", "desc"));
                 const snap = await Promise.race([

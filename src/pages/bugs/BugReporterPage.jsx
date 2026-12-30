@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { motion } from "framer-motion";
 import bugReportService, { compressScreenshotFile } from "../../services/bugReportService";
+import { useOnlineStatus, requireOnline, showOfflineModal } from "../../utils/networkStatus";
 import "./BugReporterPage.css";
 
 const BUG_CATEGORIES = [
@@ -14,6 +15,7 @@ const BUG_CATEGORIES = [
 ];
 
 export default function BugReporterPage() {
+    const isOnline = useOnlineStatus();
     const [title, setTitle] = useState("");
     const [category, setCategory] = useState("Circuit Simulation");
     const [severity, setSeverity] = useState("Medium");
@@ -59,6 +61,9 @@ export default function BugReporterPage() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!requireOnline("Bug Report Submission", "Submitting bug reports and screenshots to the TwinLab team requires an active internet connection.")) {
+            return;
+        }
         setFeedback(null);
         setSubmitting(true);
         try {
@@ -104,6 +109,33 @@ export default function BugReporterPage() {
                     Found something broken or irritating? Upload or paste (<code>Ctrl+V</code>) up to 3 screenshots and describe what happened.
                 </p>
             </motion.section>
+
+            {!isOnline && (
+                <div className="twin-offline-banner">
+                    <div className="twin-offline-banner-left">
+                        <div className="twin-offline-banner-icon">
+                            <i className="ri-wifi-off-line" />
+                        </div>
+                        <div className="twin-offline-banner-text">
+                            <strong>Internet Connection Needed to Submit</strong>
+                            <span>You can draft your bug report and attach screenshots now, then send once online.</span>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        className="twin-offline-retry-btn"
+                        onClick={() =>
+                            showOfflineModal({
+                                feature: "Bug Report Submission",
+                                description: "Sending bug reports and screenshots to the TwinLab team requires an active internet connection."
+                            })
+                        }
+                    >
+                        <i className="ri-wifi-off-line" />
+                        <span>Status</span>
+                    </button>
+                </div>
+            )}
 
             {feedback && (
                 <div
