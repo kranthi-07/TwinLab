@@ -8,7 +8,7 @@ import App from './App.jsx'
 import { ThemeProvider } from './context/ThemeContext'
 
 if (typeof window !== "undefined") {
-  window.addEventListener("vite:preloadError", () => {
+  const triggerSafeChunkReload = () => {
     try {
       const key = "twinlab_chunk_reload_ts";
       const last = Number(sessionStorage.getItem(key) || 0);
@@ -17,7 +17,18 @@ if (typeof window !== "undefined") {
         window.location.reload();
       }
     } catch {}
-  });
+  };
+
+  window.addEventListener("vite:preloadError", triggerSafeChunkReload);
+  window.addEventListener("error", (e) => {
+    const target = e?.target;
+    if (target && (target.tagName === "SCRIPT" || target.tagName === "LINK")) {
+      const src = target.src || target.href || "";
+      if (src.includes("/assets/")) {
+        triggerSafeChunkReload();
+      }
+    }
+  }, true);
 
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
