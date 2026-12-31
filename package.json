@@ -1,7 +1,7 @@
 {
   "name": "twinlab",
   "private": true,
-  "version": "3.0.2",
+  "version": "3.0.3",
   "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
@@ -49,7 +49,8 @@
       {
         "provider": "github",
         "owner": "kranthi-07",
-        "repo": "TwinLab"
+        "repo": "TwinLab",
+        "releaseType": "release"
       }
     ]
   },

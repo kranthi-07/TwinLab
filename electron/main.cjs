@@ -41,11 +41,22 @@ function setupAutoUpdater() {
 
   autoUpdater.on("error", () => {});
 
+  let lastCheck = 0;
   const checkNow = () => {
+    const now = Date.now();
+    if (now - lastCheck < 60 * 1000) return;
+    lastCheck = now;
     autoUpdater.checkForUpdates().catch(() => {});
   };
   setTimeout(checkNow, 4000);
-  setInterval(checkNow, 1000 * 60 * 60 * 2);
+  setInterval(checkNow, 1000 * 60 * 30);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.on("focus", () => {
+      if (Date.now() - lastCheck > 1000 * 60 * 10) {
+        checkNow();
+      }
+    });
+  }
 }
 
 ipcMain.handle("twinlab:restart_to_update", () => {
