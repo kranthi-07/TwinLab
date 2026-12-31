@@ -24,11 +24,6 @@
     box-sizing: border-box;
 }
 
-html.twinlab-desktop .nav-rail.tech-nav-dock {
-    height: calc(100% - 91px) !important;
-    margin-top: 91px !important;
-}
-
 [data-theme-category="light"] .nav-rail.tech-nav-dock {
     background: rgba(255, 255, 255, 0.94);
     border: 1px solid rgba(15, 23, 42, 0.1);

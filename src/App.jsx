@@ -40,7 +40,17 @@ function App() {
     };
 
     useEffect(() => {
-        return installGlobalHaptics();
+        const cleanupHaptics = installGlobalHaptics();
+        // Pre-cache WorkspaceLayout chunks in the background while online so Workspace opens offline
+        const preloadTimer = setTimeout(() => {
+            if (typeof navigator === "undefined" || navigator.onLine !== false) {
+                import("./layouts/WorkspaceLayout").catch(() => {});
+            }
+        }, 1200);
+        return () => {
+            cleanupHaptics();
+            clearTimeout(preloadTimer);
+        };
     }, []);
 
     // Stay in workspace on page reload (/workspace or #workspace), but load Dashboard on fresh open/reopen

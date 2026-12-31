@@ -2,10 +2,14 @@ import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import "./ClassroomsPage.css";
 import classroomService from "../../services/classroomService";
-import { useOnlineStatus, requireOnline, showOfflineModal } from "../../utils/networkStatus";
+import { useOnlineStatus, requireOnline, showOfflineModal, probeOnlineStatus } from "../../utils/networkStatus";
 
 function ClassroomsPage({ onOpenWorkspace }) {
     const isOnline = useOnlineStatus();
+
+    useEffect(() => {
+        probeOnlineStatus();
+    }, []);
     // -------------------------------------------------------------
     // 1. STATE & DATA
     // -------------------------------------------------------------

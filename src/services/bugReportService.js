@@ -1,6 +1,6 @@
 import authService from "./authService";
 import { db, isFirebaseConfigured } from "./firebase";
-import { isAppOnline } from "../utils/networkStatus";
+import { isAppOnline, reportNetworkFailure, reportNetworkSuccess } from "../utils/networkStatus";
 import {
     collection,
     deleteDoc,
@@ -123,8 +123,10 @@ export const bugReportService = {
                     String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
                 );
                 saveLocalBugReports(merged);
+                reportNetworkSuccess();
                 return merged;
             } catch (err) {
+                reportNetworkFailure();
                 console.warn("⚠️ [TwinLab] Bug reports Firestore read fallback:", err?.message || err);
             }
         }

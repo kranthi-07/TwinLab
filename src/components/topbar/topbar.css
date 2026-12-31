@@ -19,11 +19,6 @@
     pointer-events: none;
 }
 
-html.twinlab-desktop .topbar,
-html.twinlab-desktop .topbar.topbar-split-glass {
-    top: 38px !important;
-}
-
 .topbar-glass-pill {
     position: relative;
     z-index: 2;

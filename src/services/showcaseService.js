@@ -1,6 +1,6 @@
 import authService from "./authService";
 import { db, isFirebaseConfigured } from "./firebase";
-import { isAppOnline } from "../utils/networkStatus";
+import { isAppOnline, reportNetworkFailure, reportNetworkSuccess } from "../utils/networkStatus";
 import {
     collection,
     deleteDoc,
@@ -83,8 +83,10 @@ export const showcaseService = {
                 });
                 const merged = Array.from(mergedMap.values());
                 saveLocalShowcaseList(merged);
+                reportNetworkSuccess();
                 return merged;
             } catch (err) {
+                reportNetworkFailure();
                 console.warn("⚠️ [TwinLab] Showcase Firestore read fallback:", err?.message || err);
             }
         }

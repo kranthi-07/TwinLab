@@ -1,7 +1,7 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
 import bugReportService, { compressScreenshotFile } from "../../services/bugReportService";
-import { useOnlineStatus, requireOnline, showOfflineModal } from "../../utils/networkStatus";
+import { useOnlineStatus, requireOnline, showOfflineModal, probeOnlineStatus } from "../../utils/networkStatus";
 import "./BugReporterPage.css";
 
 const BUG_CATEGORIES = [
@@ -16,6 +16,10 @@ const BUG_CATEGORIES = [
 
 export default function BugReporterPage() {
     const isOnline = useOnlineStatus();
+
+    useEffect(() => {
+        probeOnlineStatus();
+    }, []);
     const [title, setTitle] = useState("");
     const [category, setCategory] = useState("Circuit Simulation");
     const [severity, setSeverity] = useState("Medium");

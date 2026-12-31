@@ -64,10 +64,6 @@
     scroll-behavior: smooth;
 }
 
-html.twinlab-desktop .page {
-    padding-top: 116px !important;
-}
-
 /* Hidden Scrollbar for Page */
 .page::-webkit-scrollbar {
     display: none;

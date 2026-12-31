@@ -59,6 +59,21 @@ function setupAutoUpdater() {
   }
 }
 
+ipcMain.handle("twinlab:win_minimize", () => {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.minimize();
+});
+
+ipcMain.handle("twinlab:win_maximize", () => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMaximized()) mainWindow.unmaximize();
+    else mainWindow.maximize();
+  }
+});
+
+ipcMain.handle("twinlab:win_close", () => {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
+});
+
 ipcMain.handle("twinlab:restart_to_update", () => {
   autoUpdater.quitAndInstall(false, true);
 });
@@ -137,11 +152,6 @@ async function createMainWindow() {
     icon: path.join(__dirname, "icon.png"),
     backgroundColor: "#0b111c",
     titleBarStyle: "hidden",
-    titleBarOverlay: {
-      color: "#00000000",
-      symbolColor: "#e2e8f0",
-      height: 32
-    },
     autoHideMenuBar: true,
     show: false,
     webPreferences: {

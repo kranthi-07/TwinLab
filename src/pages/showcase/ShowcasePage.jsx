@@ -8,7 +8,7 @@ import showcaseService, { getUserShowcaseVotes } from "../../services/showcaseSe
 import cloudProjectService from "../../services/cloudProjectService";
 import authService from "../../services/authService";
 import { scanTwinProjectSecurity } from "../../utils/twinSecurityScanner";
-import { useOnlineStatus, requireOnline, showOfflineModal } from "../../utils/networkStatus";
+import { useOnlineStatus, requireOnline, showOfflineModal, probeOnlineStatus } from "../../utils/networkStatus";
 import "./ShowcasePage.css";
 
 const CATEGORIES = [
@@ -209,6 +209,7 @@ export default function ShowcasePage({ onOpenWorkspace }) {
 
     useEffect(() => {
         let mounted = true;
+        probeOnlineStatus();
         showcaseService.getShowcaseProjects().then((list) => {
             if (!mounted) return;
             setProjects(list || []);
@@ -624,8 +625,9 @@ export default function ShowcasePage({ onOpenWorkspace }) {
                     <button
                         type="button"
                         className="twin-offline-retry-btn"
-                        onClick={() => {
-                            if (navigator.onLine) {
+                        onClick={async () => {
+                            const ok = await probeOnlineStatus();
+                            if (ok) {
                                 refreshShowcase();
                             } else {
                                 showOfflineModal({
@@ -654,10 +656,17 @@ export default function ShowcasePage({ onOpenWorkspace }) {
                         transition={{ duration: 0.2, ease: "easeOut" }}
                     >
                         {filteredProjects.length === 0 ? (
-                            <div className="showcase-empty">
-                                <i className="ri-compass-3-line"></i>
-                                <p>No projects match your filter. Try another search or upload your own!</p>
-                            </div>
+                            !isOnline ? (
+                                <div className="showcase-empty">
+                                    <i className="ri-wifi-off-line" style={{ color: "#fbbf24" }}></i>
+                                    <p><strong>No Internet Connection</strong> — Connect to Wi-Fi or mobile data to load live community builds.</p>
+                                </div>
+                            ) : (
+                                <div className="showcase-empty">
+                                    <i className="ri-compass-3-line"></i>
+                                    <p>No projects match your filter. Try another search or upload your own!</p>
+                                </div>
+                            )
                         ) : (
                             <div className="showcase-grid">
                     {filteredProjects.map((proj) => {

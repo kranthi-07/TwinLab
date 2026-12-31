@@ -90,14 +90,10 @@ img {
     color: #ffffff;
 }
 
-/* Electron Desktop Custom Transparent Title Bar */
+/* Electron Desktop App Root */
 html.twinlab-desktop #root {
-    position: fixed;
-    top: 32px;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: auto;
+    width: 100%;
+    height: 100%;
     overflow: hidden;
 }
 
