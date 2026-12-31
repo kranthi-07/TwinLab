@@ -33,6 +33,13 @@ export class ErrorBoundary extends Component {
 
     render() {
         if (this.state.hasError) {
+            const errMsg = String(this.state.error?.message || this.state.error || "");
+            const isChunkOrOffline =
+                errMsg.includes("Failed to fetch dynamically imported module") ||
+                errMsg.includes("Unable to preload CSS") ||
+                errMsg.includes("OFFLINE_CHUNK_UNAVAILABLE");
+            const isOffline = typeof navigator !== "undefined" && navigator.onLine === false;
+
             return (
                 <div style={{
                     display: "flex",
@@ -59,24 +66,30 @@ export class ErrorBoundary extends Component {
                             width: "56px",
                             height: "56px",
                             borderRadius: "14px",
-                            background: "rgba(239, 68, 68, 0.15)",
-                            border: "1px solid rgba(239, 68, 68, 0.3)",
+                            background: isChunkOrOffline ? "rgba(56, 189, 248, 0.15)" : "rgba(239, 68, 68, 0.15)",
+                            border: isChunkOrOffline ? "1px solid rgba(56, 189, 248, 0.35)" : "1px solid rgba(239, 68, 68, 0.3)",
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
                             margin: "0 auto 18px",
                             fontSize: "26px",
-                            color: "#ef4444"
+                            color: isChunkOrOffline ? "#38bdf8" : "#ef4444"
                         }}>
-                            ⚡
+                            {isChunkOrOffline ? (isOffline ? "📡" : "🔄") : "⚡"}
                         </div>
                         <h2 style={{ fontSize: "20px", fontWeight: 700, marginBottom: "8px" }}>
-                            TwinLab Recovered from an Issue
+                            {isChunkOrOffline
+                                ? (isOffline ? "Internet Connection Needed" : "New Update Ready")
+                                : "TwinLab Recovered from an Issue"}
                         </h2>
                         <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: "1.6", marginBottom: "16px" }}>
-                            A component encountered a runtime issue.
+                            {isChunkOrOffline
+                                ? (isOffline
+                                    ? "This section hasn't been cached offline yet. Connect to the internet and reload."
+                                    : "A newer version of TwinLab X was just deployed. Reload to load the latest files.")
+                                : "A component encountered a runtime issue."}
                         </p>
-                        {this.state.error && (
+                        {this.state.error && !isChunkOrOffline && (
                             <div style={{
                                 background: "rgba(0, 0, 0, 0.4)",
                                 border: "1px solid rgba(239, 68, 68, 0.25)",

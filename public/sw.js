@@ -1,4 +1,4 @@
-const CACHE_NAME = "twinlabx-shell-v2";
+const CACHE_NAME = "twinlabx-shell-v3";
 const APP_SHELL = ["/", "/dashboard", "/manifest.webmanifest", "/favicon.svg", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
