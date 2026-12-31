@@ -25,8 +25,8 @@
 }
 
 html.twinlab-desktop .nav-rail.tech-nav-dock {
-    height: calc(100% - 79px);
-    margin-top: 79px;
+    height: calc(100% - 91px) !important;
+    margin-top: 91px !important;
 }
 
 [data-theme-category="light"] .nav-rail.tech-nav-dock {
